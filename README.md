@@ -53,7 +53,7 @@ Five checks. The first three need only a browser.
    see *Contract locked* (no access keys) and a code hash that matches the reproducible build in
    `contracts/res`.
 4. **Every claim, against the chains.** Run `pnpm verify` (Node 22+, nothing to install). You'll see
-   `62 claims in … s: 62 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
+   `66 claims in … s: 66 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
    signatures.
 5. **The whole flow, offline.** Run `pnpm install && pnpm demo:dry`. You'll see it run against the
    committed contracts, with simulated chains labelled `SIMULATED`, ending `✓ 22/22 checks passed`.
@@ -262,7 +262,7 @@ keys and sends nothing:
 pnpm verify        # or: node scripts/verify.mjs  (Node 22+, nothing to install)
 ```
 
-You should see 62 ✓ in under a minute, ending `62 claims in … s: 62 ✓, 0 ✗`. Among them:
+You should see 66 ✓ in under a minute, ending `66 claims in … s: 66 ✓, 0 ✗`. Among them:
 
 - each of the seven contracts has no access keys, runs the wasm committed in `contracts/res/`, and
   names a commit that is in this repository;
@@ -462,8 +462,8 @@ publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - Email alerts. The bell and browser alerts only work while the site is open; email needs a small
   service that watches the chain and keeps addresses, which isn't built.
-- More adversarial tests: the `nft_transfer_call` return path (T6), and duplicate Bitcoin spends on
-  testnet4 (T10 is shown on Base Sepolia, and for Bitcoin on a simulated ledger).
+- Duplicate Bitcoin spends on testnet4 (T10 is shown on Base Sepolia, and for Bitcoin on a simulated
+  ledger).
 - An independent security review before anything on mainnet.
 
 ## Sustainability

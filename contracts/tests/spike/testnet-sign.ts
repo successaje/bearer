@@ -13,6 +13,8 @@
  *   node spike/testnet-sign.ts attacks  # the attack lab's attacks as real transactions; each must be refused
  *   node spike/testnet-sign.ts handover <token> <runs>  # hand a sealed vault back and forth; time to final, gas
  *   node spike/testnet-sign.ts same-nonce <token>  # T10: two signed Base withdrawals on one nonce, both broadcast
+ *   node spike/testnet-sign.ts return-path         # T6: a receiver opens a vault in nft_on_transfer, then asks for it back
+ *   node spike/testnet-sign.ts same-coin <token>   # T10 on Bitcoin: two signed spends of one testnet4 coin, both broadcast
  *
  * Needs BEARER_TESTNET_PARENT: a faucet-created testnet account whose key is in
  * ~/.near-credentials/testnet. Subaccount keys are written there too, never to the repo.
@@ -991,6 +993,183 @@ async function sameNonce(tokenId: string) {
   if (report.confirmed !== 1) throw new Error(`expected exactly one confirmed, got ${report.confirmed}`);
 }
 
+type VaultWithState = VaultView & { state: { kind: string; by?: string } };
+
+/** Sends one call signed here; a refusal comes back as an outcome rather than a thrown error. */
+async function attempt(who: string, method: string, args: object, deposit: bigint, gas = 100n * TGAS) {
+  const signed = await account(who).createSignedTransaction({ receiverId: CONTRACT, actions: [actions.functionCall(method, args, gas, deposit)] });
+  const r = await rpc<Outcome>("send_tx", { signed_tx_base64: Buffer.from(signed.encode()).toString("base64"), wait_until: "FINAL" });
+  const failure = JSON.stringify(r.status.Failure ?? null);
+  return { refused: !!r.status.Failure, error: failure.match(/ERR_[A-Z_]+|MethodNotFound/)?.[0] ?? null, tx: explorer(r.transaction.hash), tx_hash: r.transaction.hash, outcome: r };
+}
+
+/**
+ * T6 on a real chain. A receiver contract (contracts/mock-receiver) breaks the seal inside
+ * `nft_on_transfer`, then asks for the vault back: the one way a transfer's resolve step could hand
+ * an opened vault on. Bearer must keep it with the receiver. Also the honest case: a receiver that
+ * asks for a sealed vault back gets it back, still sealed. Run against the locked bearer.testnet.
+ */
+async function returnPath() {
+  const receiver = `receiver.${PARENT}`;
+  const wasmPath = process.env.RECEIVER_WASM ?? join(import.meta.dirname, "..", "..", "out", "mock_receiver.wasm");
+  const wasm = readFileSync(wasmPath);
+  const receiverHash = base58(createHash("sha256").update(wasm).digest());
+  if (!(await exists(receiver))) {
+    const kp = KeyPair.fromRandom("ed25519");
+    writeFileSync(join(CREDS, `${receiver}.json`), JSON.stringify({ account_id: receiver, public_key: kp.getPublicKey().toString(), private_key: kp.toString() }), { mode: 0o600 });
+    await account(PARENT!).createSubAccount({ accountOrPrefix: receiver, publicKey: kp.getPublicKey(), nearToTransfer: 2n * NEAR });
+    console.log(`created ${receiver}`);
+    for (let i = 0; i < 20 && !(await exists(receiver)); i++) await sleep(1000); // reads wait for finality
+  }
+  if ((await viewAccount(receiver)).code_hash !== receiverHash) {
+    await account(receiver).deployContract(wasm);
+    console.log(`${receiver}: deployed contracts/mock-receiver (${receiverHash})`);
+  }
+
+  const alice = account(ALICE);
+  const create = async (name: string) => {
+    const sent = await submit(alice, CONTRACT, [actions.functionCall("create_vault", { name, finish: "graphite" }, 60n * TGAS, CREATE_DEPOSIT)]);
+    const o = await finalOutcome(sent.hash, ALICE);
+    return { id: JSON.parse(Buffer.from(o.status.SuccessValue ?? "", "base64").toString()) as string, tx: explorer(sent.hash) };
+  };
+  const transferCall = async (id: string, msg: string) => {
+    const sent = await submit(alice, CONTRACT, [actions.functionCall("nft_transfer_call", { receiver_id: receiver, token_id: id, msg }, 200n * TGAS, ONE_YOCTO)]);
+    const o = await finalOutcome(sent.hash, ALICE);
+    const kept = JSON.parse(Buffer.from(o.status.SuccessValue ?? "", "base64").toString() || "null") as boolean | null;
+    const failed = o.receipts_outcome.filter((x) => x.outcome.status.Failure).map((x) => x.outcome.executor_id);
+    return { kept, tx: explorer(sent.hash), tx_hash: sent.hash, failed_receipts_at: failed };
+  };
+  const state = async (id: string) => {
+    const v = await view<VaultWithState>(CONTRACT, "vault", { token_id: id });
+    return { owner: v.owner_id, state: v.state, signatures_requested: v.signatures_requested, custody: v.custody.map((c) => c.account_id) };
+  };
+
+  // 1. Opened inside the callback, then asked back: it must stay with the receiver, opened.
+  const a = await create("T6: opened in the callback");
+  const aCall = await transferCall(a.id, "open-then-return");
+  const aAfter = await state(a.id);
+  console.log(`vault ${a.id}, open-then-return: kept ${aCall.kept}, owner ${aAfter.owner}, ${aAfter.state.kind}${aAfter.state.by ? ` by ${aAfter.state.by}` : ""} · ${aCall.tx}`);
+  // alice, who sent it, can't open or move it now.
+  const refusals = [
+    // Not hers to open; and an opened vault can't change hands at all, which the gate checks first.
+    { kind: "sender_breaks_seal", expected: "ERR_NOT_OWNER", ...(await attempt(ALICE, "break_seal", { token_id: a.id }, ONE_YOCTO, 30n * TGAS)) },
+    { kind: "sender_takes_it_back", expected: "ERR_VAULT_OPENED", ...(await attempt(ALICE, "nft_transfer", { receiver_id: ALICE, token_id: a.id }, ONE_YOCTO, 30n * TGAS)) },
+  ].map(({ outcome: _o, ...r }) => r);
+  for (const r of refusals) console.log(`  ${r.kind}: ${r.refused ? `refused, ${r.error}` : "ACCEPTED"} · ${r.tx}`);
+
+  // 2. Sealed and asked back: it must come back to alice, still sealed.
+  const b = await create("T6: asked back sealed");
+  const bCall = await transferCall(b.id, "return");
+  const bAfter = await state(b.id);
+  console.log(`vault ${b.id}, return: kept ${bCall.kept}, owner ${bAfter.owner}, ${bAfter.state.kind} · ${bCall.tx}`);
+
+  const report = {
+    measured_at: new Date().toISOString(),
+    contract: CONTRACT,
+    contract_code_hash: (await viewAccount(CONTRACT)).code_hash,
+    receiver,
+    receiver_code_hash: receiverHash,
+    receiver_source: "contracts/mock-receiver/src/lib.rs",
+    opened_then_asked_back: { token_id: a.id, created: a.tx, transfer_call: aCall, after: aAfter, sender_refusals: refusals },
+    sealed_asked_back: { token_id: b.id, created: b.tx, transfer_call: bCall, after: bAfter },
+  };
+  console.log(JSON.stringify(report, null, 2));
+  saveReport("testnet-return-path", report);
+  const ok =
+    aAfter.owner === receiver && aAfter.state.kind === "opened" && aAfter.state.by === receiver && JSON.stringify(aAfter.custody) === JSON.stringify([ALICE, receiver]) &&
+    refusals.every((r) => r.refused && r.error === r.expected) &&
+    bAfter.owner === ALICE && bAfter.state.kind === "sealed" && bAfter.signatures_requested === 0 && JSON.stringify(bAfter.custody) === JSON.stringify([ALICE, receiver, ALICE]);
+  if (!ok) throw new Error("T6 didn't hold on testnet; see the report");
+}
+
+/**
+ * T10 on Bitcoin testnet4. A retried withdrawal can leave two signed spends of one coin; this makes
+ * that happen on purpose (two `withdraw_btc` on the same input, different amounts), broadcasts both
+ * at once, then waits for a block: Bitcoin can include at most one. Both pay back to the vault, so
+ * only the fee leaves it. Needs an opened vault held by alice, bob or the parent account with a
+ * confirmed testnet4 coin. Each spend sends the whole coin, less its own fee, with no change output.
+ */
+async function sameCoin(tokenId: string) {
+  const vault = await view<VaultView>(CONTRACT, "vault", { token_id: tokenId });
+  if (vault.state.kind !== "opened") throw new Error(`vault ${tokenId} isn't opened`);
+  if (![ALICE, BOB, PARENT].includes(vault.owner_id)) throw new Error(`vault ${tokenId} is held by ${vault.owner_id}`);
+  if (!vault.keys || !vault.btc_address) throw new Error(`vault ${tokenId} has no Bitcoin address yet`);
+  const address = vault.btc_address;
+  const pubkey = compressedKey(vault.keys.btc);
+  type Utxo = { txid: string; vout: number; value: number; status: { confirmed: boolean } };
+  const utxos = (await (await fetch(`${ESPLORA}/address/${address}/utxo`)).json()) as Utxo[];
+  const coin = utxos.filter((u) => u.status.confirmed).sort((x, y) => y.value - x.value)[0];
+  if (!coin) throw new Error(`no confirmed coin at ${address}`);
+  const estimates = (await (await fetch(`${ESPLORA}/fee-estimates`)).json()) as Record<string, number>;
+  const fastest = Object.entries(estimates).sort(([x], [y]) => Number(x) - Number(y))[0]?.[1] ?? 0;
+  const rate = Math.max(2, Math.ceil(fastest));
+  const vbytes = 11 + 68 + 31; // one input, one output: the whole coin goes, so there's no change
+  // Different fees, so the two are different transactions over the same coin.
+  const spends = [rate, rate + 1].map((r) => ({ fee: r * vbytes, amount: coin.value - r * vbytes }));
+  if (spends.some((x) => x.amount < 294)) throw new Error(`the coin (${coin.value} sats) is too small for two spends above the dust limit`);
+  const inputs = [{ txid: coin.txid, vout: coin.vout, value_sat: String(coin.value) }];
+
+  const owner = account(vault.owner_id);
+  const signed = [];
+  for (const x of spends) {
+    const params = { inputs, to_address: address, amount_sat: String(x.amount), fee_sat: String(x.fee) };
+    const r = await withdrawBtc(owner, tokenId, params, false);
+    if (!r.w.signed_raw_tx) throw new Error(`withdrawal ${r.w.index} wasn't signed: ${r.w.status} ${r.w.error ?? ""}`);
+    const check = checkBtcSpend(r.w, inputs, pubkey);
+    if (!check.ok) throw new Error(`withdrawal ${r.w.index} doesn't verify with bitcoinjs`);
+    signed.push({ index: r.w.index, near_tx: r.tx, amount_sat: x.amount, fee_sat: x.fee, txid: check.txid, raw: r.w.signed_raw_tx });
+    console.log(`withdrawal ${r.w.index}: ${check.txid}, ${x.amount} sats + ${x.fee} fee, signed · ${r.tx}`);
+  }
+
+  // Both at once, as two people holding the two signed spends might.
+  const sent = await Promise.all(
+    signed.map(async (x) => {
+      const res = await fetch(`${ESPLORA}/tx`, { method: "POST", body: x.raw });
+      return { status: res.status, body: (await res.text()).slice(0, 300) };
+    }),
+  );
+  for (const [i, x] of signed.entries()) console.log(`broadcast ${x.txid}: ${sent[i].status} ${sent[i].body}`);
+
+  // Wait for the coin to be spent in a block (testnet4 blocks can take a while).
+  type Outspend = { spent: boolean; txid?: string; status?: { confirmed: boolean; block_height?: number } };
+  const waitMin = Number(process.env.SAME_COIN_WAIT_MIN ?? 60);
+  let outspend: Outspend = { spent: false };
+  for (let t = 0; t < waitMin * 4; t++) {
+    outspend = (await (await fetch(`${ESPLORA}/tx/${coin.txid}/outspend/${coin.vout}`)).json()) as Outspend;
+    if (outspend.status?.confirmed) break;
+    await sleep(15_000);
+  }
+  const statuses = await Promise.all(signed.map(async (x) => {
+    const res = await fetch(`${ESPLORA}/tx/${x.txid}/status`);
+    return res.ok ? ((await res.json()) as { confirmed: boolean; block_height?: number }) : { confirmed: false, not_found: res.status === 404 };
+  }));
+
+  const report = {
+    measured_at: new Date().toISOString(),
+    contract: CONTRACT,
+    token_id: tokenId,
+    btc_address: address,
+    coin: { txid: coin.txid, vout: coin.vout, value_sat: coin.value, explorer: `https://mempool.space/testnet4/tx/${coin.txid}` },
+    fee_rate_sat_vb: rate,
+    spends: signed.map((x, i) => ({
+      withdrawal_index: x.index,
+      signed_through: x.near_tx,
+      amount_sat: x.amount_sat,
+      fee_sat: x.fee_sat,
+      txid: x.txid,
+      explorer: `https://mempool.space/testnet4/tx/${x.txid}`,
+      broadcast: sent[i].status === 200 ? "accepted by Esplora" : `refused (${sent[i].status}): ${sent[i].body}`,
+      status: statuses[i],
+    })),
+    coin_spent_by: outspend.spent ? { txid: outspend.txid, confirmed: outspend.status?.confirmed ?? false, block: outspend.status?.block_height ?? null } : null,
+    confirmed: statuses.filter((x) => x.confirmed).length,
+  };
+  console.log(JSON.stringify(report, null, 2));
+  saveReport("testnet4-same-coin", report);
+  if (!report.coin_spent_by?.confirmed) throw new Error(`no block yet after ${waitMin} min; check ${coin.txid}:${coin.vout} later`);
+  if (report.confirmed !== 1) throw new Error(`expected exactly one confirmed, got ${report.confirmed}`);
+}
+
 const cmd = process.argv[2];
 if (cmd === "setup") await setup();
 else if (cmd === "run") await run();
@@ -1004,6 +1183,8 @@ else if (cmd === "sol-withdraw") await solWithdraw(process.argv[3] ?? "");
 else if (cmd === "lock") await lock();
 else if (cmd === "attacks") await attacks();
 else if (cmd === "same-nonce") await sameNonce(process.argv[3] ?? "");
+else if (cmd === "return-path") await returnPath();
+else if (cmd === "same-coin") await sameCoin(process.argv[3] ?? "");
 else if (cmd === "handover") await handover(process.argv[3] ?? "", Number(process.argv[4] ?? 4));
 else {
   console.log("usage: node spike/testnet-sign.ts setup|run|redeploy|gas-floor|broadcast|btc-joined|btc-vault|btc-withdraw|sol-withdraw|lock|attacks");

@@ -1,0 +1,69 @@
+{
+  "measured_at": "2026-11-29T00:51:18.095Z",
+  "contract": "bearer.testnet",
+  "contract_code_hash": "PEsHBVDKpZ3fdpmfsJekrt52amLARnwRLWNXLQDVq1S",
+  "receiver": "receiver.bearer-1108-ffb3.testnet",
+  "receiver_code_hash": "8arJHK2LVEsTuhz5BeAXEapEZrhVLDQmadDrQUFJbysp",
+  "receiver_source": "contracts/mock-receiver/src/lib.rs",
+  "opened_then_asked_back": {
+    "token_id": "39",
+    "created": "https://testnet.nearblocks.io/txns/CNPLFsppdUs9VHMetFPfsAzKhBLSrY7DMegfMH5J8MC9",
+    "transfer_call": {
+      "kept": true,
+      "tx": "https://testnet.nearblocks.io/txns/FVmwkdVv66RkuR1Npv2GKaaaWwkiYfJNf19qSUKDos7G",
+      "tx_hash": "FVmwkdVv66RkuR1Npv2GKaaaWwkiYfJNf19qSUKDos7G",
+      "failed_receipts_at": []
+    },
+    "after": {
+      "owner": "receiver.bearer-1108-ffb3.testnet",
+      "state": {
+        "kind": "opened",
+        "at_ns": "1795913455960107866",
+        "by": "receiver.bearer-1108-ffb3.testnet"
+      },
+      "signatures_requested": 0,
+      "custody": [
+        "alice.bearer-1108-ffb3.testnet",
+        "receiver.bearer-1108-ffb3.testnet"
+      ]
+    },
+    "sender_refusals": [
+      {
+        "kind": "sender_breaks_seal",
+        "refused": true,
+        "error": "ERR_NOT_OWNER",
+        "tx": "https://testnet.nearblocks.io/txns/BKtxmrkyz6w7MYrojTyBAg5EjPH1j9JPeaX8nZc4EDSU",
+        "tx_hash": "BKtxmrkyz6w7MYrojTyBAg5EjPH1j9JPeaX8nZc4EDSU"
+      },
+      {
+        "kind": "sender_takes_it_back",
+        "refused": true,
+        "error": "ERR_VAULT_OPENED",
+        "tx": "https://testnet.nearblocks.io/txns/BnXWMTemjhgjPCfZAJRvLZrBLALofgVssoeJx25QMoF4",
+        "tx_hash": "BnXWMTemjhgjPCfZAJRvLZrBLALofgVssoeJx25QMoF4"
+      }
+    ]
+  },
+  "sealed_asked_back": {
+    "token_id": "40",
+    "created": "https://testnet.nearblocks.io/txns/AhWsiz1STeZ741ajdCBo7SDnxcSj5Dh8iCXyATSqrdwd",
+    "transfer_call": {
+      "kept": false,
+      "tx": "https://testnet.nearblocks.io/txns/GBHhduzCUCdnBBEJDVghbszydG8Y7KaVDUpXkmUEXYnE",
+      "tx_hash": "GBHhduzCUCdnBBEJDVghbszydG8Y7KaVDUpXkmUEXYnE",
+      "failed_receipts_at": []
+    },
+    "after": {
+      "owner": "alice.bearer-1108-ffb3.testnet",
+      "state": {
+        "kind": "sealed"
+      },
+      "signatures_requested": 0,
+      "custody": [
+        "alice.bearer-1108-ffb3.testnet",
+        "receiver.bearer-1108-ffb3.testnet",
+        "alice.bearer-1108-ffb3.testnet"
+      ]
+    }
+  }
+}

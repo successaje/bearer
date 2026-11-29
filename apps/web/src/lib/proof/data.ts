@@ -277,7 +277,7 @@ export const THREATS: Threat[] = [
     id: "T6",
     attack: "Bypass the gate: approvals, the transfer_call return leg, a forgotten path",
     defence: "No approvals extension; the return leg uses the gate; a test fails if any other code writes the owner",
-    tests: ["nft_approve_not_exposed", "single_owner_write_path", "resolve_keeps_opened_vault_with_receiver (a receiver opens it in the callback, then asks for it back: it stays opened, with the receiver)"],
+    tests: ["nft_approve_not_exposed", "single_owner_write_path", "resolve_keeps_opened_vault_with_receiver (a receiver opens it in the callback, then asks for it back: it stays opened, with the receiver)", "spike:testnet return-path on bearer.testnet: the same attack on vault No. 0039; it stayed with the receiver, opened (29 Nov)"],
     status: "proven",
   },
   {

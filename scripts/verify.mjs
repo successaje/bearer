@@ -366,6 +366,49 @@ claim(G1, "Base Sepolia confirmed one, in block 56,635,535, and never the other"
   return `${short(NONCE_TXS[0])} confirmed at nonce 0; ${short(NONCE_TXS[1])} unknown to Base Sepolia`;
 });
 
+// 4b. The transfer callback can't hand an opened vault back (T6), on the locked contract. A receiver
+// contract (contracts/mock-receiver) broke the seal inside nft_on_transfer, then asked for the vault back.
+
+const G6R = "A receiver can't hand back a vault it opened (T6, vaults No. 0039 and No. 0040)";
+const RECEIVER = "receiver.bearer-1108-ffb3.testnet";
+const T6_OPEN = "FVmwkdVv66RkuR1Npv2GKaaaWwkiYfJNf19qSUKDos7G";
+const T6_RETURN = "GBHhduzCUCdnBBEJDVghbszydG8Y7KaVDUpXkmUEXYnE";
+const custodyOf = (v) => v.custody.map((c) => c.account_id).join(" → ");
+
+claim(G6R, "Vault No. 0039 was opened inside the receiver's callback, then asked back; it stayed with the receiver, opened", `NEAR archival RPC, tx ${short(T6_OPEN)}; bearer.testnet vault view`, async () => {
+  const [tx, v] = await Promise.all([nearTx(T6_OPEN, ALICE), vault("39")]);
+  expect(tx, "transaction not found");
+  const call = calls(tx)[0];
+  expect(call?.method_name === "nft_transfer_call" && argsOf(call).msg === "open-then-return" && argsOf(call).receiver_id === RECEIVER, `the call was ${call?.method_name}`);
+  expect(tx.receipts_outcome.some((r) => r.outcome.executor_id === RECEIVER), "the receiver never ran");
+  expect(Buffer.from(tx.status.SuccessValue ?? "", "base64").toString() === "true", `nft_transfer_call returned ${tx.status.SuccessValue}`);
+  expect(v.owner_id === RECEIVER && v.state.kind === "opened" && v.state.by === RECEIVER, `vault 39: ${v.owner_id}, ${JSON.stringify(v.state)}`);
+  expect(custodyOf(v) === `${ALICE} → ${RECEIVER}`, `custody ${custodyOf(v)}`);
+  return `held by ${RECEIVER}, opened by it; custody ${custodyOf(v)}, never back to alice`;
+});
+
+for (const [what, hash, error] of [
+  ["alice, who sent vault No. 0039, tries to break its seal", "BKtxmrkyz6w7MYrojTyBAg5EjPH1j9JPeaX8nZc4EDSU", "ERR_NOT_OWNER"],
+  ["alice tries to take opened vault No. 0039 back", "BnXWMTemjhgjPCfZAJRvLZrBLALofgVssoeJx25QMoF4", "ERR_VAULT_OPENED"],
+]) {
+  claim(G6R, `Refused: ${what}`, `NEAR archival RPC, tx ${short(hash)}`, async () => {
+    const tx = await nearTx(hash, ALICE);
+    expect(tx, "transaction not found");
+    const failure = JSON.stringify(tx.status.Failure ?? null);
+    expect(failure.includes(error), tx.status.Failure ? `failed with ${failure.slice(0, 120)}` : "it succeeded");
+    return `failed with ${error}`;
+  });
+}
+
+claim(G6R, "Vault No. 0040, asked back while still sealed, came back to alice sealed", `NEAR archival RPC, tx ${short(T6_RETURN)}; bearer.testnet vault view`, async () => {
+  const [tx, v] = await Promise.all([nearTx(T6_RETURN, ALICE), vault("40")]);
+  expect(tx && argsOf(calls(tx)[0]).msg === "return", "transaction not found, or not the return case");
+  expect(Buffer.from(tx.status.SuccessValue ?? "", "base64").toString() === "false", `nft_transfer_call returned ${tx.status.SuccessValue}`);
+  expect(v.owner_id === ALICE && v.state.kind === "sealed" && v.signatures_requested === 0, `vault 40: ${v.owner_id}, ${v.state.kind}, ${v.signatures_requested} signatures`);
+  expect(custodyOf(v) === `${ALICE} → ${RECEIVER} → ${ALICE}`, `custody ${custodyOf(v)}`);
+  return `back with alice, sealed, 0 signatures; custody ${custodyOf(v)}`;
+});
+
 // 5. The seal rule, for every vault, and the recorded attacks.
 
 const GS = "The seal rule on bearer.testnet";

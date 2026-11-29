@@ -3,6 +3,30 @@
 **For:** whoever builds the next contract or SDK piece. What has been proven on testnet, with
 measured numbers (N stated) and links you can check. Newest first.
 
+## 2026-11-29 · A receiver can't hand back a vault it opened (T6, on testnet)
+
+`BEARER_CONTRACT_ID=bearer.testnet pnpm spike:testnet return-path`, against the locked contract
+(report: [`testnet-return-path-2026-11-29T00-51-18.298Z.json`](../contracts/tests/spike/reports/testnet-return-path-2026-11-29T00-51-18.298Z.json)):
+
+- **The receiver:** `receiver.bearer-1108-ffb3.testnet` runs `contracts/mock-receiver` (code hash
+  `8arJHK2L…bysp`). With `msg` "open-then-return", its `nft_on_transfer` calls `break_seal` on the
+  vault it was just sent, then answers `true`: give it back. That is the one way the resolve step of
+  `nft_transfer_call` could hand an opened vault on.
+- **Opened, then asked back:** alice sent sealed vault No. 0039 with that message
+  ([tx](https://testnet.nearblocks.io/txns/FVmwkdVv66RkuR1Npv2GKaaaWwkiYfJNf19qSUKDos7G)). The receiver broke the seal, asked for
+  it back, and kept it: `nft_transfer_call` returned `true`, the vault is opened by the receiver, and
+  its custody reads alice, then the receiver, and nothing after. No receipt failed.
+- **Alice can't touch it:** her `break_seal` was refused with `ERR_NOT_OWNER`
+  ([tx](https://testnet.nearblocks.io/txns/BKtxmrkyz6w7MYrojTyBAg5EjPH1j9JPeaX8nZc4EDSU)), and her `nft_transfer` back to herself
+  with `ERR_VAULT_OPENED` ([tx](https://testnet.nearblocks.io/txns/BnXWMTemjhgjPCfZAJRvLZrBLALofgVssoeJx25QMoF4)): the gate checks the
+  seal before the owner, so an opened vault can't move for anyone.
+- **The honest case:** sealed vault No. 0040, sent with "return", came straight back to alice,
+  still sealed with 0 signatures ([tx](https://testnet.nearblocks.io/txns/GBHhduzCUCdnBBEJDVghbszydG8Y7KaVDUpXkmUEXYnE)).
+
+This was in the sandbox since 10 Nov (`resolve_keeps_opened_vault_with_receiver`, against the same
+wasm); now it's on the deployed contract too. `pnpm verify` re-checks all four transactions and both
+vaults.
+
 ## 2026-11-18 · Vault names locked, and Bearer's TLA fleet with them
 
 `pnpm spike:tla renew|lock` and `pnpm spike:names setup|refusal|lock` (reports in

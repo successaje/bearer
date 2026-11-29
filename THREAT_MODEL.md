@@ -2,8 +2,8 @@
 
 This page answers one question: once a Bearer vault has changed hands, can anyone who held it
 before still take what's inside? Each row is a way to try, why it fails, and the proof. The full
-threat model, with every test and the market, schedule, lending, switch, standing-payments and
-vault-names rows, is
+threat model, with every test and the market, schedule, lending, switch, standing-payments,
+vault-names and earnings rows, is
 [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md).
 
 ## The rule
@@ -34,6 +34,7 @@ logs it.
 | 11 | Withdraw while the vault is held for a schedule, a loan or a switch | Those contracts accept only sealed vaults and never break seals, so nobody can open a vault they hold | Sandbox; on testnet a borrower's `break_seal` on a pledged vault was refused | [S6](docs/THREAT_MODEL.md#scheduled-handover-threats), [L2](docs/THREAT_MODEL.md#lending-threats), [D2](docs/THREAT_MODEL.md#dead-mans-switch-threats) |
 | 12 | Set a vault to pay yourself, then give it away | A vault in a standing-payments plan is held by that contract, so it can't be handed on while the plan runs; once its first payment opens it, it can never change hands at all. A sealed one comes out only to its giver, which ends the plan | Sandbox; on testnet, taking back and moving an opened planned vault were both refused (`ERR_VAULT_OPENED`) | [P6](docs/THREAT_MODEL.md#standing-payments-threats) |
 | 13 | Sell a vault, then take the NEAR out of its name | The names contract holds the name's lease and has its wallet send only for whoever holds the vault now, and only once they've opened it; the name has no keys of its own | On testnet, Alice handed vault No. 0038 to Bob sealed; her withdrawal from `vault-0038.bearer-tla.testnet` was refused, and Bob's worked only after he broke the seal | [N3](docs/THREAT_MODEL.md#vault-names-threats) |
+| 14 | Sell a vault, then claim the NEAR still being streamed to it | Each claim asks Bearer who holds the vault at that moment and pays only them; after the sale that's the buyer. What the seller claimed before handing the vault on was theirs: earnings, unlike what's inside, can be claimed while sealed, so buy through the market | On testnet, alice handed vault No. 0041 to bob sealed; her next claim was refused, and bob's was paid | [E1, E8](docs/THREAT_MODEL.md#vault-earnings-threats) |
 
 ## What is not covered
 
@@ -54,5 +55,5 @@ logs it.
   read live from the chain.
 - Open [vault No. 0001's attack lab](https://bearer-near.vercel.app/v/1#attack-lab) and press
   **Check all**. Each attack is a real testnet transaction, refused with its expected error.
-- Run `pnpm verify`. Among its 68 claims: every sealed vault on `bearer.testnet` has 0 signatures,
+- Run `pnpm verify`. Among its 71 claims: every sealed vault on `bearer.testnet` has 0 signatures,
   and each recorded attack failed with its expected error.

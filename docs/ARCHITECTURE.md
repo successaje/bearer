@@ -81,6 +81,23 @@ Renewing is the registry's own `renew_sub_account`, open to anyone. Events: NEP-
 `refund_held`). Threats N1–N10 in docs/THREAT_MODEL.md; the feature, and what a name depends on
 beyond Bearer, in docs/features/names.md.
 
+## Vault earnings (`contracts/earn`)
+
+Streams NEAR to a vault; whoever holds the vault claims what has accrued. It reads Bearer's
+`vault` view; it never holds the vault.
+
+| Method | Who | What |
+|---|---|---|
+| `fund` | anyone, with the amount plus 0.01 NEAR | Checks the vault exists in a callback, then starts a stream that accrues linearly over the term (a minute to ten years); otherwise refunds |
+| `claim` | the vault's holder, 1 yoctoNEAR | Checks the holder in a callback and pays everything accrued and unclaimed across the vault's streams in one transfer; closes finished streams and returns their record deposits to their funders |
+| `stop` | the funder of a stoppable stream, 1 yoctoNEAR | Freezes accrual; returns what hadn't accrued |
+| `claim_held` | anyone with a payout kept for them | Sends a payout that bounced |
+| `streams_of`, `stream`, `claimable`, `held_of`, `get_config` | views | `streams_of` includes what has accrued and what is claimable now |
+
+Events: NEP-297 `bearer_earn` (`funded`, `funding_refused`, `claimed`, `claim_refused`,
+`stopped`, `closed`, `payout_failed`). Threats E1–E12 in docs/THREAT_MODEL.md; the feature in
+docs/features/earn.md.
+
 ## Mock signer (`contracts/mock-signer`)
 
 Sandbox-only stand-in for `v1.signer-prod.testnet`. Same method names and JSON shapes (`sign`, `derived_public_key`, `public_key`), deterministic keys `sha256(seed ‖ predecessor ‖ path ‖ domain)`, and switches to return errors or wrong-key signatures so failure paths can be tested.

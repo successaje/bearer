@@ -1,0 +1,146 @@
+{
+  "measured_at": "2026-11-29T17:02:41.452Z",
+  "contract": "bearer-earn.testnet",
+  "code_hash": "EuEfc9N78MJYPCwrc3TbNhJYcSjagfz8tPiXnQvXkyMF",
+  "bearer": "bearer.testnet",
+  "token_id": "41",
+  "stream_1": {
+    "id": "1",
+    "total_yocto": "300000000000000000000000",
+    "paid_to_holders_yocto": "300000000000000000000000",
+    "claimed_before_last_yocto": "108270153063000000000000",
+    "last_claim_yocto": "191729846937000000000000",
+    "exact": true
+  },
+  "stream_2": {
+    "id": "2",
+    "stopped": {
+      "stream_id": "2",
+      "token_id": "41",
+      "by": "carol.bearer-1108-ffb3.testnet",
+      "accrued": "7037184140833333333333",
+      "returned": "192962815859166666666667"
+    }
+  },
+  "vault_after": {
+    "token_id": "41",
+    "owner_id": "bob.bearer-1108-ffb3.testnet",
+    "state": {
+      "kind": "sealed"
+    },
+    "signatures_requested": 0,
+    "withdrawal_count": 0,
+    "keys": {
+      "btc": "secp256k1:4hiJWqpZ4wzVwnWsg8FPzj2KHxRRDuDjqognnmuPAfJQKm5sji8GJTom4qNkSCPRsxpnvg98RRDc7gQG198pwowu",
+      "evm": "secp256k1:LMP2gt28N1JfcZeXKeV3SmCgMtf449ndfAaE4dwvrmSJtGiQ15RuXohBAdpUhaq8zswHnfkYPwLCAj9jzzhnrDP",
+      "sol": "ed25519:HspRnkCUiMaPm81f1yab9DR6199VFpFeHg5NtKkirox7"
+    },
+    "btc_address": "tb1qjpsnt430e76n372m9ll7202j3vwrkrft0duxf2",
+    "evm_address": "0x1c2bab8654efc2ec620c7e6b409b1d22f083ea23",
+    "sol_address": "HspRnkCUiMaPm81f1yab9DR6199VFpFeHg5NtKkirox7",
+    "paths": {
+      "btc": "bearer:v3:41:btc",
+      "evm": "bearer:v3:41:evm",
+      "sol": "bearer:v3:41:sol"
+    },
+    "custody": [
+      {
+        "account_id": "alice.bearer-1108-ffb3.testnet",
+        "since_ns": "1795971441040646335"
+      },
+      {
+        "account_id": "bob.bearer-1108-ffb3.testnet",
+        "since_ns": "1795971524546552056"
+      }
+    ],
+    "created_at_ns": "1795971441040646335",
+    "name": "Pays its holder",
+    "finish": "sage"
+  },
+  "streams_after": [],
+  "steps": [
+    {
+      "step": "carol tries to stop the unstoppable stream",
+      "by": "carol.bearer-1108-ffb3.testnet",
+      "call": "bearer-earn.testnet.stop",
+      "tx": "https://testnet.nearblocks.io/txns/CyMkmnJxy3YmxSjZv7BHszBYZC7PzcjAct3cvRxtm1tR",
+      "tx_hash": "CyMkmnJxy3YmxSjZv7BHszBYZC7PzcjAct3cvRxtm1tR",
+      "tgas": 2.071,
+      "refused": "ERR_NOT_STOPPABLE",
+      "bearer_earn": []
+    },
+    {
+      "step": "carol stops the stoppable stream",
+      "by": "carol.bearer-1108-ffb3.testnet",
+      "call": "bearer-earn.testnet.stop",
+      "tx": "https://testnet.nearblocks.io/txns/FL321ZdeU2WP5EDji3D1GMw4EhwX9fZ9Q1EUrVaC8BLY",
+      "tx_hash": "FL321ZdeU2WP5EDji3D1GMw4EhwX9fZ9Q1EUrVaC8BLY",
+      "tgas": 4.997,
+      "refused": null,
+      "bearer_earn": [
+        {
+          "event": "stopped",
+          "stream_id": "2",
+          "token_id": "41",
+          "by": "carol.bearer-1108-ffb3.testnet",
+          "accrued": "7037184140833333333333",
+          "returned": "192962815859166666666667"
+        }
+      ]
+    },
+    {
+      "step": "carol funds a vault that doesn't exist",
+      "by": "carol.bearer-1108-ffb3.testnet",
+      "call": "bearer-earn.testnet.fund",
+      "tx": "https://testnet.nearblocks.io/txns/9pPVpbDuNekV2SyLFt6bGkNB6k8q7ihm7rQ4Jmymc4B",
+      "tx_hash": "9pPVpbDuNekV2SyLFt6bGkNB6k8q7ihm7rQ4Jmymc4B",
+      "tgas": 8.821,
+      "refused": null,
+      "bearer_earn": [
+        {
+          "event": "funding_refused",
+          "token_id": "999999",
+          "by": "carol.bearer-1108-ffb3.testnet",
+          "reason": "no such vault"
+        }
+      ]
+    },
+    {
+      "step": "bob claims after the first stream ends",
+      "by": "bob.bearer-1108-ffb3.testnet",
+      "call": "bearer-earn.testnet.claim",
+      "tx": "https://testnet.nearblocks.io/txns/69R8dqmjptPHfwK2iyUFFhgFRPa53eZB3vDgZuT73T6b",
+      "tx_hash": "69R8dqmjptPHfwK2iyUFFhgFRPa53eZB3vDgZuT73T6b",
+      "tgas": 12.921,
+      "refused": null,
+      "bearer_earn": [
+        {
+          "event": "closed",
+          "stream_id": "1",
+          "token_id": "41"
+        },
+        {
+          "event": "closed",
+          "stream_id": "2",
+          "token_id": "41"
+        },
+        {
+          "event": "claimed",
+          "token_id": "41",
+          "by": "bob.bearer-1108-ffb3.testnet",
+          "amount": "198767031077833333333333",
+          "streams": [
+            {
+              "stream_id": "1",
+              "amount": "191729846937000000000000"
+            },
+            {
+              "stream_id": "2",
+              "amount": "7037184140833333333333"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

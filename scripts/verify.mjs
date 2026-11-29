@@ -659,6 +659,61 @@ claim("Vault names", "Bearer's TLA fleet has no keys, and the TLA lasts a year p
   return `0 keys on ${fleet.length} accounts; every admin role is council.${TLA}; ${TLA} ${tla.lifecycle} until ${day(tla.expires_at)}, the rate stale from ${day(staleAt)}`;
 });
 
+// 6f. Vault earnings: NEAR streamed to vault No. 0041, claimed by whoever held it (docs/features/earn.md).
+
+const EARN = "bearer-earn.testnet";
+const CAROL = "carol.bearer-1108-ffb3.testnet";
+const EARNED = {
+  aliceClaims: "AATTaL2jbM5ttu2efRNnQYWtk5Tcc9tMEE1ub18LQuSX",
+  handover: "BUtsVYpoGYDPWXDDGF7URQVeK7fvDv1L1M6WEUcoNUMB",
+  aliceRefused: "9TFSGKhPGTKKeCnxgwTHW17tKVApgQicJE7t5wddN8ZV",
+  bobClaims: "5ot7L6Zz6ZMHnWjH6d3yVUTKwKg8yQgvi4zBmDCz6RAz",
+  stop: "FL321ZdeU2WP5EDji3D1GMw4EhwX9fZ9Q1EUrVaC8BLY",
+  bobLast: "69R8dqmjptPHfwK2iyUFFhgFRPa53eZB3vDgZuT73T6b",
+};
+const earnEvent = (tx, event) => eventsOf(tx).find((e) => e.standard === "bearer_earn" && e.event === event)?.data[0];
+
+claim("Vault earnings", "Vault No. 0041 earned while sealed: alice claimed, handed it on sealed and was refused; bob, holding it, was paid", "NEAR archival RPC; bearer.testnet vault view", async () => {
+  const [a, moved, refused, b, v] = await Promise.all([
+    nearTx(EARNED.aliceClaims, ALICE),
+    nearTx(EARNED.handover, ALICE),
+    nearTx(EARNED.aliceRefused, ALICE),
+    nearTx(EARNED.bobClaims, BOB),
+    vault("41"),
+  ]);
+  expect(a && moved && refused && b, "transaction not found");
+  const first = earnEvent(a, "claimed");
+  expect(first?.by === ALICE && BigInt(first.amount) > 0n, `alice's claim logged ${JSON.stringify(first)}`);
+  expect(calls(moved)[0]?.method_name === "nft_transfer" && argsOf(calls(moved)[0]).receiver_id === BOB, "the hand-over isn't alice → bob");
+  const no = earnEvent(refused, "claim_refused");
+  expect(no?.by === ALICE && no.reason === "not the vault's holder", `alice's later claim logged ${JSON.stringify(no)}`);
+  const second = earnEvent(b, "claimed");
+  expect(second?.by === BOB && BigInt(second.amount) > 0n, `bob's claim logged ${JSON.stringify(second)}`);
+  expect(v.owner_id === BOB && v.state.kind === "sealed" && v.signatures_requested === 0, `vault 41: ${v.owner_id}, ${v.state.kind}, ${v.signatures_requested} signatures`);
+  const near = (y) => (Number(BigInt(y) / 10n ** 18n) / 1e6).toFixed(6);
+  return `alice ${near(first.amount)} NEAR, then refused ("${no.reason}"); bob ${near(second.amount)} NEAR; the vault still sealed, 0 signatures`;
+});
+
+claim("Vault earnings", "Its 0.3 NEAR stream paid holders exactly 0.3 NEAR; a stopped stream kept what had accrued for the vault", "NEAR archival RPC", async () => {
+  const [a, b, stop, last] = await Promise.all([nearTx(EARNED.aliceClaims, ALICE), nearTx(EARNED.bobClaims, BOB), nearTx(EARNED.stop, CAROL), nearTx(EARNED.bobLast, BOB)]);
+  expect(a && b && stop && last, "transaction not found");
+  const of = (tx, id) => (earnEvent(tx, "claimed")?.streams ?? []).filter((s) => s.stream_id === id).reduce((n, s) => n + BigInt(s.amount), 0n);
+  const paid = of(a, "1") + of(b, "1") + of(last, "1");
+  expect(paid === 300n * 10n ** 21n, `stream 1 paid ${paid}`);
+  const stopped = earnEvent(stop, "stopped");
+  expect(stopped?.by === CAROL && BigInt(stopped.accrued) + BigInt(stopped.returned) === 200n * 10n ** 21n, `the stop logged ${JSON.stringify(stopped)}`);
+  expect(of(last, "2") === BigInt(stopped.accrued), `the holder got ${of(last, "2")} of stream 2, not what had accrued (${stopped.accrued})`);
+  const closed = eventsOf(last).filter((e) => e.standard === "bearer_earn" && e.event === "closed").length;
+  expect(closed === 2, `${closed} streams closed`);
+  return `stream 1: 0.3 NEAR over three claims; stream 2 stopped with ${stopped.accrued} yocto accrued, all of it paid to bob; both closed`;
+});
+
+claim("Vault earnings", "The earnings contract isn't locked yet, as the README says", "NEAR RPC view_access_key_list", async () => {
+  const { keys } = await near("query", { request_type: "view_access_key_list", finality: "final", account_id: EARN });
+  expect(keys.length > 0, `${EARN} has no keys: it's locked, so the README is out of date`);
+  return `${EARN}: ${keys.length} key(s)`;
+});
+
 // 7. Bearer links: a vault sent as a link, then passed on (docs/features/bearer-links.md).
 
 claim("Bearer links", "Vault No. 0010 passed through three links and on to an account, still sealed", "bearer.testnet vault view", async () => {

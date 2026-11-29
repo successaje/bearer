@@ -3,6 +3,29 @@
 **For:** whoever builds the next contract or SDK piece. What has been proven on testnet, with
 measured numbers (N stated) and links you can check. Newest first.
 
+## 2026-11-29 · Vault earnings on testnet
+
+`pnpm spike:earn setup|run`, then `finish 41`, against the locked `bearer.testnet` (report:
+[`testnet-earn-2026-11-29T17-02-42.180Z.json`](../contracts/tests/spike/reports/testnet-earn-2026-11-29T17-02-42.180Z.json)):
+
+- **The contract:** `bearer-earn.testnet`, created through testnet's registrar, runs a local build of
+  `contracts/earn` (code hash `EuEfc9N7…kyMF`, 214,501 bytes), not locked yet.
+- **Gas:** funding 7.0 Tgas; a claim 9.8–12.9 Tgas (the largest closed two streams); a refused claim
+  6.7 Tgas; a stop 5.0 Tgas. In the sandbox, a claim over 32 streams burns 10.3 Tgas in its callback,
+  which is given 60.
+- **The story:** carol streamed 0.3 NEAR over five minutes to alice's sealed vault No. 0041. alice
+  claimed 0.065712 NEAR with the vault still sealed; bob, not holding it, was refused; alice handed
+  the vault to bob sealed and was refused after; bob claimed 0.042558 NEAR. carol streamed 0.2 NEAR
+  more, stoppable, and stopped it half a minute in: 0.007037 NEAR stayed with the vault, 0.192963 went
+  back. A stream to a vault that doesn't exist was refunded. After five minutes bob claimed 0.198767
+  NEAR, and both streams closed. The first stream paid its holders exactly 0.3 NEAR. Links for each
+  step are in [docs/features/earn.md](features/earn.md#on-testnet).
+- **A hiccup:** carol was funded with 0.6 NEAR, which left too little for a stop's gas allowance
+  after two streams. The run stopped there; carol was topped up with 0.4 testnet NEAR and
+  `finish 41` completed it on the same vault and streams.
+- **Funding the run:** 3 testnet NEAR came from spare balances of two superseded test deployments,
+  `v3a.bearer-1108-ffb3.testnet` (1) and `bearer-v2.testnet` (2, then 0.4 for carol).
+
 ## 2026-11-29 · Two signed spends of one Bitcoin coin (T10, on testnet4)
 
 `BEARER_CONTRACT_ID=bearer.testnet pnpm spike:testnet same-coin 11`, against the locked contract

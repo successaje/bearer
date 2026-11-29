@@ -3,13 +3,28 @@
 **For:** whoever builds the next contract or SDK piece. What has been proven on testnet, with
 measured numbers (N stated) and links you can check. Newest first.
 
+## 2026-11-29 · Vault earnings locked
+
+`pnpm spike:earn setup|lock` (report:
+[`testnet-earn-lock-2026-11-29T22-38-33.166Z.json`](../contracts/tests/spike/reports/testnet-earn-lock-2026-11-29T22-38-33.166Z.json)):
+
+- **Reproducible build.** `contracts/earn` at `b96ec26`, built twice from plain clones with the
+  official cargo-near 0.22.0 release (checksum `55bd219c…8c8a`) in the pinned image: sha256
+  `78d21f94…0b3a` both times, 176,129 bytes, code hash `98dkxYWp…daqf`, now
+  `contracts/res/earn.wasm`. The 6 sandbox tests passed on those bytes. The contract's source was
+  unchanged since the local build it replaced and no streams were open, so the redeploy kept its
+  state; its source metadata names `b96ec266…`.
+- **Locked**, its only key deleted ([tx](https://testnet.nearblocks.io/txns/ECHEujFh6BraPRt2mYRjhbqZiwWvGPRMMnzQoXAvSQKo)).
+  `pnpm verify` now has 74 claims, 4 of them for this contract.
+
 ## 2026-11-29 · Vault earnings on testnet
 
 `pnpm spike:earn setup|run`, then `finish 41`, against the locked `bearer.testnet` (report:
 [`testnet-earn-2026-11-29T17-02-42.180Z.json`](../contracts/tests/spike/reports/testnet-earn-2026-11-29T17-02-42.180Z.json)):
 
 - **The contract:** `bearer-earn.testnet`, created through testnet's registrar, runs a local build of
-  `contracts/earn` (code hash `EuEfc9N7…kyMF`, 214,501 bytes), not locked yet.
+  `contracts/earn` (code hash `EuEfc9N7…kyMF`, 214,501 bytes); it was replaced by the reproducible
+  build and locked the same day (above).
 - **Gas:** funding 7.0 Tgas; a claim 9.8–12.9 Tgas (the largest closed two streams); a refused claim
   6.7 Tgas; a stop 5.0 Tgas. In the sandbox, a claim over 32 streams burns 10.3 Tgas in its callback,
   which is given 60.

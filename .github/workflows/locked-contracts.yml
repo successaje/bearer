@@ -52,6 +52,10 @@ jobs:
             account: bearer-names.testnet
             commit: adfc12a501a6b1b6fbd920b9eb9f46dd9df40382
             short: adfc12a
+          - contract: earn
+            account: bearer-earn.testnet
+            commit: b96ec266bdf4b8d2694439dc7f08dc779d5a2fd9
+            short: b96ec26
     steps:
       - name: Check out this commit, for SHA256SUMS
         uses: actions/checkout@v4

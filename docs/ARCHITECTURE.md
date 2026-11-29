@@ -84,7 +84,8 @@ beyond Bearer, in docs/features/names.md.
 ## Vault earnings (`contracts/earn`)
 
 Streams NEAR to a vault; whoever holds the vault claims what has accrued. It reads Bearer's
-`vault` view; it never holds the vault.
+`vault` view; it never holds the vault. `bearer-earn.testnet`, locked on its reproducible build
+(`contracts/res/earn.wasm`).
 
 | Method | Who | What |
 |---|---|---|

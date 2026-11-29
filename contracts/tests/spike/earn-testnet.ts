@@ -24,7 +24,8 @@ const EARN = process.env.EARN_CONTRACT_ID ?? "bearer-earn.testnet";
 const ALICE = `alice.${PARENT}`;
 const BOB = `bob.${PARENT}`;
 const CAROL = `carol.${PARENT}`;
-const EARN_WASM = process.env.EARN_WASM ?? join(import.meta.dirname, "..", "..", "out", "earn.wasm");
+// The deployed, locked build (contracts/res); EARN_WASM=../out/earn.wasm for a local one.
+const EARN_WASM = process.env.EARN_WASM ?? join(import.meta.dirname, "..", "..", "res", "earn.wasm");
 const CREDS = join(homedir(), ".near-credentials", "testnet");
 
 const MILLI = 10n ** 21n;

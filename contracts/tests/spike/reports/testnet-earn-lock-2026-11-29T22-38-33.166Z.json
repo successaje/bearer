@@ -1,0 +1,11 @@
+{
+  "measured_at": "2026-11-29T22:38:33.159Z",
+  "contract": "bearer-earn.testnet",
+  "code_hash": "98dkxYWpuFMwQr26kLzQsLyN9wtmPiXvBpeVYAKGdaqf",
+  "wasm": "contracts/res/earn.wasm",
+  "deleted_keys": [
+    "ed25519:9Lzoa54HTbk8g8B9gethX764TsYVcjhB7bQZmqvPNAkq"
+  ],
+  "tx": "https://testnet.nearblocks.io/txns/ECHEujFh6BraPRt2mYRjhbqZiwWvGPRMMnzQoXAvSQKo",
+  "keys_after": 0
+}

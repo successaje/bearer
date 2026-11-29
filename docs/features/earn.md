@@ -1,7 +1,7 @@
 # Feature: vault earnings
 
 **Branch:** `next` · **Where:** a vault's page ("Earnings") · **Contract:** `contracts/earn`, on
-`bearer-earn.testnet` (not locked yet) · **Status:** built on 29 Nov 2026; not on `main`
+`bearer-earn.testnet` (locked) · **Status:** built and locked on 29 Nov 2026; not on `main`
 
 **For:** whoever decides whether this ships, and anyone checking what "payments that accrue to the
 holder" means here. What it does, what it guarantees and what it doesn't, and why it's shaped this
@@ -99,12 +99,17 @@ The run stopped once, when carol ran out of testnet NEAR for gas before her stop
 and finished on the same vault and streams (`spike:earn finish 41`). `pnpm verify` re-checks the
 claims, the refusal after the hand-over, the exact total and the stop.
 
-## Not locked yet
+## Locked
 
-`bearer-earn.testnet` still has its key and runs a local build (code hash `EuEfc9N7…kyMF`), not a
-reproducible one. Locking it means a reproducible build with cargo-near 0.22.0, a redeploy, and
+`bearer-earn.testnet` runs `contracts/res/earn.wasm`, cargo-near 0.22.0's reproducible build of
+`b96ec26` in the pinned image (sha256 `78d21f94…0b3a`, code hash `98dkxYWp…daqf`, 176,129 bytes),
+built twice from plain clones with the same bytes. The 6 sandbox tests passed on those bytes before
+the redeploy, which kept the contract's state: the run above was on a local build of the same
+source. Its only key was deleted on 29 Nov 2026
+([tx](https://testnet.nearblocks.io/txns/ECHEujFh6BraPRt2mYRjhbqZiwWvGPRMMnzQoXAvSQKo)), by
 `CONFIRM_LOCK=bearer-earn.testnet pnpm spike:earn lock`, which refuses unless the deployed code is
-that build.
+that build. Nobody can change it now. The Earnings panel reads the lock live, as the other panels
+do, and `pnpm verify` and `/proof` check it.
 
 ## What it doesn't do
 
@@ -120,6 +125,7 @@ that build.
 - `contracts/earn/src/lib.rs`, `tests.rs`: the contract and 26 unit tests.
 - `contracts/tests/earn.test.ts`: 6 sandbox tests against the locked Bearer wasm.
 - `contracts/tests/spike/earn-testnet.ts`: setup, run, finish, lock.
+- `contracts/res/earn.wasm`, the deployed build.
 - `packages/sdk/src/types.ts` (`VaultStream`, `EARN_RULES`, and `earn`, the contract's accrual
   arithmetic, so a page can show a stream growing between reads) and `testnet/client.ts`
   (`streamsOf`, `fundStream`, `claimEarnings`, `stopStream`; a claim's outcome is read from the

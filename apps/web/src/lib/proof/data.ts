@@ -490,6 +490,7 @@ export const LOCKED_CONTRACTS: LockedContract[] = [
   { account: "bearer-switch.testnet", name: "Dead man's switch", role: "Hands a vault on if its owner stops checking in", wasm: "switch.wasm", codeHash: "8UD16nKpgh2aZFd3SB6WUwZB29yBN5U7UxzsgBkonFhh", commit: "c74b2c8868ba98f309ea73c0f62bec69b35d9551", lockTx: "GyLmqGMPoCNf83WzN7BWvsy9EtK3KLxsDeQpvdtUfbnZ" },
   { account: "bearer-standing.testnet", name: "Standing payments", role: "Pays a fixed amount from a vault every period", wasm: "standing.wasm", codeHash: "BRHTRhTM4Y6WLGYncnyH5hJaGLJisCpDbXVWhiqvLNck", commit: "f4420f175f22dd05d77a0da5e5bb197107ffdc7d", lockTx: "AomwgGxHemBz2St6vCoRooPnSje7ZnGr2cYsfUkrrviX" },
   { account: "bearer-names.testnet", name: "Vault names", role: "Holds the lease on a vault's NEAR account name", wasm: "names.wasm", codeHash: "8DGCVLJV76K5eke8k5LeZWvTutm6DmaKGiK6jfiPzMxc", commit: "adfc12a501a6b1b6fbd920b9eb9f46dd9df40382", lockTx: "7TBFWa5Wo8xCb3AFRPU56ERs5fWkKTjUyzJpNbYfzwT9" },
+  { account: "bearer-earn.testnet", name: "Vault earnings", role: "Streams NEAR to a vault; whoever holds it claims what has accrued", wasm: "earn.wasm", codeHash: "98dkxYWpuFMwQr26kLzQsLyN9wtmPiXvBpeVYAKGdaqf", commit: "b96ec266bdf4b8d2694439dc7f08dc779d5a2fd9", lockTx: "ECHEujFh6BraPRt2mYRjhbqZiwWvGPRMMnzQoXAvSQKo" },
 ];
 
 export interface FleetAccount {

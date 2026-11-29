@@ -53,7 +53,7 @@ Five checks. The first three need only a browser.
    see *Contract locked* (no access keys) and a code hash that matches the reproducible build in
    `contracts/res`.
 4. **Every claim, against the chains.** Run `pnpm verify` (Node 22+, nothing to install). You'll see
-   `71 claims in … s: 71 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
+   `74 claims in … s: 74 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
    signatures.
 5. **The whole flow, offline.** Run `pnpm install && pnpm demo:dry`. You'll see it run against the
    committed contracts, with simulated chains labelled `SIMULATED`, ending `✓ 22/22 checks passed`.
@@ -72,7 +72,7 @@ find. Each item, where it is, and how far Bearer goes:
 | A threat model of every way a seller could try to keep the money | [THREAT_MODEL.md](THREAT_MODEL.md), with the full model in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Met |
 | Tests for the transfer path, including a sale in the middle of a payout | `transfer_rejected_during_pending_signature` (T5), `a_signature_in_flight_blocks_the_sale` and `a_deposit_during_a_pending_sale_belongs_to_the_buyer` (`contracts/tests/market.test.ts`), with T1–T6 in `vault.test.ts` | Met |
 | A history view per NFT: what it earned, what it paid out, who held it | Each vault's *History* tab lists the deposits observed at its addresses, every withdrawal and every holder ([vault No. 0001](https://bearer-near.vercel.app/v/1#history)), and every sale, loan, schedule and switch it went through, with the prices, terms and dates the escrow contracts logged ([docs/features/history.md](docs/features/history.md)) | Met |
-| Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](docs/features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](docs/features/earn.md)). Added on 29 Nov 2026; not locked yet. No royalty split: that would have to be in the locked Bearer contract or market | Met |
+| Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](docs/features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](docs/features/earn.md)). Added on 29 Nov 2026; reproducibly built and locked. No royalty split: that would have to be in the locked Bearer contract or market | Met |
 | A gated page only current holders can open | `/v/[id]/holders`: the holder signs a NEP-413 message, and the server checks the signature, that the key is a full-access key of the account, and that the account holds the vault now; anyone else, a former holder included, is refused ([docs/features/holders.md](docs/features/holders.md), `apps/web/src/app/api/holders/route.ts`) | Met |
 | An NFT that does something on its own: pays from its own wallet on a schedule | A vault pays a fixed amount to a named payee every period, from its own coins (`contracts/standing`). The payee collects; the contract, holding the vault, asks Bearer to sign exactly that payment; the giver can make it unstoppable. Two payments on Base Sepolia from vault No. 0037, one period apart ([NEAR](https://testnet.nearblocks.io/txns/4WpbZyGjXaxxwTs2HSb1RyMEDSAxA2ZyrfoRKz8uLgaq), [Base](https://sepolia.basescan.org/tx/0x39297f516c04f6f73e6aed05aa7e708125aca17b5ba3753ad177e88bef813037); [docs/features/standing.md](docs/features/standing.md)). Added on 18 Nov 2026, after judging began; reproducibly built and locked | Met |
 | Dynamic NFTs | NEP-177 metadata whose media is a live image of the vault's seal (`lib.rs`) | Met |
@@ -264,9 +264,9 @@ keys and sends nothing:
 pnpm verify        # or: node scripts/verify.mjs  (Node 22+, nothing to install)
 ```
 
-You should see 71 ✓ in under a minute, ending `71 claims in … s: 71 ✓, 0 ✗`. Among them:
+You should see 74 ✓ in under a minute, ending `74 claims in … s: 74 ✓, 0 ✗`. Among them:
 
-- each of the seven contracts has no access keys, runs the wasm committed in `contracts/res/`, and
+- each of the eight contracts has no access keys, runs the wasm committed in `contracts/res/`, and
   names a commit that is in this repository;
 - the coin deposited at vault No. 0006's address stayed put until a withdrawal spent it, and that
   spend is, byte for byte, the one the contract signed after its new holder broke the seal;
@@ -293,7 +293,7 @@ workflow runs it daily with `--strict`, so its badge is green only when every cl
    - that the contract has no access keys;
    - that its code hash matches the reproducible build;
    - the MPC signer's version and the deployed settings;
-   - for all seven contracts and the TLA fleet vault names rent from: no keys, the code hash of the
+   - for all eight contracts and the TLA fleet vault names rent from: no keys, the code hash of the
      build in `contracts/res`, and the commit each one names.
 
    Then follow the evidence, with its limits next to it.
@@ -335,7 +335,7 @@ shasum -a 256 contracts/target/near/bearer/bearer.wasm   # 05b27506…8619, as i
 ```
 
 The [Locked contracts](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml)
-workflow does this on GitHub for all seven locked contracts, each from the commit it names, and
+workflow does this on GitHub for all eight locked contracts, each from the commit it names, and
 also compares the result with the code hash on NEAR testnet.
 
 **Repeat the testnet runs** from `contracts/tests`. This needs `BEARER_TESTNET_PARENT` in `.env`,
@@ -453,7 +453,7 @@ publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   seventh, built and locked the same way. A vault's name also depends on House of Stake's TLA
   contracts: it has to be renewed, and it runs their shared wallet code, which they can change
   ([docs/features/names.md](docs/features/names.md)). The earnings contract, added on 29 Nov 2026,
-  isn't locked yet ([docs/features/earn.md](docs/features/earn.md)).
+  is the eighth, built and locked the same way ([docs/features/earn.md](docs/features/earn.md)).
 - **Opened is final.** Once opened, a vault can't be transferred or sealed again.
 - **Balances.** The ones shown come from public data sources (Blockstream Esplora, Base Sepolia RPC,
   Solana devnet RPC), with their source, time and confirmation status. They can lag or be

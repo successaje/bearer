@@ -176,7 +176,7 @@ const sats = (n) => `${Number(n).toLocaleString("en-US")} sats`;
 const checks = [];
 const claim = (group, text, source, run) => checks.push({ group, text, source, run });
 
-// 1. The seven contracts are locked and run the builds committed in contracts/res.
+// 1. The eight contracts are locked and run the builds committed in contracts/res.
 
 const LOCKED = [
   { account: BEARER, wasm: "bearer.wasm", lockTx: "J87dPH7D1LG7PLwvyzqwFbBKMsQ7pAd7Nxfn1DrvsaVT" },
@@ -186,6 +186,7 @@ const LOCKED = [
   { account: "bearer-switch.testnet", wasm: "switch.wasm", lockTx: "GyLmqGMPoCNf83WzN7BWvsy9EtK3KLxsDeQpvdtUfbnZ" },
   { account: "bearer-standing.testnet", wasm: "standing.wasm", lockTx: "AomwgGxHemBz2St6vCoRooPnSje7ZnGr2cYsfUkrrviX" },
   { account: "bearer-names.testnet", wasm: "names.wasm", lockTx: "7TBFWa5Wo8xCb3AFRPU56ERs5fWkKTjUyzJpNbYfzwT9" },
+  { account: "bearer-earn.testnet", wasm: "earn.wasm", lockTx: "ECHEujFh6BraPRt2mYRjhbqZiwWvGPRMMnzQoXAvSQKo" },
 ];
 const SUMS = readFileSync(join(ROOT, "contracts/res/SHA256SUMS"), "utf8");
 
@@ -706,12 +707,6 @@ claim("Vault earnings", "Its 0.3 NEAR stream paid holders exactly 0.3 NEAR; a st
   const closed = eventsOf(last).filter((e) => e.standard === "bearer_earn" && e.event === "closed").length;
   expect(closed === 2, `${closed} streams closed`);
   return `stream 1: 0.3 NEAR over three claims; stream 2 stopped with ${stopped.accrued} yocto accrued, all of it paid to bob; both closed`;
-});
-
-claim("Vault earnings", "The earnings contract isn't locked yet, as the README says", "NEAR RPC view_access_key_list", async () => {
-  const { keys } = await near("query", { request_type: "view_access_key_list", finality: "final", account_id: EARN });
-  expect(keys.length > 0, `${EARN} has no keys: it's locked, so the README is out of date`);
-  return `${EARN}: ${keys.length} key(s)`;
 });
 
 // 7. Bearer links: a vault sent as a link, then passed on (docs/features/bearer-links.md).

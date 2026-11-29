@@ -55,7 +55,7 @@ export default function ProofPage() {
         id="contracts"
         n="02"
         title="Every contract, locked"
-        sub="Bearer is seven contracts. Each runs the reproducible build committed in contracts/res, names the commit it came from, and has no keys, so nobody can change it. Read live, like the checks above; pnpm verify and the Locked contracts workflow check the same facts."
+        sub="Bearer is eight contracts. Each runs the reproducible build committed in contracts/res, names the commit it came from, and has no keys, so nobody can change it. Read live, like the checks above; pnpm verify and the Locked contracts workflow check the same facts."
       >
         <LockedContracts />
       </Section>

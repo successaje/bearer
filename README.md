@@ -53,7 +53,7 @@ Five checks. The first three need only a browser.
    see *Contract locked* (no access keys) and a code hash that matches the reproducible build in
    `contracts/res`.
 4. **Every claim, against the chains.** Run `pnpm verify` (Node 22+, nothing to install). You'll see
-   `66 claims in … s: 66 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
+   `68 claims in … s: 68 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
    signatures.
 5. **The whole flow, offline.** Run `pnpm install && pnpm demo:dry`. You'll see it run against the
    committed contracts, with simulated chains labelled `SIMULATED`, ending `✓ 22/22 checks passed`.
@@ -220,7 +220,9 @@ other chain accepts it, not a payout to a separate person.
   withdrawals for the same nonce, as a retry could leave them, and both were broadcast together.
   Base Sepolia confirmed one
   ([0xcda9…ed00](https://sepolia.basescan.org/tx/0xcda94fc2657424ccc34d972c4015e517f12a75bfaca0aeeeea52d7b89ffded00))
-  and refused the other; sent again afterwards, it got "nonce too low".
+  and refused the other; sent again afterwards, it got "nonce too low". The same on Bitcoin
+  testnet4: vault No. 0011 requested two spends of one coin with different fees, both were
+  broadcast, and block 163,878 took one ([ae23…f4a6](https://mempool.space/testnet4/tx/ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6)); the other never confirmed.
 - **Five attacks, sent as real transactions, all refused.** A former owner withdrawing and breaking
   a seal, an opened vault transferred, a sealed vault withdrawn, a raw `sign` call. Each got its
   expected error and none reached the signer. The attack lab on the site re-reads these
@@ -262,7 +264,7 @@ keys and sends nothing:
 pnpm verify        # or: node scripts/verify.mjs  (Node 22+, nothing to install)
 ```
 
-You should see 66 ✓ in under a minute, ending `66 claims in … s: 66 ✓, 0 ✗`. Among them:
+You should see 68 ✓ in under a minute, ending `68 claims in … s: 68 ✓, 0 ✗`. Among them:
 
 - each of the seven contracts has no access keys, runs the wasm committed in `contracts/res/`, and
   names a commit that is in this repository;
@@ -274,8 +276,8 @@ You should see 66 ✓ in under a minute, ending `66 claims in … s: 66 ✓, 0 �
 - vault No. 0010 went through three Bearer links and on to an account, still sealed, and a link's own
   key, with no wallet, broke vault No. 0012's seal and withdrew its Bitcoin;
 - the sale, the scheduled handover, the repaid and the foreclosed loans, the switch's hand-over and
-  the vault it kept for a missing beneficiary, the wallet withdrawal and both T10 transactions are
-  on chain as described, and the second T10 transaction never confirmed.
+  the vault it kept for a missing beneficiary, the wallet withdrawal and both pairs of T10 transactions
+  are on chain as described, and in each pair only one ever confirmed.
 
 `✗` means the chain disagrees, and the command exits 1. `?` means a public endpoint didn't answer;
 run it again, and `--strict` makes that fail too (exit 2). `--json report.json` writes every result
@@ -462,8 +464,6 @@ publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 - Email alerts. The bell and browser alerts only work while the site is open; email needs a small
   service that watches the chain and keeps addresses, which isn't built.
-- Duplicate Bitcoin spends on testnet4 (T10 is shown on Base Sepolia, and for Bitcoin on a simulated
-  ledger).
 - An independent security review before anything on mainnet.
 
 ## Sustainability

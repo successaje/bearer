@@ -366,6 +366,37 @@ claim(G1, "Base Sepolia confirmed one, in block 56,635,535, and never the other"
   return `${short(NONCE_TXS[0])} confirmed at nonce 0; ${short(NONCE_TXS[1])} unknown to Base Sepolia`;
 });
 
+// 4a. The same on Bitcoin testnet4 (T10, vault No. 0011): two signed spends of one coin, both
+// broadcast; the chain took one.
+
+const GB = "Two signed spends of one coin on Bitcoin testnet4 (T10, vault No. 0011)";
+const COIN = { txid: "edaa764536522f06c680f3205c38145941587bbce364b06ff0928bf97357924c", vout: 1 };
+const SPENDS = ["a5029d3b2232d0b122fae49c2386cf4f1903b6fdde81738c881278635fa8bb7d", "ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6"];
+
+claim(GB, "The contract signed two Bitcoin withdrawals that spend the same coin", "bearer.testnet withdrawals view", async () => {
+  const ws = await view(BEARER, "withdrawals", { token_id: "11", from_index: 15, limit: 2 });
+  const sameCoin = (w) => w.params.chain === "btc" && w.params.inputs.length === 1 && w.params.inputs[0].txid === COIN.txid && w.params.inputs[0].vout === COIN.vout;
+  expect(ws.length === 2 && ws.every((w) => w.status === "signed" && sameCoin(w)), `withdrawals 15 and 16: ${JSON.stringify(ws.map((w) => [w.status, w.params.inputs?.[0]?.txid?.slice(0, 8)]))}`);
+  expect(ws[0].params.fee_sat !== ws[1].params.fee_sat, "the two are the same transaction");
+  return `withdrawals 15 and 16 both spend ${short(COIN.txid)}:${COIN.vout}, with ${ws.map((w) => `${w.params.fee_sat} sats of fee`).join(" and ")}`;
+});
+
+claim(GB, "Testnet4 confirmed one, in block 163,878, and never the other", "Esplora (testnet4)", async () => {
+  const [outspend, won, lost, raw] = await Promise.all([
+    esplora(`/tx/${COIN.txid}/outspend/${COIN.vout}`),
+    esplora(`/tx/${SPENDS[1]}/status`),
+    esplora(`/tx/${SPENDS[0]}/status`),
+    esplora(`/tx/${SPENDS[1]}/hex`),
+  ]);
+  expect(outspend?.spent && outspend.txid === SPENDS[1] && outspend.status?.confirmed && outspend.status.block_height === 163878, `the coin's spend: ${JSON.stringify(outspend)}`);
+  expect(won?.confirmed && won.block_height === 163878, `the winner: ${JSON.stringify(won)}`);
+  expect(!lost?.confirmed, `the other confirmed too, in ${lost?.block_height}`);
+  // And the winner is byte for byte what the contract signed.
+  const [w] = await view(BEARER, "withdrawals", { token_id: "11", from_index: 16, limit: 1 });
+  expect(w.signed_raw_tx === raw, "the confirmed transaction isn't the one the contract signed");
+  return `${short(SPENDS[1])} in block 163,878, as signed for withdrawal 16; ${short(SPENDS[0])} ${lost ? "never confirmed" : "unknown to the chain"}`;
+});
+
 // 4b. The transfer callback can't hand an opened vault back (T6), on the locked contract. A receiver
 // contract (contracts/mock-receiver) broke the seal inside nft_on_transfer, then asked for the vault back.
 

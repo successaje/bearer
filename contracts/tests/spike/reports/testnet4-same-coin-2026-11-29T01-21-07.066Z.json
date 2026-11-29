@@ -1,0 +1,48 @@
+{
+  "measured_at": "2026-11-29T01:21:07.055Z",
+  "contract": "bearer.testnet",
+  "token_id": "11",
+  "btc_address": "tb1q9nvhu55uas3m35jjehvn4l3hpqykrprltxfu8r",
+  "coin": {
+    "txid": "edaa764536522f06c680f3205c38145941587bbce364b06ff0928bf97357924c",
+    "vout": 1,
+    "value_sat": 716,
+    "explorer": "https://mempool.space/testnet4/tx/edaa764536522f06c680f3205c38145941587bbce364b06ff0928bf97357924c"
+  },
+  "fee_rate_sat_vb": 2,
+  "spends": [
+    {
+      "withdrawal_index": 15,
+      "signed_through": "https://testnet.nearblocks.io/txns/HbivNeBUqEKLujtoBGCZBT8XhigdPk84L8e2nsy6gHVM",
+      "amount_sat": 496,
+      "fee_sat": 220,
+      "txid": "a5029d3b2232d0b122fae49c2386cf4f1903b6fdde81738c881278635fa8bb7d",
+      "explorer": "https://mempool.space/testnet4/tx/a5029d3b2232d0b122fae49c2386cf4f1903b6fdde81738c881278635fa8bb7d",
+      "broadcast": "accepted by Esplora",
+      "status": {
+        "confirmed": false
+      }
+    },
+    {
+      "withdrawal_index": 16,
+      "signed_through": "https://testnet.nearblocks.io/txns/BUnAD5XbvgcraAtQuPqmx23smU1Co3m4dmbcyowMDdnV",
+      "amount_sat": 386,
+      "fee_sat": 330,
+      "txid": "ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6",
+      "explorer": "https://mempool.space/testnet4/tx/ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6",
+      "broadcast": "accepted by Esplora",
+      "status": {
+        "confirmed": true,
+        "block_height": 163878,
+        "block_hash": "000000007435cbc91c8265160c0ef3b436f3acde3f0ebaf40bd9d4ed0c952d86",
+        "block_time": 1795922451
+      }
+    }
+  ],
+  "coin_spent_by": {
+    "txid": "ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6",
+    "confirmed": true,
+    "block": 163878
+  },
+  "confirmed": 1
+}

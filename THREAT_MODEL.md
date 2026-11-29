@@ -54,5 +54,5 @@ logs it.
   read live from the chain.
 - Open [vault No. 0001's attack lab](https://bearer-near.vercel.app/v/1#attack-lab) and press
   **Check all**. Each attack is a real testnet transaction, refused with its expected error.
-- Run `pnpm verify`. Among its 66 claims: every sealed vault on `bearer.testnet` has 0 signatures,
+- Run `pnpm verify`. Among its 68 claims: every sealed vault on `bearer.testnet` has 0 signatures,
   and each recorded attack failed with its expected error.

@@ -3,6 +3,29 @@
 **For:** whoever builds the next contract or SDK piece. What has been proven on testnet, with
 measured numbers (N stated) and links you can check. Newest first.
 
+## 2026-11-29 · Two signed spends of one Bitcoin coin (T10, on testnet4)
+
+`BEARER_CONTRACT_ID=bearer.testnet pnpm spike:testnet same-coin 11`, against the locked contract
+(report: [`testnet4-same-coin-2026-11-29T01-21-07.066Z.json`](../contracts/tests/spike/reports/testnet4-same-coin-2026-11-29T01-21-07.066Z.json)):
+
+- **The coin:** vault No. 0011's only coin, 716 sats ([`edaa…924c:1`](https://mempool.space/testnet4/tx/edaa764536522f06c680f3205c38145941587bbce364b06ff0928bf97357924c)).
+  No other vault fit: the ones holding more are held by the owner's own wallets, are the judges'
+  sealed links, or are in escrow.
+- **Two signed spends:** the vault's holder asked for two withdrawals of that same coin back to the
+  vault, as a retry could leave them, with different fees so they're different transactions:
+  withdrawal 15, 496 sats + 220 fee ([NEAR](https://testnet.nearblocks.io/txns/HbivNeBUqEKLujtoBGCZBT8XhigdPk84L8e2nsy6gHVM)), and
+  withdrawal 16, 386 sats + 330 fee ([NEAR](https://testnet.nearblocks.io/txns/BUnAD5XbvgcraAtQuPqmx23smU1Co3m4dmbcyowMDdnV)). Both
+  verified with bitcoinjs-lib. Spending the whole coin leaves no change output.
+- **Broadcast together:** Esplora accepted both. The network kept the higher-fee one in its mempool
+  (replace-by-fee) and testnet4 block 163,878 confirmed it ([ae23…f4a6](https://mempool.space/testnet4/tx/ae233d909b96a97e2da0fc0a5458404fe8472640d4cf1503a1fed611b154f4a6)), byte for byte the
+  transaction the contract signed. The other ([a502…bb7d](https://mempool.space/testnet4/tx/a5029d3b2232d0b122fae49c2386cf4f1903b6fdde81738c881278635fa8bb7d)) never confirmed.
+- **The wait:** withdrawal 16 was requested at 00:53 UTC and the spike saw the confirmation at
+  01:21 UTC. The block's own header says 03:20 UTC: testnet4 headers may run ahead of real time.
+
+Until now T10 was shown on Base Sepolia and, for Bitcoin, only on `demo:dry`'s simulated ledger.
+`pnpm verify` re-checks both withdrawal records, the confirmed spend and that the other never
+confirmed.
+
 ## 2026-11-29 · A receiver can't hand back a vault it opened (T6, on testnet)
 
 `BEARER_CONTRACT_ID=bearer.testnet pnpm spike:testnet return-path`, against the locked contract

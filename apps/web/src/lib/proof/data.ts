@@ -309,6 +309,7 @@ export const THREATS: Threat[] = [
     defence: "Both pay the same owner and spend the same coins or nonce; at most one confirms",
     tests: [
       "spike:testnet same-nonce on bearer.testnet: two signed Base withdrawals for nonce 0, Base Sepolia confirmed one and refused the other (9 Nov)",
+      "spike:testnet same-coin on bearer.testnet: two signed spends of one testnet4 coin, both broadcast; block 163,878 confirmed one, the other never (29 Nov)",
       "pnpm demo:dry step 7 (Bitcoin: a simulated ledger accepts one of two spends of a coin)",
     ],
     status: "proven",

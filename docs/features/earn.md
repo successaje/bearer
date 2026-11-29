@@ -120,4 +120,12 @@ that build.
 - `contracts/earn/src/lib.rs`, `tests.rs`: the contract and 26 unit tests.
 - `contracts/tests/earn.test.ts`: 6 sandbox tests against the locked Bearer wasm.
 - `contracts/tests/spike/earn-testnet.ts`: setup, run, finish, lock.
+- `packages/sdk/src/types.ts` (`VaultStream`, `EARN_RULES`, and `earn`, the contract's accrual
+  arithmetic, so a page can show a stream growing between reads) and `testnet/client.ts`
+  (`streamsOf`, `fundStream`, `claimEarnings`, `stopStream`; a claim's outcome is read from the
+  contract's own `claimed` or `claim_refused` event).
+- `apps/web/src/components/vault/vault-earnings-panel.tsx`: each stream with what has accrued,
+  ticking every second; Claim for the holder, Stop for a stoppable stream's funder, and a form to
+  stream NEAR to the vault for anyone. In the simulated demo, vault No. 0042 has a stream from
+  `mira.testnet`.
 - Threats E1–E12 in [docs/THREAT_MODEL.md](../THREAT_MODEL.md).

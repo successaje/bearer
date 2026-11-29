@@ -44,6 +44,7 @@ import { CustodyRail, HoldingsRail, RulesRail, VerifyRail } from "./tab-rail";
 import { TechnicalDetails } from "./technical-details";
 import { TransferSheet } from "./transfer-sheet";
 import { VaultCard } from "./vault-card";
+import { VaultEarningsPanel } from "./vault-earnings-panel";
 import { VaultNamePanel } from "./vault-name-panel";
 import { VaultStatusBadge } from "./vault-status-badge";
 import { WithdrawSheet } from "./withdraw-sheet";
@@ -362,6 +363,7 @@ export function VaultDetailView() {
           {inSwitch ? <SwitchPanel sw={sw} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
           {inPlan ? <StandingPanel plan={plan} observations={observations} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
           <VaultNamePanel vault={vault} viewer={ready ? accountId : null} />
+          <VaultEarningsPanel vault={vault} viewer={ready ? accountId : null} onConnect={() => openConnect()} />
           {inEscrow ? (
             <ListingPanel
               listing={listing}

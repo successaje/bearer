@@ -48,6 +48,28 @@ export function standingErrorCopy(error: unknown): string {
   return errorCopy(error);
 }
 
+/**
+ * Copy for the earnings contract's errors (contracts/earn). ERR_DEPOSIT, ERR_GAS, ERR_TERM and
+ * ERR_ENDED mean something else on the other contracts, so these come first.
+ */
+export function earnErrorCopy(error: unknown): string {
+  if (error instanceof VaultError) return error.detail;
+  const text = error instanceof Error ? error.message : String(error);
+  const refused = text.match(/ERR_(?:CLAIM|FUNDING)_REFUSED: (.+)/);
+  if (refused) return refused[1].charAt(0).toUpperCase() + refused[1].slice(1);
+  if (text.includes("ERR_DEPOSIT")) return "A stream carries at least 0.1 NEAR, plus 0.01 NEAR for its record.";
+  if (text.includes("ERR_TERM")) return "The term must be between a minute and ten years.";
+  if (text.includes("ERR_MEMO")) return "A note is at most 80 characters, with no control or direction-changing characters.";
+  if (text.includes("ERR_GAS")) return "Not enough gas was attached. Try again from this page, which attaches enough.";
+  if (text.includes("ERR_NO_STREAMS")) return "Nothing is streaming to this vault, so there's nothing to claim.";
+  if (text.includes("ERR_NO_STREAM")) return "That stream has finished and closed.";
+  if (text.includes("ERR_NOT_FUNDER")) return "Only the account that funded a stream can stop it.";
+  if (text.includes("ERR_NOT_STOPPABLE")) return "This stream was funded so that nobody can stop it.";
+  if (text.includes("ERR_STOPPED")) return "This stream has already been stopped.";
+  if (text.includes("ERR_ENDED")) return "This stream has already run its term, so there's nothing left to stop.";
+  return errorCopy(error);
+}
+
 /** Plain-language copy for each contract error (brief 10.4). */
 export function errorCopy(error: unknown): string {
   if (error instanceof VaultError) return error.detail;

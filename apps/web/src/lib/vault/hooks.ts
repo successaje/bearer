@@ -3,7 +3,7 @@
 import type { AttackKind, ChainTag, Finish, LoanTerms, StandingTerms, VaultLoan, VaultView, WithdrawalStage, WithdrawRequest } from "@bearer/sdk";
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, NAMES_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
+import { EARN_CONTRACT, IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, NAMES_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
 import { getVaultClient } from "./client";
 import { fetchContractFacts } from "./contract-facts";
 
@@ -25,6 +25,7 @@ export const keys = {
   plans: ["plans"] as const,
   plan: (id: string) => ["plan", id] as const,
   vaultName: (id: string) => ["vault-name", id] as const,
+  streams: (id: string) => ["streams", id] as const,
 };
 
 /** Brief 3.4: deposits appear automatically, polled every 10 s. */
@@ -144,6 +145,8 @@ function useRefresh() {
     void qc.invalidateQueries({ queryKey: keys.plan(id) });
     void qc.invalidateQueries({ queryKey: ["history", id] });
     void qc.invalidateQueries({ queryKey: keys.vaultName(id) });
+    // Who holds the vault decides who can claim its earnings.
+    void qc.invalidateQueries({ queryKey: keys.streams(id) });
   };
 }
 
@@ -553,6 +556,53 @@ export function useRenewName() {
   return useMutation({
     mutationFn: async (v: { id: string; signer: string }) => (await getVaultClient()).renewName(v.id, v.signer),
     onSettled: (_n, _e, v) => refresh(v.id),
+  });
+}
+
+/* ---------- vault earnings ---------- */
+
+/** The vault's open streams, read every 10 s; the panel ticks what they've accrued in between. */
+export function useStreams(id: string) {
+  return useQuery({
+    queryKey: keys.streams(id),
+    queryFn: async () => (await getVaultClient()).streamsOf(id),
+    refetchInterval: POLL_MS,
+    enabled: Boolean(EARN_CONTRACT),
+  });
+}
+
+/** The earnings contract's lock state, read from the chain. */
+export function useEarnFacts() {
+  return useQuery({
+    queryKey: ["earn-facts", EARN_CONTRACT],
+    queryFn: () => fetchContractFacts(EARN_CONTRACT as string),
+    enabled: Boolean(EARN_CONTRACT),
+    staleTime: 60_000,
+  });
+}
+
+export function useFundStream() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (v: { id: string; amountYocto: string; termSecs: number; stoppable: boolean; memo: string | null; signer: string }) =>
+      (await getVaultClient()).fundStream(v.id, v.amountYocto, v.termSecs, v.stoppable, v.memo, v.signer),
+    onSettled: (_s, _e, v) => refresh(v.id),
+  });
+}
+
+export function useClaimEarnings() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (v: { id: string; signer: string }) => (await getVaultClient()).claimEarnings(v.id, v.signer),
+    onSettled: (_a, _e, v) => refresh(v.id),
+  });
+}
+
+export function useStopStream() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (v: { id: string; streamId: string; signer: string }) => (await getVaultClient()).stopStream(v.streamId, v.signer),
+    onSettled: (_s, _e, v) => refresh(v.id),
   });
 }
 

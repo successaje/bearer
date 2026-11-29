@@ -58,6 +58,14 @@ export const NAMES_CONTRACT: string | null = process.env.NEXT_PUBLIC_NAMES_CONTR
 export const TLA_ROOT: string | null = process.env.NEXT_PUBLIC_TLA_ROOT || (NETWORK === "mock" ? "tla.testnet" : HAS_NAMES ? "bearer-tla.testnet" : null);
 export const TLA_REGISTRY: string | null = process.env.NEXT_PUBLIC_TLA_REGISTRY || (TLA_ROOT ? `registry.${TLA_ROOT}` : null);
 
+/**
+ * Vault earnings (contracts/earn): anyone streams NEAR to a vault, and whoever holds it claims what
+ * has accrued, sealed or not. On testnet it exists only for bearer.testnet.
+ */
+export const EARN_CONTRACT: string | null =
+  process.env.NEXT_PUBLIC_EARN_CONTRACT ||
+  (NETWORK === "mock" ? "earn.testnet" : BEARER_CONTRACT === "bearer.testnet" ? "bearer-earn.testnet" : null);
+
 /** Code hash of the market's reproducible build (contracts/res/market.wasm), deployed and locked on bearer-market.testnet. */
 export const MARKET_CODE_HASH = process.env.NEXT_PUBLIC_MARKET_CODE_HASH || "7joKh4WSVFGb6EEsUpS6BeC1wtp3pepG2FQwBuAJqt7P";
 

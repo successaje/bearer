@@ -43,6 +43,8 @@ export interface MockState {
   plans: Record<string, StandingPlan>;
   /** Vault names, by token: the account and its NEAR. Missing from demo state saved before them. */
   names?: Record<string, MockName>;
+  /** Streams of NEAR to vaults (contracts/earn), oldest first. Missing from demo state saved before them. */
+  streams?: MockStream[];
   /** Market sales, for prices and payouts: on testnet these come from the index. */
   sales: MockSale[];
   /**
@@ -57,6 +59,22 @@ export interface MockName {
   /** yoctoNEAR held by the name's account. */
   balance: string;
   expires_at_ns: string;
+}
+
+/** A stream's record, as contracts/earn keeps it: what has accrued is worked out when it's read. */
+export interface MockStream {
+  id: string;
+  token_id: string;
+  funder: string;
+  /** yoctoNEAR, the record's deposit not included. */
+  total: string;
+  start_ns: string;
+  end_ns: string;
+  stoppable: boolean;
+  stopped_at_ns: string | null;
+  /** yoctoNEAR paid to the vault's holders so far. */
+  claimed: string;
+  memo: string | null;
 }
 
 export interface MockSale {
@@ -92,6 +110,9 @@ export const MOCK_PLAN_DEPOSIT = (10n ** 22n).toString();
 /** The simulated names contract (contracts/names) and the TLA its names live under. */
 export const MOCK_NAMES = "names.testnet";
 export const MOCK_TLA = "tla.testnet";
+
+/** The simulated earnings contract (contracts/earn). */
+export const MOCK_EARN = "earn.testnet";
 
 /** The simulated market contract (MARKET_CONTRACT in mock mode). */
 export const MOCK_MARKET = "market.testnet";
@@ -223,6 +244,25 @@ export function withdrawalParams(
     case "sol":
       return { chain: "sol", recent_blockhash: mockBase58(`bh:${seed}`), to, lamports: amount.toString() };
   }
+}
+
+/** Mira streams 5 NEAR to Theo's birthday vault (42) over 30 days; Ada holds it, so Ada can claim. */
+export function demoStreams(now: number): MockStream[] {
+  const start = now - 2 * DAY + 3 * HOUR;
+  return [
+    {
+      id: "1",
+      token_id: "42",
+      funder: "mira.testnet",
+      total: (5n * 10n ** 24n).toString(),
+      start_ns: ns(start),
+      end_ns: ns(start + 30 * DAY),
+      stoppable: true,
+      stopped_at_ns: null,
+      claimed: "0",
+      memo: "A little every day until the party. Love, Aunt Mira",
+    },
+  ];
 }
 
 export function seedState(now: number): MockState {
@@ -687,6 +727,7 @@ export function seedState(now: number): MockState {
     names: {
       "42": { account_id: `theos-birthday.${MOCK_TLA}`, balance: (260n * 10n ** 21n).toString(), expires_at_ns: ns(now + 330 * DAY) },
     },
+    streams: demoStreams(now),
     sales,
     events,
   };

@@ -454,6 +454,84 @@ export interface NamePrice {
   total: string;
 }
 
+/* ---------- vault earnings (contracts/earn) ---------- */
+
+/**
+ * NEAR streamed to a vault, as the earnings contract's `streams_of` view returns it. It accrues in a
+ * straight line from `start_ns` to `end_ns`, or until its funder stops it, and whoever holds the
+ * vault when they claim takes everything accrued and not yet claimed, sealed or not. Amounts are
+ * yoctoNEAR and times nanoseconds, as strings.
+ */
+export interface VaultStream {
+  id: string;
+  token_id: string;
+  funder: string;
+  /** What the stream carries in all, the record's deposit not included. */
+  total: string;
+  start_ns: string;
+  end_ns: string;
+  /** Whether the funder may stop it, taking back what hasn't accrued. */
+  stoppable: boolean;
+  stopped_at_ns: string | null;
+  /** Paid to the vault's holders so far. */
+  claimed: string;
+  /** Accrued when it was read, claimed or not. */
+  accrued: string;
+  /** Accrued and not yet claimed when it was read: what the vault's holder would get by claiming. */
+  claimable: string;
+  /** A note from the funder: plain text, at most 80 characters. */
+  memo: string | null;
+}
+
+/** The earnings contract's fixed rules (contracts/earn/src/lib.rs). It has no admin to change them. */
+export const EARN_RULES = {
+  /** The least a stream can carry: 0.1 NEAR. */
+  minStream: 10n ** 23n,
+  /** 0.01 NEAR attached on top of the amount for the stream's record, back to the funder once it's done and claimed. */
+  streamDeposit: 10n ** 22n,
+  maxStreamsPerVault: 32,
+  minTermSecs: 60,
+  maxTermSecs: 10 * 365 * 86_400,
+  maxMemoChars: 80,
+} as const;
+
+/** The earnings contract's arithmetic, so a page can show a stream growing between reads. */
+export const earn = {
+  /** Exact floor of total·(t−start)/(end−start), as the contract computes it. */
+  accruedAt(total: bigint, startNs: bigint, endNs: bigint, tNs: bigint): bigint {
+    if (tNs <= startNs || endNs <= startNs) return 0n;
+    if (tNs >= endNs) return total;
+    const d = endNs - startNs;
+    const e = tNs - startNs;
+    return (total / d) * e + ((total % d) * e) / d;
+  },
+  /** When accrual ends: the stop, if there was one, else the end of the term. */
+  untilNs(s: VaultStream): bigint {
+    const end = BigInt(s.end_ns);
+    const stop = s.stopped_at_ns === null ? end : BigInt(s.stopped_at_ns);
+    return stop < end ? stop : end;
+  },
+  /** What `s` has accrued by `nowMs`, claimed or not. */
+  accrued(s: VaultStream, nowMs: number): bigint {
+    const now = BigInt(Math.floor(nowMs)) * 1_000_000n;
+    const until = earn.untilNs(s);
+    return earn.accruedAt(BigInt(s.total), BigInt(s.start_ns), BigInt(s.end_ns), now < until ? now : until);
+  },
+  /** Accrued by `nowMs` and not yet claimed. */
+  claimable(s: VaultStream, nowMs: number): bigint {
+    const due = earn.accrued(s, nowMs) - BigInt(s.claimed);
+    return due > 0n ? due : 0n;
+  },
+  /** Nothing more will ever accrue: it was stopped, or its term is over. */
+  finished(s: VaultStream, nowMs: number): boolean {
+    return s.stopped_at_ns !== null || BigInt(Math.floor(nowMs)) * 1_000_000n >= BigInt(s.end_ns);
+  },
+  /** The contract's memo rule (E9): at most 80 characters, none of them control or bidi-override characters. */
+  validMemo(memo: string): boolean {
+    return [...memo].length <= EARN_RULES.maxMemoChars && !/[\p{Cc}\u202A-\u202E\u2066-\u2069]/u.test(memo);
+  },
+};
+
 /* ---------- an account's activity: what happened to the vaults it held, sold or was sent ---------- */
 
 /**
@@ -690,6 +768,23 @@ export interface BearerClient {
   withdrawFromName(tokenId: string, receiver: string, amountYocto: string, signer: string): Promise<VaultName>;
   /** Anyone may renew the name's lease for another term, paying its rent. */
   renewName(tokenId: string, signer: string): Promise<VaultName>;
+
+  /** The earnings contract's account, or null where this deployment has none. */
+  readonly earnId: string | null;
+  /** Every open stream to the vault, with what it has accrued; empty where there's no earnings contract. */
+  streamsOf(tokenId: string): Promise<VaultStream[]>;
+  /**
+   * Streams `amountYocto` to the vault over `termSecs`, attaching 0.01 NEAR more for its record.
+   * Resolves with the vault's streams; throws ERR_FUNDING_REFUSED if the contract sent it all back.
+   */
+  fundStream(tokenId: string, amountYocto: string, termSecs: number, stoppable: boolean, memo: string | null, signer: string): Promise<VaultStream[]>;
+  /**
+   * The vault's holder takes everything its streams have accrued and not yet paid out. Resolves with
+   * what was paid, in yoctoNEAR; throws ERR_CLAIM_REFUSED for anyone who doesn't hold the vault.
+   */
+  claimEarnings(tokenId: string, signer: string): Promise<string>;
+  /** The funder stops a stoppable stream: what accrued stays the vault's, the rest goes back. Resolves with the vault's streams. */
+  stopStream(streamId: string, signer: string): Promise<VaultStream[]>;
 
   /** The market contract's account, or null where this deployment has none. */
   readonly marketId: string | null;

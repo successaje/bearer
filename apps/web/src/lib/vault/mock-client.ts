@@ -22,13 +22,14 @@ import type {
   VaultLoan,
   VaultHistory,
   VaultName,
+  VaultStream,
   VaultSwitch,
   VaultView,
   Withdrawal,
   WithdrawalProgress,
   WithdrawRequest,
 } from "@bearer/sdk";
-import { CHAIN_TAGS, custodyEvents, mergeHistory, recordEvents, standing, switchDueMs } from "@bearer/sdk";
+import { CHAIN_TAGS, EARN_RULES, custodyEvents, earn, mergeHistory, recordEvents, standing, switchDueMs } from "@bearer/sdk";
 import { validateAddress } from "@/lib/validation";
 import { CHAIN_META } from "./format";
 import {
@@ -40,6 +41,7 @@ import {
   MOCK_SCHEDULE,
   MOCK_SCHEDULE_DEPOSIT,
   MOCK_NAMES,
+  MOCK_EARN,
   MOCK_STANDING,
   MOCK_PLAN_DEPOSIT,
   MOCK_TLA,
@@ -47,11 +49,13 @@ import {
   MOCK_SWITCH_DEPOSIT,
   mockAddresses,
   mockHex,
+  demoStreams,
   mockView,
   ns,
   seedState,
   withdrawalParams,
   type MockState,
+  type MockStream,
   type MockVault,
 } from "./mock-data";
 import { ATTACK_TESTS, VaultError } from "./errors";
@@ -851,6 +855,96 @@ export class MockBearerClient implements BearerClient {
     n.expires_at_ns = (BigInt(n.expires_at_ns) + 365n * 24n * 3600n * 1_000_000_000n).toString();
     this.save();
     return (await this.getVaultName(tokenId)) as VaultName;
+  }
+
+  /* ---------- simulated vault earnings: same rules as contracts/earn ---------- */
+
+  readonly earnId = MOCK_EARN;
+
+  /** Demo state saved before earnings existed gets the demo stream too. */
+  private streams(): MockStream[] {
+    const state = this.load();
+    if (!state.streams) {
+      state.streams = demoStreams(Date.now());
+      this.save();
+    }
+    return state.streams;
+  }
+
+  private streamView(s: MockStream, now: number): VaultStream {
+    const v = { ...s, accrued: "0", claimable: "0" };
+    v.accrued = earn.accrued(v, now).toString();
+    v.claimable = earn.claimable(v, now).toString();
+    return v;
+  }
+
+  private streamsView(tokenId: string) {
+    const now = Date.now();
+    return this.streams().filter((s) => s.token_id === tokenId).map((s) => this.streamView(s, now));
+  }
+
+  async streamsOf(tokenId: string) {
+    await jitter(100, 200);
+    return this.streamsView(tokenId);
+  }
+
+  async fundStream(tokenId: string, amountYocto: string, termSecs: number, stoppable: boolean, memo: string | null, signer: string) {
+    await jitter(1200, 1800);
+    if (BigInt(amountYocto) < EARN_RULES.minStream) throw new VaultError("ERR_DEPOSIT", "A stream carries at least 0.1 NEAR, plus 0.01 NEAR for its record.");
+    if (!Number.isInteger(termSecs) || termSecs < EARN_RULES.minTermSecs || termSecs > EARN_RULES.maxTermSecs) throw new VaultError("ERR_TERM", "The term must be between a minute and ten years.");
+    const note = memo?.trim() || null;
+    if (note && !earn.validMemo(note)) throw new VaultError("ERR_MEMO", "A note is at most 80 characters, with no control characters.");
+    // On testnet these come back with everything attached, rather than failing.
+    if (!this.load().vaults[tokenId]) throw new VaultError("ERR_FUNDING_REFUSED", `There's no vault ${tokenId}, so all of it went back to you.`);
+    const streams = this.streams();
+    if (streams.filter((s) => s.token_id === tokenId).length >= EARN_RULES.maxStreamsPerVault) throw new VaultError("ERR_FUNDING_REFUSED", "The vault already has 32 streams, so all of it went back to you.");
+    const now = Date.now();
+    const id = String(streams.reduce((n, s) => Math.max(n, Number(s.id)), 0) + 1);
+    streams.push({ id, token_id: tokenId, funder: signer, total: amountYocto, start_ns: ns(now), end_ns: ns(now + termSecs * 1000), stoppable, stopped_at_ns: null, claimed: "0", memo: note });
+    this.save();
+    return this.streamsView(tokenId);
+  }
+
+  async claimEarnings(tokenId: string, signer: string) {
+    await jitter(1500, 2200);
+    const v = this.vault(tokenId);
+    const state = this.load();
+    const mine = this.streams().filter((s) => s.token_id === tokenId);
+    if (!mine.length) throw new VaultError("ERR_NO_STREAMS", "Nothing is streaming to this vault.");
+    if (v.view.owner_id !== signer) {
+      const escrow = [MOCK_MARKET, MOCK_SCHEDULE, MOCK_LEND, MOCK_SWITCH, MOCK_STANDING].includes(v.view.owner_id);
+      throw new VaultError("ERR_CLAIM_REFUSED", escrow ? `While ${v.view.owner_id} holds the vault, nobody can claim; its earnings wait for its next holder.` : `Only the vault's holder can claim, and ${v.view.owner_id} holds it.`);
+    }
+    const now = Date.now();
+    let paid = 0n;
+    const closed = new Set<string>();
+    for (const s of mine) {
+      const view = this.streamView(s, now);
+      paid += BigInt(view.claimable);
+      s.claimed = view.accrued;
+      // Finished and paid in full: the record closes and its deposit goes back to the funder.
+      if (earn.finished(view, now)) closed.add(s.id);
+    }
+    state.streams = this.streams().filter((s) => !closed.has(s.id));
+    this.save();
+    return paid.toString();
+  }
+
+  async stopStream(streamId: string, signer: string) {
+    await jitter(900, 1300);
+    const s = this.streams().find((x) => x.id === streamId);
+    if (!s) throw new VaultError("ERR_NO_STREAM", "That stream has finished and closed.");
+    if (s.funder !== signer) throw new VaultError("ERR_NOT_FUNDER", `Only ${s.funder}, who funded it, can stop it.`);
+    if (!s.stoppable) throw new VaultError("ERR_NOT_STOPPABLE", "This stream was funded so that nobody can stop it.");
+    if (s.stopped_at_ns) throw new VaultError("ERR_STOPPED", "This stream has already been stopped.");
+    const now = Date.now();
+    if (BigInt(ns(now)) >= BigInt(s.end_ns)) throw new VaultError("ERR_ENDED", "This stream has already run its term.");
+    s.stopped_at_ns = BigInt(ns(now)) > BigInt(s.start_ns) ? ns(now) : s.start_ns;
+    // What accrued stays the vault's; if it has all been claimed, the record closes now.
+    const state = this.load();
+    if (this.streamView(s, now).claimable === "0") state.streams = this.streams().filter((x) => x.id !== s.id);
+    this.save();
+    return this.streamsView(s.token_id);
   }
 
   /* ---------- the simulated market: same rules as contracts/market ---------- */

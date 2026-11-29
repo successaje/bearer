@@ -24,6 +24,7 @@ import type {
   VaultLoan,
   VaultHistory,
   VaultName,
+  VaultStream,
   VaultSwitch,
   VaultView,
   WithdrawRequest,
@@ -31,6 +32,7 @@ import type {
   WithdrawalParams,
   WithdrawalProgress,
 } from "../types";
+import { EARN_RULES, earn } from "../types";
 
 import { broadcastRaw, btcParams, chainStatus, chainTxId, evmParams, solParams, txExplorer } from "./chains";
 import { BASE_SEPOLIA_CHAIN_ID, TESTNET_ENDPOINTS, type TestnetEndpoints } from "./config";
@@ -73,6 +75,8 @@ export interface TestnetClientOptions {
   namesId?: string | null;
   tlaId?: string | null;
   tlaRegistryId?: string | null;
+  /** The earnings contract (contracts/earn) that streams NEAR to this contract's vaults, if any. */
+  earnId?: string | null;
   /** Attacks sent to this contract as real transactions; `runAttack` re-reads their outcome. */
   recordedAttacks?: RecordedAttack[];
   wallet: WalletAdapter;
@@ -96,6 +100,17 @@ function addressOf(v: VaultView, chain: ChainTag) {
 }
 
 const chainOf = (p: WithdrawalParams): ChainTag => p.chain;
+
+/** What a claim paid out, from a vault's streams before and after it. A stream that's gone was finished and paid in full. */
+function paidSince(before: VaultStream[], after: VaultStream[]) {
+  let paid = 0n;
+  for (const b of before) {
+    const a = after.find((s) => s.id === b.id);
+    const claimed = a ? BigInt(a.claimed) : earn.accruedAt(BigInt(b.total), BigInt(b.start_ns), BigInt(b.end_ns), earn.untilNs(b));
+    paid += claimed - BigInt(b.claimed);
+  }
+  return paid;
+}
 
 /**
  * The live adapter: reads the Bearer contract and each chain over public RPCs, and sends NEAR
@@ -754,6 +769,119 @@ export class TestnetBearerClient implements BearerClient {
     // The quote includes slippage; the registry refunds whatever the rent didn't need.
     await this.opts.wallet.send(registry, [{ methodName: "renew_sub_account", args: { tla_id: tla, name: label }, gas: 100n * TGAS, deposit: BigInt(rent) }]);
     return (await this.getVaultName(tokenId)) as VaultName;
+  }
+
+  /* ---------- vault earnings: NEAR streamed to whoever holds a vault (contracts/earn) ---------- */
+
+  get earnId() {
+    return this.opts.earnId ?? null;
+  }
+
+  private earner() {
+    if (!this.opts.earnId) throw new Error("This deployment has no vault earnings.");
+    return this.opts.earnId;
+  }
+
+  async streamsOf(tokenId: string) {
+    if (!this.opts.earnId) return [];
+    return this.near.view<VaultStream[]>(this.opts.earnId, "streams_of", { token_id: tokenId });
+  }
+
+  /**
+   * What the earnings contract logged in one transaction (`funded`, `funding_refused`, `claimed`,
+   * `claim_refused`…), or null if the transaction couldn't be read back.
+   */
+  private async earnEvents(txHash: string, signer: string) {
+    type Status = { receipts_outcome: { outcome: LoggedOutcome }[] };
+    let r: Status;
+    try {
+      r = await jsonRpc<Status>(this.ep.near, "tx", { tx_hash: txHash, sender_account_id: signer, wait_until: "EXECUTED_OPTIMISTIC" });
+    } catch {
+      return null;
+    }
+    const events: { event: string; data: Record<string, unknown> }[] = [];
+    for (const { outcome } of r.receipts_outcome) {
+      if (outcome.executor_id !== this.opts.earnId) continue;
+      for (const log of outcome.logs) {
+        if (!log.startsWith("EVENT_JSON:")) continue;
+        try {
+          const e = JSON.parse(log.slice("EVENT_JSON:".length));
+          if (e.standard === "bearer_earn" && typeof e.event === "string") events.push({ event: e.event, data: e.data?.[0] ?? {} });
+        } catch {
+          // Not an event.
+        }
+      }
+    }
+    return events;
+  }
+
+  async fundStream(tokenId: string, amountYocto: string, termSecs: number, stoppable: boolean, memo: string | null, signer: string) {
+    this.signerFor(signer);
+    const earnId = this.earner();
+    const amount = BigInt(amountYocto);
+    if (amount < EARN_RULES.minStream) throw new Error("ERR_DEPOSIT: a stream carries at least 0.1 NEAR.");
+    const note = memo?.trim() || null;
+    if (note && !earn.validMemo(note)) throw new Error("ERR_MEMO: a note is at most 80 characters, with no control characters.");
+    const before = new Set((await this.streamsOf(tokenId)).map((s) => s.id));
+    const { txHash } = await this.opts.wallet.send(earnId, [
+      {
+        methodName: "fund",
+        args: { token_id: tokenId, term_secs: String(termSecs), stoppable, memo: note },
+        gas: 60n * TGAS,
+        deposit: amount + EARN_RULES.streamDeposit,
+      },
+    ]);
+    const events = await this.earnEvents(txHash, signer);
+    const refused = events?.find((e) => e.event === "funding_refused");
+    if (refused) throw new Error(`ERR_FUNDING_REFUSED: ${String(refused.data.reason ?? "refused")}, so all of it went back to you.`);
+    for (let i = 0; i < 8; i++) {
+      const after = await this.streamsOf(tokenId);
+      if (after.some((s) => !before.has(s.id) && s.funder === signer)) return after;
+      await sleep(1500);
+    }
+    if (events?.some((e) => e.event === "funded")) return this.streamsOf(tokenId);
+    throw new Error("ERR_FUNDING_REFUSED: no new stream appeared, so the contract most likely sent it all back. Check the vault page in a moment.");
+  }
+
+  async claimEarnings(tokenId: string, signer: string) {
+    this.signerFor(signer);
+    const earnId = this.earner();
+    const [vault, before] = await Promise.all([this.getVault(tokenId), this.streamsOf(tokenId)]);
+    if (!before.length) throw new Error("ERR_NO_STREAMS: nothing is streaming to this vault.");
+    // Bearer is asked again when the claim runs; this only saves a transaction that would be refused.
+    if (vault && vault.owner_id !== signer) throw new Error(`ERR_CLAIM_REFUSED: only the vault's holder can claim, and ${vault.owner_id} holds it.`);
+    const { txHash } = await this.opts.wallet.send(earnId, [{ methodName: "claim", args: { token_id: tokenId }, gas: 100n * TGAS, deposit: ONE_YOCTO }]);
+    // A refused claim doesn't fail: the contract logs why and pays nothing.
+    const events = await this.earnEvents(txHash, signer);
+    const refused = events?.find((e) => e.event === "claim_refused");
+    if (refused) {
+      const reason = String(refused.data.reason ?? "");
+      throw new Error(
+        reason === "not the vault's holder"
+          ? "ERR_CLAIM_REFUSED: only the vault's holder can claim, and when the claim ran you weren't, so nothing was paid."
+          : `ERR_CLAIM_REFUSED: nothing was paid: ${reason || "the contract refused it"}.`,
+      );
+    }
+    const claimed = events?.find((e) => e.event === "claimed");
+    if (claimed) return String(claimed.data.amount ?? "0");
+    // The transaction couldn't be read back: what the streams have paid out since tells instead.
+    const owed = before.reduce((n, s) => n + BigInt(s.claimable), 0n);
+    for (let i = 0; i < 6; i++) {
+      const paid = paidSince(before, await this.streamsOf(tokenId));
+      if (paid > 0n) return paid.toString();
+      await sleep(1500);
+    }
+    if (owed > 0n) throw new Error("ERR_CLAIM_REFUSED: only the vault's holder can claim, and nothing was paid.");
+    return "0";
+  }
+
+  async stopStream(streamId: string, signer: string) {
+    this.signerFor(signer);
+    const earnId = this.earner();
+    const s = await this.near.view<VaultStream | null>(earnId, "stream", { stream_id: streamId });
+    if (!s) throw new Error("ERR_NO_STREAM: that stream has finished and closed.");
+    await this.opts.wallet.send(earnId, [{ methodName: "stop", args: { stream_id: streamId }, gas: 30n * TGAS, deposit: ONE_YOCTO }]);
+    return this.streamsOf(s.token_id);
   }
 
   /* ---------- the market: escrow by transfer (docs/features/market.md) ---------- */

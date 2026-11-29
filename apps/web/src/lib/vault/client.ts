@@ -1,5 +1,5 @@
 import type { BearerClient } from "@bearer/sdk";
-import { BASE_RPC, BEARER_CONTRACT, ESPLORA_API, LEND_CONTRACT, MARKET_CONTRACT, NEAR_RPC, NETWORK, SCHEDULE_CONTRACT, SOLANA_RPC, STANDING_CONTRACT, SWITCH_CONTRACT, NAMES_CONTRACT, TLA_REGISTRY, TLA_ROOT } from "@/lib/config";
+import { BASE_RPC, BEARER_CONTRACT, ESPLORA_API, LEND_CONTRACT, MARKET_CONTRACT, NEAR_RPC, NETWORK, SCHEDULE_CONTRACT, SOLANA_RPC, STANDING_CONTRACT, SWITCH_CONTRACT, NAMES_CONTRACT, TLA_REGISTRY, TLA_ROOT, EARN_CONTRACT } from "@/lib/config";
 
 let client: BearerClient | null = null;
 
@@ -25,6 +25,7 @@ export async function getVaultClient(): Promise<BearerClient> {
       namesId: NAMES_CONTRACT,
       tlaId: TLA_ROOT,
       tlaRegistryId: TLA_REGISTRY,
+      earnId: EARN_CONTRACT,
       recordedAttacks: RECORDED_ATTACKS,
       wallet: appWallet,
       endpoints: { near: NEAR_RPC, esplora: ESPLORA_API, evm: BASE_RPC, solana: SOLANA_RPC },

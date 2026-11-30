@@ -2,7 +2,7 @@
 
 import type { MarketListing, VaultLoan } from "@bearer/sdk";
 import { mergeHistory, recordEvents } from "@bearer/sdk";
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, LockKeyhole, PackageOpen, Presentation, ReceiptText, Repeat, ScrollText, Send, ShieldCheck, Store, Swords } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, PackageOpen, Repeat, Send, ShieldCheck, Store, Swords } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Tabs } from "radix-ui";
@@ -43,6 +43,7 @@ import { SlotCard, SlotCardSkeleton } from "./slot-card";
 import { CustodyRail, HoldingsRail, RulesRail, VerifyRail } from "./tab-rail";
 import { TechnicalDetails } from "./technical-details";
 import { TransferSheet } from "./transfer-sheet";
+import { InsideSummary, VaultTools } from "./vault-aside";
 import { VaultCard } from "./vault-card";
 import { VaultEarningsPanel } from "./vault-earnings-panel";
 import { VaultNamePanel } from "./vault-name-panel";
@@ -237,9 +238,15 @@ export function VaultDetailView() {
       </nav>
 
       <section className="mt-7 grid items-start gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
-        {/* Lined up with the title, and in view until the column beside it has scrolled past. */}
-        <div className="mx-auto w-full max-w-[380px] lg:sticky lg:top-24">
+        {/* Lined up with the title, and in view until the column beside it has scrolled past (when the
+            window is tall enough to show all of it). Under the card on wide screens: what's inside, and
+            the vault's own pages. */}
+        <div className="mx-auto flex w-full max-w-[380px] flex-col gap-5 lg:top-24 lg:[@media(min-height:800px)]:sticky">
           <VaultCard vault={vault} valueUsd={observations ? value : null} />
+          <div className="hidden flex-col gap-4 lg:flex">
+            <InsideSummary observations={observations} onOpen={() => openTab("inside")} />
+            <VaultTools tokenId={vault.token_id} handover={sealed && !escrowed} holders={!IS_SIMULATED} variant="list" />
+          </div>
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2.5">
@@ -394,39 +401,8 @@ export function VaultDetailView() {
             <VaultNamePanel vault={vault} viewer={ready ? accountId : null} />
             <VaultEarningsPanel vault={vault} viewer={ready ? accountId : null} onConnect={() => openConnect()} />
           </div>
-          <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-            {sealed && !escrowed ? (
-              <Link
-                href={`/v/${vault.token_id}/handover`}
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fg-2 transition-colors hover:text-fg"
-              >
-                <Presentation className="size-4" />
-                Hand it over in person
-              </Link>
-            ) : null}
-            <Link
-              href={`/v/${vault.token_id}/certificate`}
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fg-2 transition-colors hover:text-fg"
-            >
-              <ScrollText className="size-4" />
-              Print a bearer certificate
-            </Link>
-            <Link
-              href={`/v/${vault.token_id}/pay`}
-              className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fg-2 transition-colors hover:text-fg"
-            >
-              <ReceiptText className="size-4" />
-              Get paid into it
-            </Link>
-            {!IS_SIMULATED ? (
-              <Link
-                href={`/v/${vault.token_id}/holders`}
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-fg-2 transition-colors hover:text-fg"
-              >
-                <LockKeyhole className="size-4" />
-                Holders only
-              </Link>
-            ) : null}
+          <div className="lg:hidden">
+            <VaultTools tokenId={vault.token_id} handover={sealed && !escrowed} holders={!IS_SIMULATED} variant="row" />
           </div>
           {isOwner && !vault.keys ? (
             <p className="mt-3 text-[12.5px] text-fg-3" aria-live="polite">

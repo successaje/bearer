@@ -2,18 +2,19 @@
 
 import type { ChainObservation, StandingPlan, Withdrawal } from "@bearer/sdk";
 import { standing } from "@bearer/sdk";
-import { ArrowUpRight, HandCoins, Loader2, Pause, Undo2 } from "lucide-react";
+import { ArrowUpRight, HandCoins, Loader2, Pause, Repeat, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { formatWhen, untilText } from "@/components/schedule/when";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { HeroPanel } from "@/components/vault/hero-panel";
 import { WithdrawForm } from "@/components/vault/withdraw-form";
 import { WithdrawalTracker } from "@/components/vault/withdrawal-tracker";
 import { STANDING_CONTRACT } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { standingErrorCopy } from "@/lib/vault/errors";
-import { CHAIN_META, truncateMiddle } from "@/lib/vault/format";
+import { CHAIN_META, shortAccount, truncateMiddle } from "@/lib/vault/format";
 import { useCollectPayment, useStopPayments, useTakeBackPlanned, useWithdrawThroughPlan } from "@/lib/vault/hooks";
 import { coins, periodMs, periodText, StandingLock } from "./standing-bits";
 
@@ -69,17 +70,46 @@ export function StandingPanel({
       : `Pays ${payee} ${each} every ${periodText(span)}`;
 
   return (
-    <div className="rounded-panel border-gold/35 bg-gold/[0.05] mt-7 border p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-accent font-mono text-[11.5px] font-medium tracking-[0.16em] uppercase">
-          {ended ? "Payments ended" : "Standing payments"}
-        </p>
-        <p className="text-fg-3 text-[13px]">
-          Set by <span className="text-fg-2 font-mono">{giver}</span> · to{" "}
-          <span className="text-fg-2 font-mono">{payee}</span>
-        </p>
-      </div>
-      <p className="mt-2 text-[22px] leading-tight font-semibold tracking-[-0.02em]">{headline}</p>
+    <HeroPanel
+      tone="escrow"
+      icon={Repeat}
+      label={ended ? "Payments ended" : "Standing payments"}
+      status={<StandingLock badge />}
+      about={
+        <>
+          <p>
+        Held by the standing-payments contract (<span className="font-mono">{STANDING_CONTRACT}</span>). Each payment
+        goes only to{" "}
+        <span className="font-mono" title={plan.to}>
+          {truncateMiddle(plan.to, 10, 6)}
+        </span>{" "}
+        on {meta.name}, exactly {each}
+        {plan.chain === "sol"
+          ? ", with Solana's fixed fee"
+          : `, with a network fee of at most ${coins(plan.chain, plan.max_fee)}`}
+        .{" "}
+        {plan.opened
+          ? `The first payment broke the seal, so the vault stays with the contract for good; ${isGiver ? "you act" : `${plan.giver} acts`} through it.`
+          : `Still sealed: the first payment will break the seal, and from then on the vault stays with the contract.`}{" "}
+        {ended
+          ? `Nothing more falls due; ${isGiver ? "you" : plan.giver} can withdraw what's left through the contract.`
+          : plan.cancellable
+            ? `${isGiver ? "You" : plan.giver} can stop the payments at any time.`
+            : endsAt
+              ? `Nobody can stop the payments, ${giver} included, until ${formatWhen(endsAt)}.`
+              : "Nobody can stop the payments."}
+          </p>
+          <StandingLock />
+        </>
+      }
+    >
+      <p className="mt-3 text-[22px] leading-tight font-semibold tracking-[-0.02em] [overflow-wrap:anywhere]">{headline}</p>
+      <p className="text-fg-3 mt-1.5 text-[13px]">
+        Set by{" "}
+        <span className="text-fg-2 font-mono" title={plan.giver}>
+          {isGiver ? "you" : shortAccount(plan.giver)}
+        </span>
+      </p>
 
       <div className="mt-4">
         {progress !== null ? (
@@ -116,28 +146,6 @@ export function StandingPanel({
         </p>
       </div>
 
-      <p className="text-fg-2 mt-3 text-[13.5px] leading-relaxed">
-        Held by the standing-payments contract (<span className="font-mono">{STANDING_CONTRACT}</span>). Each payment
-        goes only to{" "}
-        <span className="font-mono" title={plan.to}>
-          {truncateMiddle(plan.to, 10, 6)}
-        </span>{" "}
-        on {meta.name}, exactly {each}
-        {plan.chain === "sol"
-          ? ", with Solana's fixed fee"
-          : `, with a network fee of at most ${coins(plan.chain, plan.max_fee)}`}
-        .{" "}
-        {plan.opened
-          ? `The first payment broke the seal, so the vault stays with the contract for good; ${isGiver ? "you act" : `${plan.giver} acts`} through it.`
-          : `Still sealed: the first payment will break the seal, and from then on the vault stays with the contract.`}{" "}
-        {ended
-          ? `Nothing more falls due; ${isGiver ? "you" : plan.giver} can withdraw what's left through the contract.`
-          : plan.cancellable
-            ? `${isGiver ? "You" : plan.giver} can stop the payments at any time.`
-            : endsAt
-              ? `Nobody can stop the payments, ${giver} included, until ${formatWhen(endsAt)}.`
-              : "Nobody can stop the payments."}
-      </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {busy ? (
@@ -231,10 +239,6 @@ export function StandingPanel({
           </>
         )}
       </div>
-      <div className="border-gold/20 mt-4 border-t pt-3.5">
-        <StandingLock compact />
-      </div>
-
       <Sheet open={!!paid} onOpenChange={(o) => !o && setPaid(null)}>
         <SheetContent
           title="Payment collected"
@@ -260,7 +264,7 @@ export function StandingPanel({
           onOpenChange={setWithdrawing}
         />
       ) : null}
-    </div>
+    </HeroPanel>
   );
 }
 

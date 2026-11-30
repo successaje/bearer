@@ -46,48 +46,41 @@ export function RiskNote({ tokenId, sealed, signatures }: { tokenId: string; sea
   const check = useMutation({ mutationFn: () => call<ModelEvidence>(undefined, "?check=1") });
   const [demo, setDemo] = useState(false);
 
-  const model = status.data?.model ?? "an open model";
   const result = ask.data;
   const evidence = result?.evidence ?? check.data;
 
   return (
-    <div className="border-line bg-bg mt-4 rounded-[14px] border px-4 py-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="border-gold/20 mt-4 border-t pt-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <p className="text-fg-3 inline-flex items-center gap-2 font-mono text-[11.5px] font-medium tracking-[0.14em] uppercase">
           <Sparkles aria-hidden className="size-3.5" />
-          Risk note · NEAR AI
+          Risk note · NEAR AI · advice only
+          {IS_SIMULATED ? <SimulatedTag /> : null}
         </p>
-        {IS_SIMULATED ? <SimulatedTag /> : null}
-      </div>
-      <p className="text-fg-2 mt-2 text-[13.5px] leading-relaxed">
-        {IS_SIMULATED
-          ? "On testnet, an open model running in NEAR AI Cloud's confidential enclaves reads this loan's public facts and writes a short note. The page checks the enclaves' attestation before asking and the model's signature after, and shows both. The demo asks no model."
-          : `${model}, an open model running in NEAR AI Cloud's confidential enclaves (Intel TDX, NVIDIA GPUs), reads this loan's public facts and writes a short note. Before asking, the server checks a fresh attestation of the enclaves; after, it checks the reply was signed inside them. Advice only: it can't move anything.`}
-      </p>
-
-      <div className="mt-3 flex flex-wrap gap-2">
-        {IS_SIMULATED ? (
-          <Button size="sm" onClick={() => setDemo(true)} disabled={demo}>
-            <Sparkles className="size-3.5" />
-            Show a simulated note
-          </Button>
-        ) : (
-          <>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={() => ask.mutate()}
-              disabled={ask.isPending || !status.data?.configured}
-            >
-              {ask.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
-              {ask.isPending ? "Attesting, then asking…" : result ? "Ask again" : "Get a risk note"}
+        <div className="flex flex-wrap gap-2">
+          {IS_SIMULATED ? (
+            <Button size="sm" onClick={() => setDemo(true)} disabled={demo}>
+              <Sparkles className="size-3.5" />
+              Show a simulated note
             </Button>
-            <Button size="sm" onClick={() => check.mutate()} disabled={check.isPending || ask.isPending}>
-              {check.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
-              {check.isPending ? "Checking…" : "Check the enclaves now"}
-            </Button>
-          </>
-        )}
+          ) : (
+            <>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => ask.mutate()}
+                disabled={ask.isPending || !status.data?.configured}
+              >
+                {ask.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <Sparkles className="size-3.5" />}
+                {ask.isPending ? "Attesting, then asking…" : result ? "Ask again" : "Get a risk note"}
+              </Button>
+              <Button size="sm" onClick={() => check.mutate()} disabled={check.isPending || ask.isPending}>
+                {check.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <ShieldCheck className="size-3.5" />}
+                {check.isPending ? "Checking…" : "Check the enclaves"}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
       {!IS_SIMULATED && status.data && !status.data.configured ? (
         <p className="text-fg-3 mt-2 text-[12.5px]">
@@ -102,6 +95,25 @@ export function RiskNote({ tokenId, sealed, signatures }: { tokenId: string; sea
       {result ? <NoteView result={result} /> : null}
       {evidence ? <Evidence evidence={evidence} signature={result?.signature ?? null} result={result ?? null} /> : null}
     </div>
+  );
+}
+
+/** How the risk note is made and checked, for the loan panel's "How this works". */
+export function RiskNoteAbout() {
+  const status = useQuery({
+    queryKey: ["risk-note-status"],
+    queryFn: () => call<RiskNoteStatus>(),
+    enabled: !IS_SIMULATED,
+    staleTime: Infinity,
+  });
+  const model = status.data?.model;
+  return (
+    <p>
+      <span className="text-fg font-medium">Risk note.</span>{" "}
+      {IS_SIMULATED
+        ? "On testnet, an open model running in NEAR AI Cloud's confidential enclaves reads this loan's public facts and writes a short note. The page checks the enclaves' attestation before asking and the model's signature after, and shows both. The demo asks no model."
+        : `${model ? `${model}, an open model` : "An open model"} running in NEAR AI Cloud's confidential enclaves (Intel TDX, NVIDIA GPUs), reads this loan's public facts and writes a short note. Before asking, the server checks a fresh attestation of the enclaves; after, it checks the reply was signed inside them. Advice only: it can't move anything.`}
+    </p>
   );
 }
 

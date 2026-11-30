@@ -1,12 +1,13 @@
 "use client";
 
 import type { MarketListing } from "@bearer/sdk";
-import { Loader2, ShoppingBag, Undo2 } from "lucide-react";
+import { Loader2, ShoppingBag, Store, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { HeroPanel } from "@/components/vault/hero-panel";
 import { MARKET_CONTRACT } from "@/lib/config";
 import { errorCopy } from "@/lib/vault/errors";
-import { formatNear, nsToMs, relativeTime } from "@/lib/vault/format";
+import { formatNear, nsToMs, relativeTime, shortAccount } from "@/lib/vault/format";
 import { useDelistVault } from "@/lib/vault/hooks";
 import { MarketLock } from "./market-bits";
 
@@ -30,18 +31,28 @@ export function ListingPanel({
   const settling = listing.state.kind !== "listed";
 
   return (
-    <div className="mt-7 rounded-panel border border-gold/35 bg-gold/[0.05] p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.16em] text-accent">For sale</p>
-        <p className="text-[13px] text-fg-3">
-          Listed by <span className="font-mono text-fg-2">{listing.seller}</span>
-          {now ? `, ${relativeTime(nsToMs(listing.listed_at_ns), now)}` : null}
-        </p>
-      </div>
-      <p className="tabular mt-2 text-[34px] font-semibold leading-none tracking-[-0.035em]">{formatNear(listing.price)}</p>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">
-        Held in escrow by the market contract (<span className="font-mono">{MARKET_CONTRACT}</span>), still sealed. A buyer
-        gets the vault before the seller gets paid.
+    <HeroPanel
+      tone="escrow"
+      icon={Store}
+      label="For sale"
+      status={<MarketLock badge />}
+      about={
+        <>
+          <p>
+            Held in escrow by the market contract (<span className="font-mono">{MARKET_CONTRACT}</span>), still sealed. A
+            buyer gets the vault before the seller gets paid.
+          </p>
+          <MarketLock />
+        </>
+      }
+    >
+      <p className="tabular mt-3 text-[34px] font-semibold leading-none tracking-[-0.035em]">{formatNear(listing.price)}</p>
+      <p className="mt-2 text-[13.5px] text-fg-3">
+        Listed by{" "}
+        <span className="font-mono text-fg-2" title={listing.seller}>
+          {isSeller ? "you" : shortAccount(listing.seller)}
+        </span>
+        {now ? `, ${relativeTime(nsToMs(listing.listed_at_ns), now)}` : null}
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {settling ? (
@@ -73,9 +84,6 @@ export function ListingPanel({
           </Button>
         )}
       </div>
-      <div className="mt-4 border-t border-gold/20 pt-3.5">
-        <MarketLock compact />
-      </div>
-    </div>
+    </HeroPanel>
   );
 }

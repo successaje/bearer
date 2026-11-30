@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { FieldMessage, Input, Label, SimulatedTag } from "@/components/ui/primitives";
 import { EscrowLock } from "@/components/vault/escrow-lock";
+import { HeroPanel } from "@/components/vault/hero-panel";
 import { IS_SIMULATED, NAMES_CONTRACT, TLA_ROOT, explorer } from "@/lib/config";
 import { errorCopy } from "@/lib/vault/errors";
 import { formatNear, parseNear, vaultNumber } from "@/lib/vault/format";
@@ -54,29 +55,38 @@ export function VaultNamePanel({ vault, viewer }: { vault: VaultView; viewer: st
   if (!n && !isHolder) return null;
 
   return (
-    <div className="rounded-panel border-line bg-surface mt-7 border p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-fg-3 inline-flex items-center gap-2 font-mono text-[11.5px] font-medium tracking-[0.16em] uppercase">
-          <AtSign aria-hidden className="size-3.5" />
-          Its NEAR account
-        </p>
-        {IS_SIMULATED ? (
-          <SimulatedTag />
-        ) : (
-          <span className="text-fg-3 text-[12.5px]">
-            A name under {TLA_ROOT}, through House of Stake&apos;s TLA contracts
-          </span>
-        )}
-      </div>
+    <HeroPanel
+      icon={AtSign}
+      label="Its NEAR account"
+      status={
+        <span className="inline-flex items-center gap-2">
+          {IS_SIMULATED ? <SimulatedTag /> : null}
+          <EscrowLock name="Names" account={NAMES_CONTRACT} holds="a vault's name" facts={facts.data} badge />
+        </span>
+      }
+      about={
+        <>
+          <p>
+            A real NEAR account with no access keys, named under <span className="font-mono">{TLA_ROOT}</span> through
+            House of Stake&apos;s TLA contracts. Anyone can send NEAR to it. Bearer&apos;s names contract (
+            <span className="font-mono">{NAMES_CONTRACT}</span>) holds its lease and sends from it only for whoever
+            holds vault {vaultNumber(vault.token_id)}, once it&apos;s opened.
+          </p>
+          <p>
+            Unlike the vault&apos;s other addresses, this one also depends on House of Stake&apos;s TLA contracts: the
+            lease lasts a year at a time and anyone can renew it, and the shared wallet it runs is House of
+            Stake&apos;s, who can change it.
+          </p>
+          <EscrowLock name="Names" account={NAMES_CONTRACT} holds="a vault's name" facts={facts.data} />
+        </>
+      }
+    >
       {n ? (
         <Named vault={vault} viewer={viewer} isHolder={isHolder} opened={opened} name={n} />
       ) : (
         <NameIt vault={vault} viewer={viewer as string} />
       )}
-      <div className="border-line mt-4 border-t pt-3.5">
-        <EscrowLock name="Names" account={NAMES_CONTRACT} holds="a vault's name" facts={facts.data} compact />
-      </div>
-    </div>
+    </HeroPanel>
   );
 }
 
@@ -139,17 +149,10 @@ function Named({
         </p>
       ) : null}
       <p className="text-fg-2 mt-3 text-[13.5px] leading-relaxed">
-        A real NEAR account with no access keys. Anyone can send NEAR to it. Bearer&apos;s names contract (
-        <span className="font-mono">{NAMES_CONTRACT}</span>) holds its lease and sends from it only for whoever holds
-        vault {vaultNumber(vault.token_id)}, once it&apos;s opened.{" "}
         {opened
-          ? "This vault is opened, so its holder can take the NEAR out."
-          : "This vault is sealed, so the NEAR stays inside and goes with the vault when it changes hands."}
-      </p>
-      <p className="text-fg-3 mt-2 text-[12.5px] leading-relaxed">
-        Unlike the vault&apos;s other addresses, this one also depends on House of Stake&apos;s TLA contracts: the lease
-        lasts a year at a time and anyone can renew it, and the shared wallet it runs is House of Stake&apos;s, who
-        can change it. Keep small amounts here.
+          ? "Opened, so its holder can take the NEAR out."
+          : "Sealed: NEAR sent here stays inside and goes with the vault."}{" "}
+        <span className="text-fg-3">Keep small amounts in it: it also runs on House of Stake&apos;s contracts.</span>
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {isHolder && opened ? (

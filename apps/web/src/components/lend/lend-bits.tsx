@@ -7,10 +7,10 @@ import { useLendFacts } from "@/lib/vault/hooks";
 import { nsToMsNumber } from "@/components/schedule/when";
 
 /** The lending account's lock state, read from the chain. */
-export function LendLock({ compact = false }: { compact?: boolean }) {
+export function LendLock({ compact = false, badge = false }: { compact?: boolean; badge?: boolean }) {
   const facts = useLendFacts();
   if (!LEND_CONTRACT) return null;
-  return <EscrowLock name="Lending" account={LEND_CONTRACT} holds="a pledged vault" facts={facts.data} compact={compact} />;
+  return <EscrowLock name="Lending" account={LEND_CONTRACT} holds="a pledged vault" facts={facts.data} compact={compact} badge={badge} />;
 }
 
 /** "10 min", "1 day", "3 days 21 h", "30 days", "1 year". Under a week, leftover hours are kept. */

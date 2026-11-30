@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldMessage, Input, Label, SimulatedTag } from "@/components/ui/primitives";
 import { EscrowLock } from "@/components/vault/escrow-lock";
+import { HeroPanel } from "@/components/vault/hero-panel";
 import {
   EARN_CONTRACT,
   IS_SIMULATED,
@@ -108,29 +109,50 @@ export function VaultEarningsPanel({
   const shown = all ? live : live.slice(0, SHOWN);
   const holder = isHolder ? "you" : shortAccount(vault.owner_id);
 
-  return (
-    <div className="rounded-panel border-line bg-surface mt-7 border p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-fg-3 inline-flex items-center gap-2 font-mono text-[11.5px] font-medium tracking-[0.16em] uppercase">
-          <Sprout aria-hidden className="size-3.5" />
-          Earnings
-        </p>
-        {IS_SIMULATED ? (
-          <SimulatedTag />
-        ) : (
-          <span className="text-fg-3 text-[12.5px]">
-            Streamed through <span className="font-mono">{EARN_CONTRACT}</span>
-          </span>
-        )}
-      </div>
-      <p className="text-fg-2 mt-2 text-[14.5px] leading-relaxed">
-        NEAR streamed to this vault accrues every second to whoever holds it. The holder claims it any time, sealed or
-        not.
-      </p>
+  const account = EARN_CONTRACT;
+  const lock = (badge: boolean) => (
+    <EscrowLock name="Earnings" account={account} holds="earnings for a vault" facts={facts.data} compact badge={badge} />
+  );
+  const fundButton = viewer ? (
+    <Button size="sm" aria-expanded={funding} onClick={() => setFunding((f) => !f)}>
+      <Plus className="size-3.5" />
+      Stream NEAR to this vault
+    </Button>
+  ) : onConnect ? (
+    <Button size="sm" onClick={onConnect}>
+      <Plus className="size-3.5" />
+      Connect to stream NEAR to it
+    </Button>
+  ) : null;
 
+  return (
+    <HeroPanel
+      icon={Sprout}
+      label="Earnings"
+      status={
+        <span className="inline-flex items-center gap-2">
+          {IS_SIMULATED ? <SimulatedTag /> : null}
+          {lock(true)}
+        </span>
+      }
+      about={
+        <>
+          <p>
+            Anyone can stream NEAR to this vault. It accrues every second to whoever holds the vault, who can claim it
+            any time, sealed or not
+            {IS_SIMULATED ? "." : <>, through <span className="font-mono">{EARN_CONTRACT}</span>.</>}
+          </p>
+          <p>
+            What passes with the vault is the stream still to come plus anything unclaimed. While an escrow contract (the
+            market, a loan, a schedule…) holds the vault, nobody can claim; earnings wait for its next holder.
+          </p>
+          {lock(false)}
+        </>
+      }
+    >
       {list.length ? (
         <>
-          <p className="tabular mt-4 text-[22px] leading-tight font-semibold tracking-[-0.02em]">
+          <p className="tabular mt-3 text-[22px] leading-tight font-semibold tracking-[-0.02em]">
             {fixedNear(claimable, digits)}
           </p>
           <p className="tabular text-fg-2 mt-1 text-[13.5px]">
@@ -164,69 +186,53 @@ export function VaultEarningsPanel({
               {all ? "Show fewer" : `Show all ${live.length} streams`}
             </Button>
           ) : null}
+          <div className="mt-4 flex flex-wrap items-center gap-2.5">
+            {isHolder ? (
+              <Button
+                size="sm"
+                variant="primary"
+                disabled={claim.isPending || claimable < DUST}
+                onClick={() =>
+                  claim.mutate(
+                    { id: vault.token_id, signer: viewer as string },
+                    {
+                      onSuccess: (paid) =>
+                        BigInt(paid) > 0n
+                          ? toast.success(
+                              `Claimed ${formatNear(paid, 8)}. It's in ${viewer}${IS_SIMULATED ? " (simulated)" : ""}.`,
+                            )
+                          : toast("Nothing had accrued to claim yet."),
+                      onError: (e) => toast.error(earnErrorCopy(e)),
+                    },
+                  )
+                }
+              >
+                {claim.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <HandCoins className="size-3.5" />}
+                <span className="tabular">
+                  {claim.isPending ? "Confirm, then claiming…" : `Claim ${fixedNear(claimable, digits)}`}
+                </span>
+              </Button>
+            ) : null}
+            {fundButton}
+          </div>
+          <p className="text-fg-3 mt-3 text-[12.5px] leading-relaxed">
+            The holder can claim any time, so a seller can claim up to the hand-over. Buy through the market to settle
+            both at once.
+          </p>
         </>
       ) : (
-        <p className="text-fg-3 mt-3 text-[13.5px]">Nothing streams to this vault yet.</p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
+          <p className="text-fg-2 text-[14px]">Nothing streams to this vault yet.</p>
+          {fundButton}
+        </div>
       )}
       {streams.isError && !streams.data ? (
         <FieldMessage tone="error">
           Couldn&apos;t read this vault&apos;s streams just now. Trying again shortly.
         </FieldMessage>
       ) : null}
-
-      <div className="mt-4 flex flex-wrap items-center gap-2.5">
-        {isHolder && list.length ? (
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={claim.isPending || claimable < DUST}
-            onClick={() =>
-              claim.mutate(
-                { id: vault.token_id, signer: viewer as string },
-                {
-                  onSuccess: (paid) =>
-                    BigInt(paid) > 0n
-                      ? toast.success(
-                          `Claimed ${formatNear(paid, 8)}. It's in ${viewer}${IS_SIMULATED ? " (simulated)" : ""}.`,
-                        )
-                      : toast("Nothing had accrued to claim yet."),
-                  onError: (e) => toast.error(earnErrorCopy(e)),
-                },
-              )
-            }
-          >
-            {claim.isPending ? <Loader2 className="size-3.5 animate-spin" /> : <HandCoins className="size-3.5" />}
-            <span className="tabular">
-              {claim.isPending ? "Confirm, then claiming…" : `Claim ${fixedNear(claimable, digits)}`}
-            </span>
-          </Button>
-        ) : null}
-        {viewer ? (
-          <Button size="sm" aria-expanded={funding} onClick={() => setFunding((f) => !f)}>
-            <Plus className="size-3.5" />
-            Stream NEAR to this vault
-          </Button>
-        ) : onConnect ? (
-          <Button size="sm" onClick={onConnect}>
-            <Plus className="size-3.5" />
-            Connect to stream NEAR to it
-          </Button>
-        ) : null}
-      </div>
       {viewer && funding ? <FundForm vault={vault} viewer={viewer} onDone={() => setFunding(false)} /> : null}
-
-      {list.length || funding ? (
-        <p className="text-fg-3 mt-4 text-[12.5px] leading-relaxed">
-          What passes with the vault is the stream still to come plus anything unclaimed. Its holder can claim at any
-          time, so a seller can claim up to the hand-over: buy through the market to settle both at once. While an
-          escrow contract (the market, a loan, a schedule…) holds the vault, nobody can claim; earnings wait for its
-          next holder.
-        </p>
-      ) : null}
-      <div className="border-line mt-4 border-t pt-3.5">
-        <EscrowLock name="Earnings" account={EARN_CONTRACT} holds="earnings for a vault" facts={facts.data} compact />
-      </div>
-    </div>
+    </HeroPanel>
   );
 }
 

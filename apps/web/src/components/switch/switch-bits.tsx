@@ -10,10 +10,10 @@ import { useSwitchFacts } from "@/lib/vault/hooks";
 export { termText as intervalText } from "@/components/lend/lend-bits";
 
 /** The switch account's lock state, read from the chain. */
-export function SwitchLock({ compact = false }: { compact?: boolean }) {
+export function SwitchLock({ compact = false, badge = false }: { compact?: boolean; badge?: boolean }) {
   const facts = useSwitchFacts();
   if (!SWITCH_CONTRACT) return null;
-  return <EscrowLock name="Switch" account={SWITCH_CONTRACT} holds="a vault in it" facts={facts.data} compact={compact} />;
+  return <EscrowLock name="Switch" account={SWITCH_CONTRACT} holds="a vault in it" facts={facts.data} compact={compact} badge={badge} />;
 }
 
 export const intervalMs = (s: VaultSwitch) => nsToMsNumber(s.interval_ns);

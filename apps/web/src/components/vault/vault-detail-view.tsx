@@ -359,38 +359,41 @@ export function VaultDetailView() {
               )}
             </div>
           ) : null}
-          {inSchedule ? (
-            <SchedulePanel schedule={scheduled} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} />
-          ) : null}
-          {pledged ? (
-            <LoanPanel
-              loan={loan}
-              vault={vault}
-              viewer={ready ? accountId : null}
-              now={now}
-              onFund={() => {
-                setLending(loan);
-                setSheet("lend");
-              }}
-              onConnect={() => openConnect()}
-            />
-          ) : null}
-          {inSwitch ? <SwitchPanel sw={sw} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
-          {inPlan ? <StandingPanel plan={plan} observations={observations} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
-          <VaultNamePanel vault={vault} viewer={ready ? accountId : null} />
-          <VaultEarningsPanel vault={vault} viewer={ready ? accountId : null} onConnect={() => openConnect()} />
-          {inEscrow ? (
-            <ListingPanel
-              listing={listing}
-              viewer={ready ? accountId : null}
-              now={now}
-              onBuy={() => {
-                setBuying(listing);
-                setSheet("buy");
-              }}
-              onConnect={() => openConnect()}
-            />
-          ) : null}
+          {/* What holds the vault, then what's attached to it: one stack, evenly spaced. */}
+          <div className="mt-7 flex flex-col gap-4 empty:hidden">
+            {inEscrow ? (
+              <ListingPanel
+                listing={listing}
+                viewer={ready ? accountId : null}
+                now={now}
+                onBuy={() => {
+                  setBuying(listing);
+                  setSheet("buy");
+                }}
+                onConnect={() => openConnect()}
+              />
+            ) : null}
+            {inSchedule ? (
+              <SchedulePanel schedule={scheduled} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} />
+            ) : null}
+            {pledged ? (
+              <LoanPanel
+                loan={loan}
+                vault={vault}
+                viewer={ready ? accountId : null}
+                now={now}
+                onFund={() => {
+                  setLending(loan);
+                  setSheet("lend");
+                }}
+                onConnect={() => openConnect()}
+              />
+            ) : null}
+            {inSwitch ? <SwitchPanel sw={sw} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
+            {inPlan ? <StandingPanel plan={plan} observations={observations} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
+            <VaultNamePanel vault={vault} viewer={ready ? accountId : null} />
+            <VaultEarningsPanel vault={vault} viewer={ready ? accountId : null} onConnect={() => openConnect()} />
+          </div>
           <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
             {sealed && !escrowed ? (
               <Link

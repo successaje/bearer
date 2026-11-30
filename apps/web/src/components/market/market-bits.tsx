@@ -8,10 +8,10 @@ import { CHAIN_META, formatAmount, relativeTime } from "@/lib/vault/format";
 import { useMarketFacts } from "@/lib/vault/hooks";
 
 /** The market account's lock state, read from the chain. */
-export function MarketLock({ compact = false }: { compact?: boolean }) {
+export function MarketLock({ compact = false, badge = false }: { compact?: boolean; badge?: boolean }) {
   const facts = useMarketFacts();
   if (!MARKET_CONTRACT) return null;
-  return <EscrowLock name="Market" account={MARKET_CONTRACT} holds="a listed vault" facts={facts.data} compact={compact} />;
+  return <EscrowLock name="Market" account={MARKET_CONTRACT} holds="a listed vault" facts={facts.data} compact={compact} badge={badge} />;
 }
 
 /** What is at the vault's addresses, as public data shows it: amounts, confirmation, source, time. */

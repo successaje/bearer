@@ -15,7 +15,7 @@ confidential enclaves (`z-ai/glm-5.3-flash` by default) reads the loan's public 
 short note: a rating of the risk to the lender (lower, moderate, higher), a one-line summary, up to
 four points and a caveat.
 
-The page shows the note only with the checks behind it. **Check the enclaves now** runs the same
+The page shows the note only with the checks behind it. **Check the enclaves** runs the same
 attestation on its own, and needs no key.
 
 ## What's checked, and where
@@ -93,7 +93,7 @@ turning reasoning down that were tried.
   `-- --ask 27` to write a real note on vault No. 0027's loan.
 - `pnpm --filter web check:nearai -- --verify scripts/reports/risk-note-27-2026-11-18.json`: the
   saved real note, checked offline.
-- `pnpm dev`, open a pledged vault (`/v/27`) and press **Check the enclaves now**. With
+- `pnpm dev`, open a pledged vault (`/v/27`) and press **Check the enclaves**. With
   `NEAR_AI_API_KEY` in `apps/web/.env.local` (the app reads that file, not the repository's `.env`),
   **Get a risk note** works too.
 - In the simulated demo the panel shows a labelled stand-in written by the page; no model is asked.

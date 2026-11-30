@@ -10,7 +10,7 @@ import { useStandingFacts } from "@/lib/vault/hooks";
 export { termText as periodText } from "@/components/lend/lend-bits";
 
 /** The standing-payments account's lock state, read from the chain. */
-export function StandingLock({ compact = false }: { compact?: boolean }) {
+export function StandingLock({ compact = false, badge = false }: { compact?: boolean; badge?: boolean }) {
   const facts = useStandingFacts();
   if (!STANDING_CONTRACT) return null;
   return (
@@ -20,6 +20,7 @@ export function StandingLock({ compact = false }: { compact?: boolean }) {
       holds="a vault that pays"
       facts={facts.data}
       compact={compact}
+      badge={badge}
     />
   );
 }

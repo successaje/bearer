@@ -1,16 +1,17 @@
 "use client";
 
 import type { VaultSwitch } from "@bearer/sdk";
-import { HeartPulse, Loader2, PencilLine, Send, Undo2 } from "lucide-react";
+import { HeartPulse, Hourglass, Loader2, PencilLine, Send, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { formatWhen, untilText } from "@/components/schedule/when";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { HeroPanel } from "@/components/vault/hero-panel";
 import { SWITCH_CONTRACT } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { errorCopy } from "@/lib/vault/errors";
-import { relativeTime } from "@/lib/vault/format";
+import { relativeTime, shortAccount } from "@/lib/vault/format";
 import { useCheckIn, useReleaseSwitch, useTakeBackSwitch, useUpdateSwitch } from "@/lib/vault/hooks";
 import { dueMs, intervalMs, intervalText, lastCheckInMs, SwitchLock } from "./switch-bits";
 import { SwitchForm } from "./switch-sheet";
@@ -50,17 +51,27 @@ export function SwitchPanel({
   const pending = checkIn.isPending || takeBack.isPending || release.isPending;
 
   return (
-    <div className="mt-7 rounded-panel border border-gold/35 bg-gold/[0.05] p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.16em] text-accent">
-          {quiet ? "Gone quiet" : "Dead man's switch"}
-        </p>
-        <p className="text-[13px] text-fg-3">
-          Set by <span className="font-mono text-fg-2">{isOwner ? "you" : sw.owner}</span> · for{" "}
-          <span className="font-mono text-fg-2">{isBeneficiary ? "you" : sw.beneficiary}</span>
-        </p>
-      </div>
-      <p className="mt-2 text-[22px] font-semibold leading-tight tracking-[-0.02em]">
+    <HeroPanel
+      tone="escrow"
+      icon={Hourglass}
+      label={quiet ? "Gone quiet" : "Dead man's switch"}
+      status={<SwitchLock badge />}
+      about={
+        <>
+          <p>
+            Held by the switch (<span className="font-mono">{SWITCH_CONTRACT}</span>), still sealed: nobody can withdraw
+            while it&apos;s here, {owner} included.{" "}
+            {quiet
+              ? `${isOwner ? "You haven't" : `${sw.owner} hasn't`} checked in for ${intervalText(span)}, so anyone can hand it to ${beneficiary}. Until someone does, a check-in still counts.`
+              : isOwner
+                ? "Each check-in restarts your clock."
+                : `Each check-in by ${sw.owner} restarts the clock.`}
+          </p>
+          <SwitchLock />
+        </>
+      }
+    >
+      <p className="mt-3 text-[22px] font-semibold leading-tight tracking-[-0.02em] [overflow-wrap:anywhere]">
         {quiet ? (
           <>
             Ready to go to <span className="font-mono">{beneficiary}</span>
@@ -78,7 +89,11 @@ export function SwitchPanel({
         </div>
         <p className="tabular mt-2 flex flex-wrap justify-between gap-x-4 gap-y-1 text-[13px] text-fg-2">
           <span>
-            Last check-in <span className="text-fg">{relativeTime(last, now)}</span>
+            Last check-in by{" "}
+            <span className="font-mono" title={sw.owner}>
+              {isOwner ? "you" : shortAccount(sw.owner)}
+            </span>{" "}
+            <span className="text-fg">{relativeTime(last, now)}</span>
           </span>
           <span>
             {quiet ? (
@@ -95,14 +110,6 @@ export function SwitchPanel({
         </p>
       </div>
 
-      <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">
-        Held by the switch (<span className="font-mono">{SWITCH_CONTRACT}</span>), still sealed: nobody can withdraw while it&apos;s here,{" "}
-        {owner} included. {quiet
-          ? `${isOwner ? "You haven't" : `${sw.owner} hasn't`} checked in for ${intervalText(span)}, so anyone can hand it to ${beneficiary}. Until someone does, a check-in still counts.`
-          : isOwner
-            ? "Each check-in restarts your clock."
-            : `Each check-in by ${sw.owner} restarts the clock.`}
-      </p>
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {busy ? (
@@ -172,12 +179,8 @@ export function SwitchPanel({
           </p>
         )}
       </div>
-      <div className="mt-4 border-t border-gold/20 pt-3.5">
-        <SwitchLock compact />
-      </div>
-
       {isOwner && viewer ? <EditSheet sw={sw} signer={viewer} open={editing} onOpenChange={setEditing} /> : null}
-    </div>
+    </HeroPanel>
   );
 }
 

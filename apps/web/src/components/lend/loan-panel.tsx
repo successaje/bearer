@@ -1,16 +1,17 @@
 "use client";
 
 import type { VaultLoan, VaultView } from "@bearer/sdk";
-import { Gavel, HandCoins, Loader2, Undo2 } from "lucide-react";
+import { Gavel, HandCoins, Landmark, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Account, Facts, HeroPanel } from "@/components/vault/hero-panel";
 import { formatWhen, untilText } from "@/components/schedule/when";
 import { LEND_CONTRACT } from "@/lib/config";
 import { errorCopy } from "@/lib/vault/errors";
 import { formatNear } from "@/lib/vault/format";
 import { useCancelLoanRequest, useForecloseLoan, useRepayLoan } from "@/lib/vault/hooks";
 import { dueMs, interestPercent, LendLock, lenderOf, termMs, termText } from "./lend-bits";
-import { RiskNote } from "./risk-note";
+import { RiskNote, RiskNoteAbout } from "./risk-note";
 
 /**
  * On a pledged vault's page: the loan's terms and the one thing the viewer can do. Before anyone
@@ -45,48 +46,42 @@ export function LoanPanel({
   const repayment = formatNear(loan.repayment);
   const pending = repay.isPending || foreclose.isPending || cancel.isPending;
 
+  const borrower = isBorrower ? "you" : loan.borrower;
+
   return (
-    <div className="mt-7 rounded-panel border border-gold/35 bg-gold/[0.05] p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.16em] text-accent">
-          {loan.state.kind === "requested" ? "Asking for a loan" : overdue ? "Loan overdue" : "Loan running"}
-        </p>
-        <p className="text-[13px] text-fg-3">
-          Borrower <span className="font-mono text-fg-2">{isBorrower ? "you" : loan.borrower}</span>
-          {lender ? (
-            <>
-              {" "}· lender <span className="font-mono text-fg-2">{isLender ? "you" : lender}</span>
-            </>
-          ) : null}
-        </p>
-      </div>
-      <p className="tabular mt-2 text-[24px] font-semibold leading-tight tracking-[-0.025em]">
+    <HeroPanel
+      tone="escrow"
+      icon={Landmark}
+      label={loan.state.kind === "requested" ? "Asking for a loan" : overdue ? "Loan overdue" : "Loan running"}
+      status={<LendLock badge />}
+      about={
+        <>
+          <p>
+            Held by the lending contract (<span className="font-mono">{LEND_CONTRACT}</span>), still sealed: nobody can
+            withdraw while it&apos;s pledged, {borrower} included.{" "}
+            {due === null
+              ? `${isBorrower ? "You" : loan.borrower} can take it back until someone lends.`
+              : `Repaid in time, it goes back to ${borrower}; if not, ${isLender ? "you" : lender} can take it.`}
+          </p>
+          {loan.state.kind === "requested" || loan.state.kind === "active" ? <RiskNoteAbout /> : null}
+          <LendLock />
+        </>
+      }
+    >
+      <p className="tabular mt-3 text-[24px] leading-tight font-semibold tracking-[-0.025em]">
         {principal} <span className="text-fg-3">now,</span> {repayment} <span className="text-fg-3">back</span>
       </p>
-      <p className="tabular mt-1.5 text-[14.5px] text-fg-2">
-        {due === null ? (
-          <>
-            Within <span className="font-medium text-fg">{termText(termMs(loan))}</span> of being funded ·{" "}
-            {interestPercent(loan)} for the term
-          </>
-        ) : overdue ? (
-          <>
-            Was due <span className="font-medium text-fg">{formatWhen(due)}</span>. The lender can take the vault.
-          </>
-        ) : (
-          <>
-            Due <span className="font-medium text-fg">{formatWhen(due)}</span>
-            <span className="text-fg-3"> · {untilText(due, now)}</span>
-          </>
-        )}
-      </p>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">
-        Held by the lending contract (<span className="font-mono">{LEND_CONTRACT}</span>), still sealed: nobody can withdraw
-        while it&apos;s pledged, {isBorrower ? "you" : loan.borrower} included.{" "}
-        {due === null
-          ? `${isBorrower ? "You" : loan.borrower} can take it back until someone lends.`
-          : `Repaid in time, it goes back to ${isBorrower ? "you" : loan.borrower}; if not, ${isLender ? "you" : lender} can take it.`}
-      </p>
+      <Facts
+        items={[
+          due === null
+            ? { term: "Term", value: `${termText(termMs(loan))}, ${interestPercent(loan)} interest` }
+            : overdue
+              ? { term: "Was due", value: formatWhen(due), tone: "warn" }
+              : { term: "Due", value: `${formatWhen(due)} · ${untilText(due, now)}` },
+          { term: "Borrower", value: <Account id={loan.borrower} you={isBorrower} /> },
+          { term: "Lender", value: lender ? <Account id={lender} you={isLender} /> : <span className="text-fg-3">Nobody yet</span> },
+        ]}
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {loan.state.kind === "repaying" || loan.state.kind === "foreclosing" || loan.state.kind === "cancelling" ? (
@@ -159,9 +154,6 @@ export function LoanPanel({
       {loan.state.kind === "requested" || loan.state.kind === "active" ? (
         <RiskNote tokenId={loan.token_id} sealed={vault.state.kind === "sealed"} signatures={vault.signatures_requested} />
       ) : null}
-      <div className="mt-4 border-t border-gold/20 pt-3.5">
-        <LendLock compact />
-      </div>
-    </div>
+    </HeroPanel>
   );
 }

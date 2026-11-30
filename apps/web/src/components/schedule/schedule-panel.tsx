@@ -1,10 +1,11 @@
 "use client";
 
 import type { HandoverSchedule } from "@bearer/sdk";
-import { Gift, Loader2, Undo2 } from "lucide-react";
+import { CalendarClock, Gift, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { EscrowLock } from "@/components/vault/escrow-lock";
+import { Account, Facts, HeroPanel } from "@/components/vault/hero-panel";
 import { SCHEDULE_CONTRACT } from "@/lib/config";
 import { errorCopy } from "@/lib/vault/errors";
 import { useCancelHandover, useReleaseHandover, useScheduleFacts } from "@/lib/vault/hooks";
@@ -33,26 +34,35 @@ export function SchedulePanel({
   const canCancel = isGiver && schedule.cancellable && !due;
 
   return (
-    <div className="mt-7 rounded-panel border border-gold/35 bg-gold/[0.05] p-5">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="font-mono text-[11.5px] font-medium uppercase tracking-[0.16em] text-accent">Scheduled handover</p>
-        <p className="text-[13px] text-fg-3">
-          From <span className="font-mono text-fg-2">{schedule.giver}</span>
-        </p>
-      </div>
-      <p className="mt-2 text-[24px] font-semibold leading-tight tracking-[-0.025em]">
+    <HeroPanel
+      tone="escrow"
+      icon={CalendarClock}
+      label="Scheduled handover"
+      status={<ScheduleLock badge />}
+      about={
+        <>
+          <p>
+            Held by the schedule contract (<span className="font-mono">{SCHEDULE_CONTRACT}</span>), still sealed: nobody
+            can withdraw until it&apos;s handed over, {isGiver ? "you" : schedule.giver} included. Only{" "}
+            {isGiver ? "you" : schedule.giver} can cancel, and only if the schedule allows it, before the date.
+          </p>
+          <ScheduleLock />
+        </>
+      }
+    >
+      <p className="mt-3 text-[24px] font-semibold leading-tight tracking-[-0.025em] [overflow-wrap:anywhere]">
         {isRecipient ? "For you" : <>For <span className="font-mono text-[21px]">{schedule.recipient}</span></>}
       </p>
-      <p className="tabular mt-1.5 text-[14.5px] text-fg-2">
-        {due ? "Ready to hand over since " : "On or after "}
-        <span className="font-medium text-fg">{formatWhen(at)}</span>
-        {now && !due ? <span className="text-fg-3"> · {untilText(at, now)}</span> : null}
-      </p>
-      <p className="mt-3 text-[13.5px] leading-relaxed text-fg-2">
-        Held by the schedule contract (<span className="font-mono">{SCHEDULE_CONTRACT}</span>), still sealed: nobody can withdraw
-        until it&apos;s handed over, {schedule.giver} included.{" "}
-        {schedule.cancellable ? `${schedule.giver} can cancel until the date.` : "Nobody can cancel it."}
-      </p>
+      <Facts
+        items={[
+          {
+            term: due ? "Ready since" : "On or after",
+            value: now && !due ? `${formatWhen(at)} · ${untilText(at, now)}` : formatWhen(at),
+          },
+          { term: "From", value: <Account id={schedule.giver} you={isGiver} /> },
+          { term: "Cancellable", value: schedule.cancellable ? (due ? "Not any more" : "Until the date") : "No" },
+        ]}
+      />
 
       <div className="mt-4 flex flex-wrap items-center gap-2.5">
         {settling ? (
@@ -97,16 +107,13 @@ export function SchedulePanel({
           <p className="text-[13px] text-fg-3">Anyone can hand it over once the date arrives.</p>
         )}
       </div>
-      <div className="mt-4 border-t border-gold/20 pt-3.5">
-        <ScheduleLock compact />
-      </div>
-    </div>
+    </HeroPanel>
   );
 }
 
 /** The schedule account's lock state, read from the chain. */
-export function ScheduleLock({ compact = false }: { compact?: boolean }) {
+export function ScheduleLock({ compact = false, badge = false }: { compact?: boolean; badge?: boolean }) {
   const facts = useScheduleFacts();
   if (!SCHEDULE_CONTRACT) return null;
-  return <EscrowLock name="Schedule" account={SCHEDULE_CONTRACT} holds="a scheduled vault" facts={facts.data} compact={compact} />;
+  return <EscrowLock name="Schedule" account={SCHEDULE_CONTRACT} holds="a scheduled vault" facts={facts.data} compact={compact} badge={badge} />;
 }

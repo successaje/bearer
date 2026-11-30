@@ -65,8 +65,11 @@ type TabId = (typeof TABS)[number]["id"];
 /** A tab's content, and beside it on wide screens a column that sums it up. */
 const TAB_GRID = "mt-7 grid grid-cols-[minmax(0,1fr)] items-start gap-7 focus-visible:outline-none lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]";
 
+/** Below the site header (64px) and the tab bar that sticks under it (45px). */
+const BELOW_TABS = "lg:sticky lg:top-32";
+
 function Rail({ children }: { children: ReactNode }) {
-  return <aside className="flex flex-col gap-5 lg:sticky lg:top-24">{children}</aside>;
+  return <aside className={`flex flex-col gap-5 ${BELOW_TABS}`}>{children}</aside>;
 }
 
 function tabFromHash(): TabId | null {
@@ -78,7 +81,9 @@ function tabFromHash(): TabId | null {
 function useHashTab(loaded: boolean) {
   // The tabs render only once the vault has loaded, after hydration, so reading the URL here is safe.
   const [tab, setTab] = useState<TabId>(() => (typeof window === "undefined" ? null : tabFromHash()) ?? "overview");
+  /** Where the tab bar sits before it sticks under the header: opening a tab scrolls back here. */
   const tabsRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!loaded) return;
@@ -95,7 +100,7 @@ function useHashTab(loaded: boolean) {
 
   // On a phone the tab bar scrolls sideways: keep the open tab in sight.
   useEffect(() => {
-    const list = tabsRef.current?.querySelector<HTMLElement>("[role=tablist]");
+    const list = listRef.current;
     const active = list?.querySelector<HTMLElement>("[data-state=active]");
     if (!list || !active) return;
     const right = active.offsetLeft + active.offsetWidth;
@@ -114,7 +119,16 @@ function useHashTab(loaded: boolean) {
     tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  return { tab, selectTab, openTab, tabsRef };
+  /** A tab chosen from the stuck bar, further down the page, opens at its top rather than mid-way. */
+  function chooseTab(t: TabId) {
+    selectTab(t);
+    const mark = tabsRef.current;
+    if (mark && mark.getBoundingClientRect().top < parseFloat(getComputedStyle(mark).scrollMarginTop) - 1) {
+      mark.scrollIntoView({ block: "start" });
+    }
+  }
+
+  return { tab, chooseTab, openTab, tabsRef, listRef };
 }
 
 export function VaultDetailView() {
@@ -138,7 +152,7 @@ export function VaultDetailView() {
   // Likewise the loan being funded: the lender sees the terms they agreed to, even as the loan changes.
   const [lending, setLending] = useState<VaultLoan | null>(null);
   const received = useJustReceived(query.data, ready ? accountId : null);
-  const { tab, selectTab, openTab, tabsRef } = useHashTab(!!query.data && !!now);
+  const { tab, chooseTab, openTab, tabsRef, listRef } = useHashTab(!!query.data && !!now);
   const historyQuery = useVaultHistory(vault, tab === "history");
 
   if (query.isPending || !now) return <VaultDetailSkeleton />;
@@ -222,8 +236,9 @@ export function VaultDetailView() {
         </span>
       </nav>
 
-      <section className="mt-7 grid items-center gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
-        <div className="mx-auto w-full max-w-[380px]">
+      <section className="mt-7 grid items-start gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
+        {/* Lined up with the title, and in view until the column beside it has scrolled past. */}
+        <div className="mx-auto w-full max-w-[380px] lg:sticky lg:top-24">
           <VaultCard vault={vault} valueUsd={observations ? value : null} />
         </div>
         <div className="min-w-0">
@@ -420,20 +435,24 @@ export function VaultDetailView() {
 
       {handover && !isOwner ? <RecipientChecklist vault={vault} viewer={accountId} /> : null}
 
-      <Tabs.Root value={tab} onValueChange={(t) => selectTab(t as TabId)} className="mt-10">
-        <div ref={tabsRef} className="scroll-mt-24 border-b border-line">
-          <Tabs.List aria-label="About this vault" className="relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
-            {TABS.map((t) => (
-              <Tabs.Trigger
-                key={t.id}
-                value={t.id}
-                className="inline-flex h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-[14px] text-fg-2 transition-colors hover:text-fg data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-fg"
-              >
-                <t.icon aria-hidden className="hidden size-4 sm:block" />
-                {t.label}
-              </Tabs.Trigger>
-            ))}
-          </Tabs.List>
+      <Tabs.Root value={tab} onValueChange={(t) => chooseTab(t as TabId)} className="mt-10">
+        <div ref={tabsRef} aria-hidden className="scroll-mt-16" />
+        {/* Sticks under the site header, edge to edge across the page's padding. */}
+        <div className="sticky top-16 z-30 -mx-5 bg-bg/85 px-5 backdrop-blur-xl md:-mx-8 md:px-8 print:static">
+          <div className="border-b border-line">
+            <Tabs.List ref={listRef} aria-label="About this vault" className="relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]">
+              {TABS.map((t) => (
+                <Tabs.Trigger
+                  key={t.id}
+                  value={t.id}
+                  className="inline-flex h-11 shrink-0 items-center gap-2 border-b-2 border-transparent px-3 text-[14px] text-fg-2 transition-colors hover:text-fg data-[state=active]:border-accent data-[state=active]:font-medium data-[state=active]:text-fg"
+                >
+                  <t.icon aria-hidden className="hidden size-4 sm:block" />
+                  {t.label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
+          </div>
         </div>
 
         <Tabs.Content value="overview" className="mt-7 focus-visible:outline-none">
@@ -450,7 +469,7 @@ export function VaultDetailView() {
               }}
               rechecking={query.isFetching || obs.isFetching}
             />
-            <div className="lg:sticky lg:top-24">
+            <div className={BELOW_TABS}>
               <FiveQuestions
                 stacked
                 answers={fiveQuestions(
@@ -656,7 +675,7 @@ export function VaultDetailSkeleton() {
   return (
     <Shell>
       <Skeleton className="h-4 w-40" />
-      <div className="mt-7 grid items-center gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
+      <div className="mt-7 grid items-start gap-10 lg:grid-cols-[380px_minmax(0,1fr)] lg:gap-12">
         <Skeleton className="mx-auto aspect-[1.586] w-full max-w-[380px] rounded-[20px]" />
         <div className="flex flex-col gap-4">
           <Skeleton className="h-6 w-56 rounded-full" />

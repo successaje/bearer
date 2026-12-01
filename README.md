@@ -426,6 +426,10 @@ standing payments and vault names are testnet prototypes.
 
 Each one is described in [docs/features](docs/features).
 
+On testnet, most of what `/market` and `/lend` show was made by the project's own test accounts
+(sub-accounts of `bearer-1108-ffb3.testnet`), through the same locked contracts, so the pages show
+them in use: [docs/features/demo-data.md](docs/features/demo-data.md) lists every vault.
+
 ## Architecture
 
 ```text

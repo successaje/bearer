@@ -133,7 +133,7 @@ function Grid({ children }: { children: ReactNode }) {
 
 export function LoanCard({ loan, now }: { loan: VaultLoan; now: number }) {
   const vault = useVault(loan.token_id).data;
-  const obs = useObservation(vault).data;
+  const obs = useObservation(vault, { list: true }).data;
   const name = vault?.name ?? `Vault ${loan.token_id}`;
   const held = (obs ?? []).filter((o) => o.confirmed !== "0" || o.pending !== "0");
   const due = dueMs(loan);

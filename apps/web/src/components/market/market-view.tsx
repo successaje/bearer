@@ -88,7 +88,7 @@ function Grid({ children }: { children: ReactNode }) {
 
 export function ListingCard({ listing, now }: { listing: MarketListing; now: number }) {
   const vault = useVault(listing.token_id).data;
-  const obs = useObservation(vault).data;
+  const obs = useObservation(vault, { list: true }).data;
   const name = vault?.name ?? `Vault ${listing.token_id}`;
   const held = (obs ?? []).filter((o) => o.confirmed !== "0" || o.pending !== "0");
   const settling = listing.state.kind !== "listed";

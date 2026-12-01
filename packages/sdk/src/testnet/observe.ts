@@ -82,15 +82,17 @@ export async function observeEvm(address: string, ep: TestnetEndpoints): Promise
 
 /* ---------- Solana (JSON-RPC) ---------- */
 
-export async function observeSol(address: string, ep: TestnetEndpoints): Promise<ChainObservation> {
+export async function observeSol(address: string, ep: TestnetEndpoints, { history = true }: { history?: boolean } = {}): Promise<ChainObservation> {
   const [finalized, processed, sigs] = await Promise.all([
     jsonRpc<{ value: number }>(ep.solana, "getBalance", [address, { commitment: "finalized" }]),
     jsonRpc<{ value: number }>(ep.solana, "getBalance", [address, { commitment: "processed" }]),
-    jsonRpc<{ signature: string; blockTime: number | null; confirmationStatus: string; err: unknown }[]>(
-      ep.solana,
-      "getSignaturesForAddress",
-      [address, { limit: 5 }],
-    ),
+    history
+      ? jsonRpc<{ signature: string; blockTime: number | null; confirmationStatus: string; err: unknown }[]>(
+          ep.solana,
+          "getSignaturesForAddress",
+          [address, { limit: 5 }],
+        )
+      : Promise.resolve([]),
   ]);
   const deposits: ObservedDeposit[] = [];
   for (const s of sigs.filter((x) => !x.err)) {

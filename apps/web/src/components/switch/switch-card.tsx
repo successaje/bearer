@@ -13,7 +13,7 @@ import { dueMs, intervalMs, intervalText, lastCheckInMs } from "./switch-bits";
 /** A vault in a switch, as a card: who it goes to and how long the clock has left. */
 export function SwitchCard({ sw, viewer, now }: { sw: VaultSwitch; viewer: string | null; now: number }) {
   const vault = useVault(sw.token_id).data;
-  const obs = useObservation(vault).data;
+  const obs = useObservation(vault, { list: true }).data;
   const name = vault?.name ?? `Vault ${sw.token_id}`;
   const due = dueMs(sw);
   const quiet = now >= due;

@@ -162,12 +162,12 @@ export class TestnetBearerClient implements BearerClient {
     return this.near.view<Withdrawal[]>(this.opts.contractId, "withdrawals", { token_id: tokenId, from_index: 0, limit: 50 });
   }
 
-  async observe(vault: VaultView): Promise<ChainObservation[]> {
+  async observe(vault: VaultView, { history = true }: { history?: boolean } = {}): Promise<ChainObservation[]> {
     if (!vault.btc_address || !vault.evm_address || !vault.sol_address) return [];
     return Promise.all([
       observeBtc(vault.btc_address, this.ep),
       observeEvm(vault.evm_address, this.ep),
-      observeSol(vault.sol_address, this.ep),
+      observeSol(vault.sol_address, this.ep, { history }),
     ]);
   }
 

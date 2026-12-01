@@ -676,7 +676,9 @@ export interface BearerClient {
   listVaults(owner: string): Promise<VaultView[]>;
   getVault(tokenId: string): Promise<VaultView | null>;
   getWithdrawals(tokenId: string): Promise<Withdrawal[]>;
-  observe(vault: VaultView): Promise<ChainObservation[]>;
+  /** `history: false` leaves out each chain's recent deposits: a card in a list needs only balances,
+   *  and Solana's deposit history costs a call per transaction against a rate-limited endpoint. */
+  observe(vault: VaultView, opts?: { history?: boolean }): Promise<ChainObservation[]>;
 
   createVault(input: { name?: string; finish: Finish }, signer: string): Promise<VaultView>;
   transfer(tokenId: string, receiver: string, signer: string): Promise<VaultView>;

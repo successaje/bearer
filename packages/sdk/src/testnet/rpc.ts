@@ -9,20 +9,56 @@ export class RpcError extends Error {
   }
 }
 
+/**
+ * At most this many requests in flight to one endpoint. A page of a dozen vaults asks each chain about
+ * every one of them at once, and public testnet endpoints (Solana devnet's above all) answer such a
+ * burst with 429s; queued, the same reads finish a moment later instead of failing.
+ */
+const MAX_IN_FLIGHT = 4;
+/** A 429 is retried this many times, waiting longer each time. */
+const RETRIES_ON_429 = 4;
+const lanes = new Map<string, { active: number; waiting: (() => void)[] }>();
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function inLane<R>(url: string, run: () => Promise<R>): Promise<R> {
+  const key = new URL(url).host;
+  let lane = lanes.get(key);
+  if (!lane) lanes.set(key, (lane = { active: 0, waiting: [] }));
+  if (lane.active < MAX_IN_FLIGHT) lane.active++;
+  else await new Promise<void>((r) => lane.waiting.push(r)); // the slot is handed over, not re-counted
+  try {
+    return await run();
+  } finally {
+    const next = lane.waiting.shift();
+    if (next) next();
+    else lane.active--;
+  }
+}
+
+/** Fetches in the endpoint's lane, retrying a 429 after a growing, jittered wait. */
+async function politeFetch(url: string, init?: RequestInit): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const res = await inLane(url, () => fetch(url, init));
+    if (res.status !== 429 || attempt >= RETRIES_ON_429) return res;
+    await sleep(500 * 2 ** attempt + Math.random() * 400);
+  }
+}
+
 export async function jsonRpc<T>(url: string, method: string, params: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await politeFetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: "bearer", method, params }),
   });
-  const body = await res.json();
+  const body = await res.json().catch(() => null);
+  if (!body) throw new RpcError(method, `HTTP ${res.status}`);
   const err = body.error ?? body.result?.error;
   if (err) throw new RpcError(method, err);
   return body.result as T;
 }
 
 export async function getJson<T>(url: string): Promise<T | null> {
-  const res = await fetch(url);
+  const res = await politeFetch(url);
   if (res.status === 404) return null;
   if (!res.ok) throw new RpcError(`GET ${url}`, await res.text());
   return (await res.json()) as T;

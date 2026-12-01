@@ -30,6 +30,9 @@ export const keys = {
 
 /** Brief 3.4: deposits appear automatically, polled every 10 s. */
 const POLL_MS = 10_000;
+/** A card in a list (the market, loans, switches): a minute is plenty, and a page of a dozen vaults
+ *  polled every 10 s runs into Solana devnet's public rate limit. A vault's own page keeps 10 s. */
+const LIST_POLL_MS = 60_000;
 
 export function useVaults(owner: string | null) {
   return useQuery({
@@ -57,12 +60,15 @@ export function useWithdrawals(id: string) {
   });
 }
 
-export function useObservation(vault: VaultView | null | undefined) {
+/** A vault's balances and recent deposits; `list: true` for a card in a list: balances only, a minute apart. */
+export function useObservation(vault: VaultView | null | undefined, { list = false }: { list?: boolean } = {}) {
+  const pollMs = list ? LIST_POLL_MS : POLL_MS;
   return useQuery({
-    queryKey: keys.observe(vault?.token_id ?? ""),
-    queryFn: async () => (await getVaultClient()).observe(vault as VaultView),
+    queryKey: list ? ([...keys.observe(vault?.token_id ?? ""), "balances"] as const) : keys.observe(vault?.token_id ?? ""),
+    queryFn: async () => (await getVaultClient()).observe(vault as VaultView, { history: !list }),
     enabled: Boolean(vault),
-    refetchInterval: (q) => (q.state.data?.some((o) => o.pending !== "0") ? 3_000 : POLL_MS),
+    ...(list ? { staleTime: pollMs } : {}),
+    refetchInterval: (q) => (q.state.data?.some((o) => o.pending !== "0") ? 3_000 : pollMs),
   });
 }
 

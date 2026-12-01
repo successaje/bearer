@@ -4,6 +4,7 @@ import type { VaultView } from "@bearer/sdk";
 import { CHAIN_TAGS, vaultPath } from "@bearer/sdk";
 import { useRouter } from "next/navigation";
 import { SealPanel } from "@/components/vault/seal-panel";
+import { IS_SIMULATED } from "@/lib/config";
 import { useNow } from "@/lib/vault/hooks";
 import { vaultReport } from "@/lib/vault/report";
 
@@ -27,7 +28,9 @@ const DEMO: VaultView = {
   finish: "obsidian",
 };
 
-/** The vault page's real seal panel, fed a sealed demo vault. Re-check opens vault 42. */
+/** The vault page's real seal panel, fed a sealed demo vault. Re-check opens a real sealed vault: the
+ *  demo's No. 0042, or on testnet No. 0009 (sealed, 0 signatures, holding BTC and SOL; testnet's own
+ *  No. 0042 is a different vault). */
 export function DemoSealPanel() {
   const router = useRouter();
   const now = useNow(10_000);
@@ -38,7 +41,7 @@ export function DemoSealPanel() {
       report={vaultReport(DEMO, [])}
       now={now}
       checkedAt={now}
-      onRecheck={() => router.push("/v/42")}
+      onRecheck={() => router.push(IS_SIMULATED ? "/v/42" : "/v/9")}
     />
   );
 }

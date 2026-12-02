@@ -60,7 +60,12 @@ export function useWithdrawals(id: string) {
   });
 }
 
-/** A vault's balances and recent deposits; `list: true` for a card in a list: balances only, a minute apart. */
+/**
+ * A vault's balances and recent deposits; `list: true` for a card in a list: balances only, a minute
+ * apart. Only a vault's own page watches a pending deposit every 3 s: a card that did would ask every
+ * chain about its vault every 3 s until a Bitcoin block (minutes on testnet4), and a market of a dozen
+ * vaults with coins arriving is refused by Solana devnet (429) within seconds.
+ */
 export function useObservation(vault: VaultView | null | undefined, { list = false }: { list?: boolean } = {}) {
   const pollMs = list ? LIST_POLL_MS : POLL_MS;
   return useQuery({
@@ -68,7 +73,7 @@ export function useObservation(vault: VaultView | null | undefined, { list = fal
     queryFn: async () => (await getVaultClient()).observe(vault as VaultView, { history: !list }),
     enabled: Boolean(vault),
     ...(list ? { staleTime: pollMs } : {}),
-    refetchInterval: (q) => (q.state.data?.some((o) => o.pending !== "0") ? 3_000 : pollMs),
+    refetchInterval: (q) => (!list && q.state.data?.some((o) => o.pending !== "0") ? 3_000 : pollMs),
   });
 }
 

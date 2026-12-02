@@ -123,3 +123,9 @@ endpoint for their balances every 10 seconds, and a page of a dozen ran into its
 Cards in a list now poll once a minute (a vault's own page keeps 10 seconds), and the SDK keeps at
 most 4 requests in flight per endpoint and retries a 429 after a growing wait, so a full page fills
 in a few seconds instead of leaving cards at "Checking its addresses…".
+
+Filling the vaults showed one more: while a deposit is pending, a vault was re-read every 3 seconds,
+and that applied to cards too. With every demo vault's Bitcoin waiting for a testnet4 block, the
+lending page asked Solana for balances 46 times in 13 seconds and was refused (429) on every one;
+the market, with 12 such cards, did it faster. Only a vault's own page watches a pending deposit that
+closely now. A card keeps to its minute, so the same page makes its 14 reads once and then waits.

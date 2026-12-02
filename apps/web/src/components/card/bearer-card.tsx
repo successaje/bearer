@@ -91,6 +91,9 @@ export const FINISH_ORDER: Finish[] = ["obsidian", "champagne", "graphite", "ivo
  * (`seed`) and coloured by what's inside (`contents`), with a paper band round it while one of
  * Bearer's contracts holds it (`escrow`) and a stamp when a loan on it is overdue.
  */
+const svgDataUri = (inner: string) =>
+  `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 158.6 100">${inner}</svg>`)}`;
+
 export function BearerCard({
   name,
   id,
@@ -148,12 +151,15 @@ export function BearerCard({
       >
         <div aria-hidden className={cn("absolute inset-0 -z-10 opacity-60", f.light ? "guilloche-ink" : "guilloche")} />
         {art || band || stamp ? (
-          <svg
+          // An image, not inline SVG: its ids stay its own, and the microprint stays out of the page's
+          // text (find-in-page, copy). Our own drawing from the vault's keys and balances.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            alt=""
             aria-hidden
-            viewBox="0 0 158.6 100"
-            className="pointer-events-none absolute inset-0 -z-[5] size-full"
-            // Our own drawing from the vault's keys and balances; no user text reaches it unescaped.
-            dangerouslySetInnerHTML={{ __html: picture + (band ? bandSvg(band, f.light) : "") + (stamp ? stampSvg(f.light) : "") }}
+            draggable={false}
+            src={svgDataUri(picture + (band ? bandSvg(band, f.light) : "") + (stamp ? stampSvg(f.light) : ""))}
+            className="pointer-events-none absolute inset-0 -z-[5] size-full select-none"
           />
         ) : null}
         <div className="flex items-start justify-between">

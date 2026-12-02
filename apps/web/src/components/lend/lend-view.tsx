@@ -164,12 +164,12 @@ export function LoanCard({ loan, now }: { loan: VaultLoan; now: number }) {
       <div className="px-1.5 pb-1 pt-4">
         {/* The card carries the name and number; the tile adds only what the card can't show. */}
         <div className="flex items-baseline justify-between gap-3">
-          <p className="tabular text-[18px] font-semibold">{formatNear(loan.principal)}</p>
-          <p className="min-w-0 truncate text-[12.5px] text-fg-3">
-            {loan.borrower}
-            {due === null && now ? ` · asked ${relativeTime(nsToMs(loan.requested_at_ns), now)}` : null}
-          </p>
+          <p className="tabular whitespace-nowrap text-[18px] font-semibold">{formatNear(loan.principal)}</p>
+          {due === null && now ? <p className="whitespace-nowrap text-[12.5px] text-fg-3">asked {relativeTime(nsToMs(loan.requested_at_ns), now)}</p> : null}
         </div>
+        <p className="mt-0.5 truncate text-[12.5px] text-fg-3" title={loan.borrower}>
+          {loan.borrower}
+        </p>
         <p className="tabular mt-1 text-[13px] text-fg-2">
           Repays {formatNear(loan.repayment)} ({interestPercent(loan)}) within {termText(termMs(loan))}
         </p>

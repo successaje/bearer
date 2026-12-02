@@ -107,12 +107,12 @@ export function ListingCard({ listing, now }: { listing: MarketListing; now: num
       <div className="px-1.5 pb-1 pt-4">
         {/* The card carries the name and number; the tile adds only what the card can't show. */}
         <div className="flex items-baseline justify-between gap-3">
-          <p className="tabular text-[18px] font-semibold">{formatNear(listing.price)}</p>
-          <p className="min-w-0 truncate text-[12.5px] text-fg-3">
-            {listing.seller}
-            {now ? ` · listed ${relativeTime(nsToMs(listing.listed_at_ns), now)}` : null}
-          </p>
+          <p className="tabular whitespace-nowrap text-[18px] font-semibold">{formatNear(listing.price)}</p>
+          {now ? <p className="whitespace-nowrap text-[12.5px] text-fg-3">listed {relativeTime(nsToMs(listing.listed_at_ns), now)}</p> : null}
         </div>
+        <p className="mt-0.5 truncate text-[12.5px] text-fg-3" title={listing.seller}>
+          {listing.seller}
+        </p>
         <div className="mt-3.5 flex items-center justify-between gap-3">
           <span className="inline-flex h-6 items-center rounded-full border border-ok/30 bg-ok/10 px-2.5 text-[12px] font-medium text-ok">
             {settling ? "Sale settling" : `Sealed · ${vault?.signatures_requested ?? 0} signatures`}

@@ -69,6 +69,11 @@ export function cardText(vault: VaultView) {
     /** One or two lines in the left half; the vault's rosette fills the right. */
     lines: nameLines(name, 15),
     serial: `No. ${vault.token_id.padStart(4, "0")}`,
+    /** The paper band's label while one of Bearer's contracts holds it; the band sits at x = 84 of 158.6. */
+    band: (() => {
+      const escrow = escrowOf(vault.owner_id);
+      return escrow ? ESCROW_BAND[escrow].toUpperCase() : null;
+    })(),
     // Shorter beside a paper band, which crosses the card where the long pill would end.
     state: opened ? "OPENED · CAN'T CHANGE HANDS" : escrowOf(vault.owner_id) ? "SEALED · 0 SIGNATURES" : "SEALED · 0 SIGNATURES EVER REQUESTED",
     text: look.text,
@@ -91,7 +96,7 @@ export function cardSvg(vault: VaultView, { text = true }: { text?: boolean } = 
   const s = W / 158.6;
   const escrow = escrowOf(vault.owner_id);
   const light = look.text !== "#f4f4f5";
-  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents: null, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light) : ""}</g>`;
+  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents: null, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light, 84, text) : ""}</g>`;
   const fill =
     look.kind === "radial"
       ? `<radialGradient id="bg" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">${stops(look.stops)}</radialGradient>`

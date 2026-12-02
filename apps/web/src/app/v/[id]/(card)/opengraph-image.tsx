@@ -43,6 +43,28 @@ export default async function Image({ params }: { params: Promise<{ id: string }
           // The card is 600 × 378 in the SVG, drawn here at 0.9 scale.
           <div style={{ display: "flex", position: "relative", width: 540, height: 340, borderRadius: 28, boxShadow: "0 40px 80px rgba(0,0,0,0.6)" }}>
             <img src={card} width={540} height={340} alt="" style={{ position: "absolute", top: 0, left: 0 }} />
+            {words.band ? (
+              // The band's label, turned to run up the strap (x = 84 + 6.9 of 158.6 card units).
+              <div
+                style={{
+                  position: "absolute",
+                  left: Math.round((540 * 90.9) / 158.6) - 170,
+                  top: 170 - 7,
+                  width: 340,
+                  height: 14,
+                  display: "flex",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  transform: "rotate(-90deg)",
+                  fontSize: 10.5,
+                  fontWeight: 700,
+                  letterSpacing: 2,
+                  color: "#4a3c17",
+                }}
+              >
+                {words.band}
+              </div>
+            ) : null}
             <div style={{ position: "absolute", left: 33, top: 37, fontSize: 15, fontWeight: 600, letterSpacing: 4, lineHeight: 1, color: words.muted }}>BEARER</div>
             <div style={{ position: "absolute", left: 33, top: 164 - (words.lines.length - 1) * 16, display: "flex", flexDirection: "column" }}>
               {words.lines.map((l) => (

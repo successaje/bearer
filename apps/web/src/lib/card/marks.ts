@@ -5,14 +5,15 @@
  */
 
 /** A kraft-paper band wrapped round the card, like a bank strap, saying which contract holds it. */
-export function bandSvg(label: string, light: boolean, x = 84) {
+/** `withText: false` leaves the label off, for a renderer that draws words itself (no system fonts). */
+export function bandSvg(label: string, light: boolean, x = 84, withText = true) {
   const text = label.toUpperCase().replace(/[&<>"']/g, "");
   return `<g>
     <rect x="${x - 0.6}" y="0" width="12.2" height="100" fill="#000" fill-opacity="${light ? 0.08 : 0.25}"/>
     <rect x="${x}" y="0" width="11" height="100" fill="${light ? "#d9c99c" : "#e6dab8"}"/>
     <line x1="${x + 1.1}" y1="0" x2="${x + 1.1}" y2="100" stroke="#6b5a2e" stroke-opacity="0.35" stroke-width="0.25"/>
     <line x1="${x + 9.9}" y1="0" x2="${x + 9.9}" y2="100" stroke="#6b5a2e" stroke-opacity="0.35" stroke-width="0.25"/>
-    <text transform="translate(${x + 6.9} 50) rotate(-90)" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="3.1" font-weight="700" letter-spacing="0.55" fill="#4a3c17">${text}</text>
+    ${withText ? `<text transform="translate(${x + 6.9} 50) rotate(-90)" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="3.1" font-weight="700" letter-spacing="0.55" fill="#4a3c17">${text}</text>` : ""}
   </g>`;
 }
 

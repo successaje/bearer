@@ -7,22 +7,32 @@ planned, not built; the README and the live site describe only what works.
 Bearer in one line: put Bitcoin, ETH or SOL in a sealed vault and hand the vault to anyone; they can
 check nobody took anything out first, and the coins are theirs when they break the seal.
 
-## Where it is today (shipped, on NEAR testnet)
+## What's shipped so far (on NEAR testnet)
 
-Built between 8 Nov and 2 Dec 2026. Each contract is reproducibly built and locked.
+Each contract is reproducibly built and locked.
 
-| When | What shipped |
-|---|---|
-| 8–9 Nov | The sealed vault: one NFT controlling its own Bitcoin, Base and Solana addresses through NEAR Chain Signatures, with a withdrawal confirmed on each chain. The seal rule, the locked `bearer.testnet`, the proof page, the attack lab, a printable certificate, hand-over in person by QR, and the moment a new holder receives it |
-| 9 Nov | The market (sealed vaults sold from escrow, buyer first) and scheduled hand-overs on a date |
-| 10 Nov | Bearer links: a sealed vault sent as a link, opened with no wallet or account. The vault page in tabs: Overview, Inside, History, Attack lab, Technical |
-| 11 Nov | Lending: borrow NEAR against a sealed vault; repay to get it back, or the lender takes it |
-| 12 Nov | "If I go quiet": a dead man's switch that hands a vault to someone you name |
-| 13–17 Nov | A holders-only page, payment links with wallet-ready QR codes, and a history of every sale, loan, schedule and switch |
-| 18 Nov | Standing payments (a vault that pays a fixed amount every period), vault names on House of Stake's TLA contracts, an attested NEAR AI risk note on loan requests, and the tooling for one vault on mainnet |
-| 24 Nov | `/proof` checks every contract live |
-| 29 Nov | Earnings: NEAR streamed to a vault, claimed by whoever holds it |
-| 1–2 Dec | Demo vaults on the market and lending pages ([ours](features/demo-data.md)), funded with faucet coins; each card drawn from its vault's own keys and coloured by what's inside ([card art](features/card-art.md)); USD shown at stated reference prices |
+- **The sealed vault:** one NFT controlling its own Bitcoin, Base and Solana addresses through NEAR
+  Chain Signatures, with a withdrawal confirmed on each chain. The seal rule, the locked
+  `bearer.testnet`, the proof page, the attack lab, a printable certificate, hand-over in person by
+  QR, and the moment a new holder receives it.
+- **The market:** sealed vaults sold from escrow, buyer first.
+- **Scheduled hand-overs** on a date.
+- **Bearer links:** a sealed vault sent as a link, opened with no wallet or account.
+- **The vault page** in tabs: Overview, Inside, History, Attack lab, Technical.
+- **Lending:** borrow NEAR against a sealed vault; repay to get it back, or the lender takes it.
+- **"If I go quiet":** a dead man's switch that hands a vault to someone you name.
+- **A holders-only page, payment links** with wallet-ready QR codes, and **a history** of every sale,
+  loan, schedule and switch.
+- **Standing payments:** a vault that pays a fixed amount every period.
+- **Vault names** on House of Stake's TLA contracts.
+- **An attested NEAR AI risk note** on loan requests.
+- **The tooling for one vault on mainnet.**
+- **`/proof` checks every contract live.**
+- **Earnings:** NEAR streamed to a vault, claimed by whoever holds it.
+- **Demo vaults** on the market and lending pages ([ours](features/demo-data.md)), funded with faucet
+  coins.
+- **Cards drawn from each vault's own keys** and coloured by what's inside
+  ([card art](features/card-art.md)), with USD shown at stated reference prices.
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked
 contract and scans every commit for secrets, and the [threat model](THREAT_MODEL.md) names the

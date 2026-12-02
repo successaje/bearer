@@ -7,7 +7,8 @@
  *
  *   node spike/fill-testnet.ts funders                # make (once) and print the funding addresses
  *   node spike/fill-testnet.ts plan                   # what each funder holds, what each vault would get
- *   node spike/fill-testnet.ts spread [btc|evm|sol]   # send it: every chain, or only the ones named
+ *   node spike/fill-testnet.ts spread [btc|evm|sol] [vault numbers]
+ *                                                     # send it: every chain and demo vault, or only those named
  *
  * The funding keys are testnet keys, kept in ~/.near-credentials/bearer-fill-funders.json (0600),
  * never in the repo, and never printed. Each vault's share follows its NEAR figure (its price, its
@@ -23,6 +24,7 @@ import * as bitcoin from "bitcoinjs-lib";
 import { createPublicClient, createWalletClient, formatEther, http, type Hex } from "viem";
 import { generatePrivateKey, privateKeyToAccount } from "viem/accounts";
 import { baseSepolia } from "viem/chains";
+import { publicActionsL2 } from "viem/op-stack";
 
 const NEAR_RPC = process.env.NEAR_RPC ?? "https://test.rpc.fastnear.com";
 const ESPLORA = process.env.ESPLORA_API ?? "https://blockstream.info/testnet4/api";
@@ -171,7 +173,7 @@ async function spreadSol(f: Funders, vs: Vault[], held: bigint) {
   vs.forEach((v, i) => tx.add(SystemProgram.transfer({ fromPubkey: f.sol.keypair.publicKey, toPubkey: new PublicKey(v.sol), lamports: amounts[i] })));
   tx.sign(f.sol.keypair);
   const sig = await solRpc<string>("sendTransaction", [tx.serialize().toString("base64"), { encoding: "base64" }]);
-  console.log(`sol: sent ${fmt("sol", total)} to ${vs.length} vaults · ${EXPLORER.sol.tx(sig)}`);
+  console.log(`sol: sent ${fmt("sol", total)} to ${vs.length} vault${vs.length === 1 ? "" : "s"} · ${EXPLORER.sol.tx(sig)}`);
   for (let i = 0; i < 45; i++) {
     await sleep(2000);
     const { value: [s] } = await solRpc<{ value: ({ confirmationStatus?: string; err: unknown } | null)[] }>("getSignatureStatuses", [[sig]]);
@@ -209,29 +211,39 @@ async function spreadBtc(f: Funders, vs: Vault[]) {
   const res = await fetch(`${ESPLORA}/tx`, { method: "POST", body: tx.toHex() });
   const txid = (await res.text()).trim();
   if (!res.ok) throw new Error(`btc: broadcast refused: ${txid.slice(0, 300)}`);
-  console.log(`btc: sent ${fmt("btc", held - fee)} to ${vs.length} vaults, ${coins.length} coin(s) in, ${tx.virtualSize()} vB at ${rate} sat/vB · ${EXPLORER.btc.tx(txid)}`);
+  console.log(`btc: sent ${fmt("btc", held - fee)} to ${vs.length} vault${vs.length === 1 ? "" : "s"}, ${coins.length} coin(s) in, ${tx.virtualSize()} vB at ${rate} sat/vB · ${EXPLORER.btc.tx(txid)}`);
   record("btc", { at: new Date().toISOString(), tx: [txid], explorer: [EXPLORER.btc.tx(txid)], total: fmt("btc", held - fee), fee: `${fee} sats`, per_vault: perVault("btc", vs, amounts) });
 }
 
-/** One plain transfer per vault, nonces in a row; a little stays behind for gas price movement. */
+/**
+ * One plain transfer per vault, nonces in a row. Base charges each transaction an L1 data fee on top
+ * of its gas, and the sender must hold both, so the budget is (gas × max fee + L1 fee) × 1.5 per
+ * transfer; what's left over stays with the funder. Whatever was sent is recorded even if one fails.
+ */
 async function spreadEvm(f: Funders, vs: Vault[], held: bigint) {
   const { maxFeePerGas, maxPriorityFeePerGas } = await base.estimateFeesPerGas();
-  const gasBudget = (EVM_TRANSFER_GAS * maxFeePerGas * BigInt(vs.length) * 12n) / 10n;
+  const l1Fee = await base.extend(publicActionsL2()).estimateL1Fee({ account: f.evm.account, to: vs[0].evm as Hex, value: held / BigInt(vs.length), chain: baseSepolia });
+  const gasBudget = ((EVM_TRANSFER_GAS * maxFeePerGas + l1Fee) * BigInt(vs.length) * 3n) / 2n;
   const total = held - gasBudget;
-  if (total <= 0n) throw new Error(`${fmt("evm", held)} doesn't cover the gas for ${vs.length} transfers`);
+  if (total <= 0n) throw new Error(`${fmt("evm", held)} doesn't cover the fees for ${vs.length} transfers`);
   const amounts = split(total, vs);
   const wallet = createWalletClient({ account: f.evm.account, chain: baseSepolia, transport: http(BASE_RPC) });
   let nonce = await base.getTransactionCount({ address: f.evm.address, blockTag: "pending" });
   const hashes: Hex[] = [];
-  for (const [i, v] of vs.entries()) {
-    hashes.push(await wallet.sendTransaction({ to: v.evm as Hex, value: amounts[i], gas: EVM_TRANSFER_GAS, maxFeePerGas, maxPriorityFeePerGas, nonce: nonce++ }));
+  try {
+    for (const [i, v] of vs.entries()) {
+      hashes.push(await wallet.sendTransaction({ to: v.evm as Hex, value: amounts[i], gas: EVM_TRANSFER_GAS, maxFeePerGas, maxPriorityFeePerGas, nonce: nonce++ }));
+    }
+    for (const h of hashes) {
+      const r = await base.waitForTransactionReceipt({ hash: h, pollingInterval: 2000 });
+      if (r.status !== "success") throw new Error(`evm: ${h} ${r.status}`);
+    }
+    console.log(`evm: sent ${fmt("evm", total)} to ${vs.length} vault${vs.length === 1 ? "" : "s"} in ${hashes.length} transfer${hashes.length === 1 ? "" : "s"}, all confirmed · ${EXPLORER.evm.address(f.evm.address)}`);
+  } finally {
+    const sent = vs.slice(0, hashes.length);
+    if (hashes.length < vs.length) console.log(`evm: only ${hashes.length} of ${vs.length} transfers went out; recorded those`);
+    if (hashes.length) record("evm", { at: new Date().toISOString(), tx: hashes, explorer: hashes.map(EXPLORER.evm.tx), total: fmt("evm", amounts.slice(0, hashes.length).reduce((s, a) => s + a, 0n)), fee: `up to ${formatEther(gasBudget)} ETH budgeted`, per_vault: perVault("evm", sent, amounts) });
   }
-  for (const h of hashes) {
-    const r = await base.waitForTransactionReceipt({ hash: h, pollingInterval: 2000 });
-    if (r.status !== "success") throw new Error(`evm: ${h} ${r.status}`);
-  }
-  console.log(`evm: sent ${fmt("evm", total)} to ${vs.length} vaults in ${hashes.length} transfers, all confirmed · ${EXPLORER.evm.address(f.evm.address)}`);
-  record("evm", { at: new Date().toISOString(), tx: hashes, explorer: hashes.map(EXPLORER.evm.tx), total: fmt("evm", total), fee: `up to ${formatEther(gasBudget)} ETH budgeted`, per_vault: perVault("evm", vs, amounts) });
 }
 
 /* ---------- commands ---------- */
@@ -252,9 +264,11 @@ async function plan() {
   vs.forEach((v, i) => console.log(`No. ${v.tokenId.padStart(4, "0")} ${v.key.padEnd(15)} ${String(SHARES[v.key]).padStart(5)}  ${CHAINS.map((c) => fmt(c, splits[c][i]).padEnd(24)).join("")}`));
 }
 
-async function spread(only: Chain[]) {
+async function spread(only: Chain[], tokens: string[]) {
   const f = funders(loadKeys(false));
-  const [held, vs] = await Promise.all([holdings(f), vaults()]);
+  const [held, all] = await Promise.all([holdings(f), vaults()]);
+  const vs = tokens.length ? all.filter((v) => tokens.includes(v.tokenId)) : all;
+  if (!vs.length) throw new Error(`none of ${tokens.join(", ")} is a demo vault`);
   for (const c of only) {
     if (held[c] === 0n) {
       console.log(`${c}: the funder holds nothing yet (${EXPLORER[c].address(f[c].address)}), skipped`);
@@ -268,7 +282,8 @@ async function spread(only: Chain[]) {
 
 const [cmd, ...rest] = process.argv.slice(2);
 const named = rest.filter((r): r is Chain => (CHAINS as string[]).includes(r));
+const tokens = rest.filter((r) => /^\d+$/.test(r)).map((r) => String(Number(r)));
 if (cmd === "funders") await showFunders();
 else if (cmd === "plan") await plan();
-else if (cmd === "spread") await spread(named.length ? named : CHAINS);
-else console.log("usage: node spike/fill-testnet.ts funders|plan|spread [btc|evm|sol]");
+else if (cmd === "spread") await spread(named.length ? named : CHAINS, tokens);
+else console.log("usage: node spike/fill-testnet.ts funders|plan|spread [btc|evm|sol] [vault numbers]");

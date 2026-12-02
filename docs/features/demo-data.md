@@ -48,8 +48,45 @@ once it's due all work for any account, as they would for anyone else's vault.
 
 ## What's inside
 
-Nothing yet: the cards say "Nothing at its addresses yet". Faucets need a person, since each asks
-for a CAPTCHA or a sign-in, and Solana's allows about 2 requests per 8 hours. Solana devnet's RPC
+Testnet coins from public faucets, filled on 2 Dec 2026. They belong to the project as much as the
+vaults do, not to anyone's savings. The faucets sent 10 SOL, 50,000 sats and 0.01 ETH, and each
+vault got its share:
+
+| No. | SOL | sats | ETH | At the site's prices |
+|---|---|---|---|---|
+| 0042 | 0.4545 | 2,223 | 0.000454 | $71.77 |
+| 0043 | 0.6818 | 3,334 | 0.000681 | $107.65 |
+| 0044 | 1.7045 | 8,337 | 0.001704 | $269.13 |
+| 0045 | 0.2273 | 1,111 | 0.000227 | $35.88 |
+| 0046 | 2.8409 | 13,902 | 0.002840 | $448.56 |
+| 0047 | 0.1420 | 694 | 0.000142 | $22.43 |
+| 0048 | 1.0227 | 5,002 | 0.001022 | $161.48 |
+| 0049 | 0.2841 | 1,389 | 0.000284 | $44.85 |
+| 0050 | 0.5682 | 2,779 | 0.000568 | $89.71 |
+| 0051 | 0.1705 | 833 | 0.000170 | $26.91 |
+| 0052 | 0.4545 | 2,223 | 0.000454 | $71.77 |
+| 0053 | 0.1705 | 833 | 0.000170 | $26.91 |
+| 0054 | 0.1420 | 694 | 0.000142 | $22.43 |
+| 0055 | 0.5682 | 2,779 | 0.000568 | $89.71 |
+| 0056 | 0.5682 | 2,779 | 0.000564 | $89.70 |
+
+The site values them at $150 a SOL, $100,000 a BTC and $3,000 an ETH (`USD_PRICES` in
+`apps/web/src/lib/config.ts`); testnet coins have no real value. Solana took
+[one transaction](https://explorer.solana.com/tx/2SRkfSQxUUnbU3bPiLvS1KFe1A82q41hKmVZRuenQTk4f9QRnfSjivyhVmLHY4NMCcfm4S6xJ7nC7etySx3BMEky?cluster=devnet)
+(fee 0.000005 SOL), Bitcoin
+[one transaction](https://mempool.space/testnet4/tx/04657ed6bd484d44e4fa7c05e12dd67e0affee1b811709351d512d74bb7c577f)
+with 15 outputs (544 vB, 1,088 sats at 2 sat/vB), and Base 15 transfers of about 0.00000037 ETH
+each. Every hash is in
+[`fill-testnet-state.json`](../../contracts/tests/spike/reports/fill-testnet-state.json).
+
+Base charges each transaction an L1 data fee on top of its gas (about two thirds of the 0.00000037
+ETH), and the sender must hold both. The first run budgeted gas alone, so the 15th transfer was
+refused; the script now estimates the L1 fee, and `spread evm 56` sent vault 0056 the rest.
+
+### How it was filled
+
+Faucets need a person, since each asks for a CAPTCHA or a sign-in, and Solana's allows about 2
+requests per 8 hours; Solana's says outright that AI agents shouldn't use it. Solana devnet's RPC
 airdrop is closed to scripts (it answers 410 and points to faucet.solana.com). So a person asks each
 faucet once, into one funding address per chain, and `pnpm spike:fill` in `contracts/tests` splits
 what arrived across vaults 0042–0056:
@@ -63,6 +100,7 @@ what arrived across vaults 0042–0056:
 ```bash
 pnpm spike:fill plan     # what each funder holds and what each vault would get
 pnpm spike:fill spread   # one Solana transaction, one Bitcoin transaction, a Base transfer per vault
+pnpm spike:fill spread sol 46   # only Solana, only vault 0046 (chains and vault numbers both narrow it)
 ```
 
 Each vault's share follows its NEAR figure (its price, its loan, or 1 for a scheduled gift), so the

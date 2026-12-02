@@ -1,0 +1,131 @@
+{
+  "sol": [
+    {
+      "at": "2026-12-02T08:09:36.612Z",
+      "tx": [
+        "2SRkfSQxUUnbU3bPiLvS1KFe1A82q41hKmVZRuenQTk4f9QRnfSjivyhVmLHY4NMCcfm4S6xJ7nC7etySx3BMEky"
+      ],
+      "explorer": [
+        "https://explorer.solana.com/tx/2SRkfSQxUUnbU3bPiLvS1KFe1A82q41hKmVZRuenQTk4f9QRnfSjivyhVmLHY4NMCcfm4S6xJ7nC7etySx3BMEky?cluster=devnet"
+      ],
+      "total": "9.999995 SOL",
+      "fee": "0.000005 SOL",
+      "per_vault": {
+        "42": "0.454545227 SOL",
+        "43": "0.68181784 SOL",
+        "44": "1.704544602 SOL",
+        "45": "0.227272613 SOL",
+        "46": "2.840907675 SOL",
+        "47": "0.142045383 SOL",
+        "48": "1.022726761 SOL",
+        "49": "0.284090767 SOL",
+        "50": "0.568181534 SOL",
+        "51": "0.17045446 SOL",
+        "52": "0.454545227 SOL",
+        "53": "0.17045446 SOL",
+        "54": "0.142045383 SOL",
+        "55": "0.568181534 SOL",
+        "56": "0.568181534 SOL"
+      }
+    }
+  ],
+  "btc": [
+    {
+      "at": "2026-12-02T08:09:38.226Z",
+      "tx": [
+        "04657ed6bd484d44e4fa7c05e12dd67e0affee1b811709351d512d74bb7c577f"
+      ],
+      "explorer": [
+        "https://mempool.space/testnet4/tx/04657ed6bd484d44e4fa7c05e12dd67e0affee1b811709351d512d74bb7c577f"
+      ],
+      "total": "0.00048912 tBTC",
+      "fee": "1088 sats",
+      "per_vault": {
+        "42": "0.00002223 tBTC",
+        "43": "0.00003334 tBTC",
+        "44": "0.00008337 tBTC",
+        "45": "0.00001111 tBTC",
+        "46": "0.00013902 tBTC",
+        "47": "0.00000694 tBTC",
+        "48": "0.00005002 tBTC",
+        "49": "0.00001389 tBTC",
+        "50": "0.00002779 tBTC",
+        "51": "0.00000833 tBTC",
+        "52": "0.00002223 tBTC",
+        "53": "0.00000833 tBTC",
+        "54": "0.00000694 tBTC",
+        "55": "0.00002779 tBTC",
+        "56": "0.00002779 tBTC"
+      }
+    }
+  ],
+  "evm": [
+    {
+      "at": "2026-12-02T08:09:41.000000Z",
+      "tx": [
+        "0x1583ff5e8c4cf65893508781078b75ac1438b19a8fb0074c2e01cfa9b2c37e59",
+        "0x2a04d717e99f06901ceb265459805d380c2efd108477144141220002dbd3b1f7",
+        "0x500596c22056fc82e704a348fbcf538de26fa38cff091afe06ba35877e2e11ab",
+        "0x0b7f46efff41ea6fe2013484edce5e744276b589746b27bd9a9aa61c473253bc",
+        "0x32ffbe77b84c5b5695dfb6050d6482593b7731f52b0a6e568777817ecafff69c",
+        "0xa0286816ade842f4a483482aa493b9ae7c1e20668f7908d94e2f5d50871a5ccf",
+        "0x613c1fa8f86bec40861abd80b666c92e1e7c279640cf1b8b27e57d42d2e773e9",
+        "0x772aabb0ac2317a50c57757aa3e28d4f01bf514b34c70df8c27aeaf58373857f",
+        "0x7ca78c45fb774010cc973999289da1bc49bbfba893f3b2dd2e17daac2ce11655",
+        "0x6fce3d8cb41f03b0b617cfaf79e09334ed5e882a64350bb2812a09a59f01c1f6",
+        "0x7b70570f50375f2f2e3096aee5572ba5ae1c6b98fc226d48379b0801f87ebc13",
+        "0xd591077230d1cadc3be39f04bb23c5635ce8f8ad9739657a676d0e059e247e9f",
+        "0xebf163ed58721f0ab215d2037c78bf72d93942de00c1f4028a4ce37befba9c9c",
+        "0xa04fe517579544535906bab1c2df92be3735f4863e7ef737408e17a27058c837"
+      ],
+      "explorer": [
+        "https://sepolia.basescan.org/tx/0x1583ff5e8c4cf65893508781078b75ac1438b19a8fb0074c2e01cfa9b2c37e59",
+        "https://sepolia.basescan.org/tx/0x2a04d717e99f06901ceb265459805d380c2efd108477144141220002dbd3b1f7",
+        "https://sepolia.basescan.org/tx/0x500596c22056fc82e704a348fbcf538de26fa38cff091afe06ba35877e2e11ab",
+        "https://sepolia.basescan.org/tx/0x0b7f46efff41ea6fe2013484edce5e744276b589746b27bd9a9aa61c473253bc",
+        "https://sepolia.basescan.org/tx/0x32ffbe77b84c5b5695dfb6050d6482593b7731f52b0a6e568777817ecafff69c",
+        "https://sepolia.basescan.org/tx/0xa0286816ade842f4a483482aa493b9ae7c1e20668f7908d94e2f5d50871a5ccf",
+        "https://sepolia.basescan.org/tx/0x613c1fa8f86bec40861abd80b666c92e1e7c279640cf1b8b27e57d42d2e773e9",
+        "https://sepolia.basescan.org/tx/0x772aabb0ac2317a50c57757aa3e28d4f01bf514b34c70df8c27aeaf58373857f",
+        "https://sepolia.basescan.org/tx/0x7ca78c45fb774010cc973999289da1bc49bbfba893f3b2dd2e17daac2ce11655",
+        "https://sepolia.basescan.org/tx/0x6fce3d8cb41f03b0b617cfaf79e09334ed5e882a64350bb2812a09a59f01c1f6",
+        "https://sepolia.basescan.org/tx/0x7b70570f50375f2f2e3096aee5572ba5ae1c6b98fc226d48379b0801f87ebc13",
+        "https://sepolia.basescan.org/tx/0xd591077230d1cadc3be39f04bb23c5635ce8f8ad9739657a676d0e059e247e9f",
+        "https://sepolia.basescan.org/tx/0xebf163ed58721f0ab215d2037c78bf72d93942de00c1f4028a4ce37befba9c9c",
+        "https://sepolia.basescan.org/tx/0xa04fe517579544535906bab1c2df92be3735f4863e7ef737408e17a27058c837"
+      ],
+      "total": "0.009429 ETH",
+      "fee": "0.000005 ETH paid; the 15th transfer (vault 56) was refused, its budget had left out Base's L1 data fee",
+      "per_vault": {
+        "42": "0.000454 ETH",
+        "43": "0.000681 ETH",
+        "44": "0.001704 ETH",
+        "45": "0.000227 ETH",
+        "46": "0.00284 ETH",
+        "47": "0.000142 ETH",
+        "48": "0.001022 ETH",
+        "49": "0.000284 ETH",
+        "50": "0.000568 ETH",
+        "51": "0.00017 ETH",
+        "52": "0.000454 ETH",
+        "53": "0.00017 ETH",
+        "54": "0.000142 ETH",
+        "55": "0.000568 ETH"
+      }
+    },
+    {
+      "at": "2026-12-02T08:11:40.315Z",
+      "tx": [
+        "0x9c37c13c608052766c9ce9f55259a0ac6bb7ef0a6826ca79258e247fde3c2c2a"
+      ],
+      "explorer": [
+        "https://sepolia.basescan.org/tx/0x9c37c13c608052766c9ce9f55259a0ac6bb7ef0a6826ca79258e247fde3c2c2a"
+      ],
+      "total": "0.000564 ETH",
+      "fee": "up to 0.000000551363992009 ETH budgeted",
+      "per_vault": {
+        "56": "0.000564 ETH"
+      }
+    }
+  ]
+}

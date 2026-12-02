@@ -59,6 +59,11 @@ export function formatUsd(value: number) {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD" });
 }
 
+const whole = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+/** The fixed prices every USD figure uses, in words: "$100,000 a BTC, $3,000 an ETH and $150 a SOL". */
+export const REFERENCE_PRICES = `${whole(USD_PRICES.btc)} a BTC, ${whole(USD_PRICES.evm)} an ETH and ${whole(USD_PRICES.sol)} a SOL`;
+
 /** Groups an address in fours, keeping `0x` attached. */
 export function chunkAddress(address: string) {
   const prefix = address.startsWith("0x") ? "0x" : "";

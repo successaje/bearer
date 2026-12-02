@@ -256,7 +256,7 @@ function VaultInLink({
           )}
           {observations && held.length ? (
             <li className="flex items-baseline justify-between gap-4 px-4 py-3 text-[13px] text-fg-3">
-              <span>Testnet coins have no value; at mainnet prices</span>
+              <span>Testnet coins have no value; at reference prices</span>
               <span className="tabular">{formatUsd(observedUsd(observations))} est.</span>
             </li>
           ) : null}

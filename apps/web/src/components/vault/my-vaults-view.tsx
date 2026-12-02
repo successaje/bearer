@@ -7,7 +7,7 @@ import { EmptyState, ErrorState } from "@/components/layout/page-states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/primitives";
 import { useWallet } from "@/components/wallet/wallet-provider";
-import { formatUsd } from "@/lib/vault/format";
+import { formatUsd, REFERENCE_PRICES } from "@/lib/vault/format";
 import { lenderOf } from "@/components/lend/lend-bits";
 import { LoanCard } from "@/components/lend/lend-view";
 import { SwitchCard } from "@/components/switch/switch-card";
@@ -309,7 +309,9 @@ function Stats({ rows }: { rows: Row[] }) {
   return (
     <div className="grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line bg-line lg:grid-cols-4 [&>*]:bg-surface">
       <div className={cell}>
-        <p className="text-[13px] text-fg-3">Observed value, at mainnet prices</p>
+        <p className="text-[13px] text-fg-3" title={`Fixed reference prices, not live quotes: ${REFERENCE_PRICES}.`}>
+          Observed value, at reference prices
+        </p>
         <div className={cn(big, "tabular")}>
           {loaded ? formatUsd(total) : <Skeleton className="h-8 w-28" />}
           <span className={cn(note, "text-fg-3")}>est.</span>

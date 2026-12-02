@@ -46,7 +46,7 @@ export function HoldingsRail({ observations }: { observations: ChainObservation[
       {observations ? (
         <>
           <p className="tabular text-[30px] leading-none font-semibold tracking-[-0.03em]">{formatUsd(total)}</p>
-          <p className="text-fg-3 mt-1.5 text-[12.5px]">est. at mainnet prices, confirmed coins only</p>
+          <p className="text-fg-3 mt-1.5 text-[12.5px]">est. at reference prices, confirmed coins only</p>
           <ul className="mt-5 flex flex-col gap-3.5">
             {rows.map((r) => {
               const share = total > 0 ? (r.usd / total) * 100 : 0;

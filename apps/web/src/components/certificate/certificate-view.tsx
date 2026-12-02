@@ -211,7 +211,7 @@ export function CertificateView() {
               </p>
               <p className="mt-[0.3cqw] text-[0.95cqw] text-[var(--ink-2)]">
                 State as of {stamp}
-                {value !== null ? ` · observed value ${formatUsd(value)} est.` : ""}
+                {value !== null ? ` · observed value ${formatUsd(value)} est., at reference prices` : ""}
               </p>
 
               <div className="mt-auto flex items-center gap-[1.4cqw] text-left">

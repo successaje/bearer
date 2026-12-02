@@ -96,7 +96,11 @@ export const PENDING_EXPIRY_MS = 10 * 60_000;
 /** Base proof finality used by `prove_evm_settled` (brief 4.6: Safe by default). */
 export const EVM_FINALITY: "Safe" | "Finalized" = "Safe";
 
-/** Display-only USD estimates. Always shown with "est.". */
+/**
+ * Display-only USD estimates. Always shown with "est.", and called reference prices: they're fixed
+ * round numbers, not live quotes, so the site says so and shows them (lib/vault/format.ts
+ * `REFERENCE_PRICES`).
+ */
 export const USD_PRICES: Record<ChainTag, number> = {
   btc: 100_000,
   evm: 3_000,

@@ -10,7 +10,7 @@ import { formatWhen, untilText } from "@/components/schedule/when";
 import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow, SimulatedTag, Skeleton } from "@/components/ui/primitives";
 import { IS_SIMULATED, LEND_CONTRACT } from "@/lib/config";
-import { formatNear, formatUsd, nsToMs, relativeTime } from "@/lib/vault/format";
+import { formatNear, formatUsd, nsToMs, REFERENCE_PRICES, relativeTime } from "@/lib/vault/format";
 import { useLoans, useNow, useObservation, useVault } from "@/lib/vault/hooks";
 import { observedUsd } from "@/lib/vault/report";
 import { cardSeed, contentsOf } from "@/lib/card/vault-art";
@@ -164,7 +164,10 @@ export function LoanCard({ loan, now }: { loan: VaultLoan; now: number }) {
       <div className="px-1.5 pb-1 pt-4">
         {/* The card carries the name and number; the tile adds only what the card can't show. */}
         <div className="flex items-baseline justify-between gap-3">
-          <p className="tabular whitespace-nowrap text-[18px] font-semibold">{formatNear(loan.principal)}</p>
+          <p className="tabular whitespace-nowrap text-[18px] font-semibold">
+            <span className="mr-1.5 text-[12px] font-medium tracking-normal text-fg-3">Loan</span>
+            {formatNear(loan.principal)}
+          </p>
           {due === null && now ? <p className="whitespace-nowrap text-[12.5px] text-fg-3">asked {relativeTime(nsToMs(loan.requested_at_ns), now)}</p> : null}
         </div>
         <p className="mt-0.5 truncate text-[12.5px] text-fg-3" title={loan.borrower}>
@@ -193,7 +196,10 @@ export function LoanCard({ loan, now }: { loan: VaultLoan; now: number }) {
           {obs ? (
             held.length ? (
               <>
-                Backed by {formatUsd(observedUsd(obs))} est. observed, confirmed only.
+                <span title={`Fixed reference prices, not live quotes: ${REFERENCE_PRICES}.`}>
+                  Backed by ≈ {formatUsd(observedUsd(obs))} at reference prices
+                </span>
+                , confirmed coins only.
                 {held.some((o) => o.pending !== "0") ? <span className="text-info"> A deposit is still pending.</span> : null}
               </>
             ) : (

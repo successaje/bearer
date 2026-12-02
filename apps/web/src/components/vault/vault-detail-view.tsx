@@ -30,7 +30,7 @@ import { Callout, Skeleton } from "@/components/ui/primitives";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
 import { useContractFacts, useListing, useLoan, useNow, useObservation, useSchedule, useStandingPlan, useSwitch, useVault, useVaultHistory, useWithdrawals } from "@/lib/vault/hooks";
-import { CHAIN_META, formatAmount, formatDate, formatUsd, nsToMs, shortAccount, truncateMiddle, vaultNumber } from "@/lib/vault/format";
+import { CHAIN_META, formatAmount, formatDate, formatUsd, nsToMs, REFERENCE_PRICES, shortAccount, truncateMiddle, vaultNumber } from "@/lib/vault/format";
 import { fiveQuestions, isSealed, observedUsd, vaultReport, vaultStatus } from "@/lib/vault/report";
 import { Activity } from "./activity";
 import { AttackLab } from "./attack-lab";
@@ -289,7 +289,7 @@ export function VaultDetailView() {
           </div>
 
           <div className="mt-6">
-            <p className="text-[13px] text-fg-3">Observed value, at mainnet prices</p>
+            <p className="text-[13px] text-fg-3">Observed value, at reference prices</p>
             <div className="mt-1.5 flex items-baseline gap-2.5">
               {observations ? (
                 <span className="tabular text-[clamp(40px,5vw,52px)] font-semibold leading-none tracking-[-0.04em]">{formatUsd(value)}</span>
@@ -300,8 +300,8 @@ export function VaultDetailView() {
             </div>
             <p className="mt-2 text-[13.5px] text-fg-2">
               {IS_SIMULATED
-                ? "Simulated balances, priced as if they were real."
-                : "Testnet coins have no value: this is what they'd be worth at mainnet prices, from public data."}
+                ? `Simulated balances, priced at fixed reference prices: ${REFERENCE_PRICES}.`
+                : `Testnet coins have no value. Balances are from public data, priced at fixed reference prices, not live quotes: ${REFERENCE_PRICES}.`}
               {pending ? <span className="text-info"> A deposit is pending.</span> : null}
             </p>
           </div>

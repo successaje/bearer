@@ -104,7 +104,7 @@ export function BearerCard({
   className,
   style,
   shadow = true,
-  valueLabel = "At mainnet prices",
+  valueLabel = "At reference prices",
   art = true,
   seed,
   contents = null,

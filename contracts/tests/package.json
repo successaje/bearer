@@ -19,7 +19,8 @@
     "spike:names": "node --env-file-if-exists=../../.env spike/names-testnet.ts",
     "spike:mainnet": "node --env-file-if-exists=../../.env spike/mainnet.ts",
     "spike:earn": "node --env-file-if-exists=../../.env spike/earn-testnet.ts",
-    "spike:seed": "node --env-file-if-exists=../../.env spike/seed-testnet.ts"
+    "spike:seed": "node --env-file-if-exists=../../.env spike/seed-testnet.ts",
+    "spike:fill": "node --env-file-if-exists=../../.env spike/fill-testnet.ts"
   },
   "devDependencies": {
     "@noble/curves": "2.4.0",

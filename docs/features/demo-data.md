@@ -48,11 +48,28 @@ once it's due all work for any account, as they would for anyone else's vault.
 
 ## What's inside
 
-Nothing yet. Solana devnet's RPC faucet is closed to scripts (it answers 410 and points to
-faucet.solana.com), and the project's testnet BTC and Base ETH are spent, so these vaults hold no
-coins and their cards say "Nothing at its addresses yet". Anyone can send testnet coins to them:
-`pnpm spike:seed addresses` prints each vault's three addresses, and whatever arrives belongs to
-whoever holds the vault.
+Nothing yet: the cards say "Nothing at its addresses yet". Faucets need a person, since each asks
+for a CAPTCHA or a sign-in, and Solana's allows about 2 requests per 8 hours. Solana devnet's RPC
+airdrop is closed to scripts (it answers 410 and points to faucet.solana.com). So a person asks each
+faucet once, into one funding address per chain, and `pnpm spike:fill` in `contracts/tests` splits
+what arrived across vaults 0042–0056:
+
+| Chain | Funding address | Faucets |
+|---|---|---|
+| Solana devnet | `FiN7XauYCtQpGXbiAuErutTv2XsTAmghu3xuBHVXJvLv` | faucet.solana.com |
+| Bitcoin testnet4 | `tb1qj9zn2mja537lrjcymzn4c4ndmpn2cm7jjy90x6` | mempool.space's testnet4 faucet, coinfaucet.eu, faucet.testnet4.dev |
+| Base Sepolia | `0x2E1e3e156EFe7df15d0B7430c88FDa5a7030Db3E` | QuickNode, Coinbase Developer Platform |
+
+```bash
+pnpm spike:fill plan     # what each funder holds and what each vault would get
+pnpm spike:fill spread   # one Solana transaction, one Bitcoin transaction, a Base transfer per vault
+```
+
+Each vault's share follows its NEAR figure (its price, its loan, or 1 for a scheduled gift), so the
+College fund listed for 5 NEAR holds 20 times what the Loot listed for 0.25 holds. The funding keys
+are testnet keys kept in `~/.near-credentials/bearer-fill-funders.json`, never in the repo. Anyone
+else can send coins to a vault too: `pnpm spike:seed addresses` prints each one's three addresses,
+and whatever arrives belongs to whoever holds the vault.
 
 ## What it cost
 

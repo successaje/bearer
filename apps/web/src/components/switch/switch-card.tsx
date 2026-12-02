@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/primitives";
 import { formatUsd, relativeTime, vaultNumber } from "@/lib/vault/format";
 import { useObservation, useVault } from "@/lib/vault/hooks";
 import { observedUsd } from "@/lib/vault/report";
+import { cardSeed, contentsOf } from "@/lib/card/vault-art";
 import { dueMs, intervalMs, intervalText, lastCheckInMs } from "./switch-bits";
 
 /** A vault in a switch, as a card: who it goes to and how long the clock has left. */
@@ -25,7 +26,7 @@ export function SwitchCard({ sw, viewer, now }: { sw: VaultSwitch; viewer: strin
       className="group block rounded-[20px] border border-line bg-surface p-3.5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lifted focus-visible:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       {vault ? (
-        <BearerCard name={name} id={vault.token_id} finish={vault.finish} seal="monogram" chains={[]} shadow={false} />
+        <BearerCard name={name} id={vault.token_id} finish={vault.finish} seal="monogram" chains={[]} shadow={false} seed={cardSeed(vault)} contents={contentsOf(obs)} escrow="switch" />
       ) : (
         <Skeleton className="aspect-[1.586] w-full rounded-[14px]" />
       )}

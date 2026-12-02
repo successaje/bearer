@@ -20,6 +20,9 @@ change behind it, and how it was checked.
 The SVG is self-contained (system fonts, inline gradients, no external references), so it works
 inside an `<img>` and in wallets that sanitise SVG.
 
+Since 2 Dec 2026 (prototype on `next`), the image carries the vault's own rosette, drawn from its
+keys, and a paper band while one of Bearer's contracts holds it; see [card-art.md](card-art.md).
+
 ## The contract change
 
 - `new(signer_id, config, base_uri: Option<String>)`: `base_uri` goes into the NFT contract

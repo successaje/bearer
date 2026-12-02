@@ -1,6 +1,8 @@
 import type { Finish, VaultView } from "@bearer/sdk";
+import { bandSvg } from "@/lib/card/marks";
+import { rosetteSvg } from "@/lib/card/rosette";
+import { cardSeed, ESCROW_BAND, escrowOf } from "@/lib/card/vault-art";
 import { nameLines, readName } from "@/lib/vault/category";
-import { categoryArt } from "@/lib/vault/category-art";
 
 /**
  * The vault as a standalone SVG: what wallets show as the token's `media`, so it must work inside
@@ -59,16 +61,16 @@ export function sealSvg(opened: boolean, x: number, y: number, size: number, idP
 export function cardText(vault: VaultView) {
   const look = LOOKS[vault.finish] ?? LOOKS.obsidian;
   const opened = vault.state.kind === "opened";
-  const { category, title } = readName(vault.name);
-  const name = title || `Vault ${vault.token_id}`;
+  // The title without its leading emoji: the preview image is drawn with no emoji font.
+  const name = readName(vault.name).title || `Vault ${vault.token_id}`;
   return {
     opened,
-    category,
     name,
-    /** One or two lines; with art on the right, they stay in the left half. */
-    lines: category ? nameLines(name, 15) : [name.slice(0, 32)],
+    /** One or two lines in the left half; the vault's rosette fills the right. */
+    lines: nameLines(name, 15),
     serial: `No. ${vault.token_id.padStart(4, "0")}`,
-    state: opened ? "OPENED · CAN'T CHANGE HANDS" : "SEALED · 0 SIGNATURES EVER REQUESTED",
+    // Shorter beside a paper band, which crosses the card where the long pill would end.
+    state: opened ? "OPENED · CAN'T CHANGE HANDS" : escrowOf(vault.owner_id) ? "SEALED · 0 SIGNATURES" : "SEALED · 0 SIGNATURES EVER REQUESTED",
     text: look.text,
     muted: look.muted,
     /** The state pill: its tint as "r,g,b", and its text colour. */
@@ -83,16 +85,18 @@ export function cardSvg(vault: VaultView, { text = true }: { text?: boolean } = 
   const name = esc(words.name);
   const lines = words.lines.map(esc);
   const nameY = H * 0.55 - (lines.length - 1) * 18;
-  // The category's art, 180 square, between the seal and the bottom edge.
-  const art = words.category ? `<g transform="translate(${W - 37 - 180} 104) scale(0.9)">${categoryArt(words.category.id, `nft${vault.token_id}`)}</g>` : "";
   const { serial, state, pill } = words;
+  // The same rosette and band as the web card (its 158.6 × 100 box, scaled to this one). Balances
+  // aren't read here, so it's drawn in the finish's ink; the site colours it by what's inside.
+  const s = W / 158.6;
+  const escrow = escrowOf(vault.owner_id);
+  const light = look.text !== "#f4f4f5";
+  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents: null, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light) : ""}</g>`;
   const fill =
     look.kind === "radial"
       ? `<radialGradient id="bg" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">${stops(look.stops)}</radialGradient>`
       : `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">${stops(look.stops)}</linearGradient>`;
-  // Engraved rings, like the guilloche on the web card.
-  const rings = Array.from({ length: 70 }, (_, i) => `<circle cx="${W * 0.86}" cy="${H * 0.16}" r="${(i + 1) * 9}"/>`).join("");
-  const pillW = opened ? 272 : 348;
+  const pillW = opened ? 272 : state.length < 24 ? 214 : 348;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Bearer vault ${serial}, ${name}: ${opened ? "opened" : "sealed"}`)}">
   <defs>
@@ -101,7 +105,6 @@ export function cardSvg(vault: VaultView, { text = true }: { text?: boolean } = 
   </defs>
   <g clip-path="url(#card)">
     <rect width="${W}" height="${H}" fill="url(#bg)"/>
-    <g fill="none" stroke="${look.rings}" stroke-width="1">${rings}</g>
   </g>
   ${art}
   <rect x="0.5" y="0.5" width="${W - 1}" height="${H - 1}" rx="30.5" fill="none" stroke="${look.text}" stroke-opacity="0.14"/>

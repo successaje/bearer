@@ -1,6 +1,7 @@
 "use client";
 
 import type { MarketListing, VaultLoan } from "@bearer/sdk";
+import { contentsOf } from "@/lib/card/vault-art";
 import { mergeHistory, recordEvents } from "@bearer/sdk";
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, PackageOpen, Repeat, Send, ShieldCheck, Store, Swords } from "lucide-react";
 import Link from "next/link";
@@ -242,7 +243,7 @@ export function VaultDetailView() {
             window is tall enough to show all of it). Under the card on wide screens: what's inside, and
             the vault's own pages. */}
         <div className="mx-auto flex w-full max-w-[380px] flex-col gap-5 lg:top-24 lg:[@media(min-height:800px)]:sticky">
-          <VaultCard vault={vault} valueUsd={observations ? value : null} />
+          <VaultCard vault={vault} valueUsd={observations ? value : null} contents={contentsOf(observations)} />
           <div className="hidden flex-col gap-4 lg:flex">
             <InsideSummary observations={observations} onOpen={() => openTab("inside")} />
             <VaultTools tokenId={vault.token_id} handover={sealed && !escrowed} holders={!IS_SIMULATED} variant="list" />

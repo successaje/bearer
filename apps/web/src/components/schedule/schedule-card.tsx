@@ -4,6 +4,7 @@ import type { HandoverSchedule } from "@bearer/sdk";
 import Link from "next/link";
 import { BearerCard } from "@/components/card/bearer-card";
 import { Skeleton } from "@/components/ui/primitives";
+import { cardSeed } from "@/lib/card/vault-art";
 import { vaultNumber } from "@/lib/vault/format";
 import { useVault } from "@/lib/vault/hooks";
 import { formatWhen, nsToMsNumber, untilText } from "./when";
@@ -20,7 +21,7 @@ export function ScheduleCard({ schedule, viewer, now }: { schedule: HandoverSche
       className="group block rounded-[20px] border border-line bg-surface p-3.5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lifted focus-visible:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       {vault ? (
-        <BearerCard name={name} id={vault.token_id} finish={vault.finish} seal="monogram" chains={[]} shadow={false} />
+        <BearerCard name={name} id={vault.token_id} finish={vault.finish} seal="monogram" chains={[]} shadow={false} seed={cardSeed(vault)} escrow="schedule" />
       ) : (
         <Skeleton className="aspect-[1.586] w-full rounded-[14px]" />
       )}

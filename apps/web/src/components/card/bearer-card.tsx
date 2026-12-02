@@ -2,8 +2,9 @@ import type { CSSProperties } from "react";
 import { Seal, type SealVariant } from "@/components/brand/seal";
 import { ChainStack } from "@/components/brand/chain-icon";
 import type { ChainTag, Finish } from "@bearer/sdk";
-import { readName } from "@/lib/vault/category";
-import { categoryArt } from "@/lib/vault/category-art";
+import { rosetteSvg, shortId, type Contents } from "@/lib/card/rosette";
+import { bandSvg, stampSvg } from "@/lib/card/marks";
+import { ESCROW_BAND, type Escrow } from "@/lib/card/vault-art";
 import { formatUsd, vaultNumber } from "@/lib/vault/format";
 import { cn } from "@/lib/utils";
 
@@ -85,9 +86,10 @@ export const FINISHES: Record<Finish, FinishStyle> = {
 export const FINISH_ORDER: Finish[] = ["obsidian", "champagne", "graphite", "ivory", "midnight", "sage"];
 
 /**
- * The physical card. Sizes scale with its container (cqw), so it looks right
- * from a 90px illustration up to the hero. A name that picks a category
- * (lib/vault/category.ts) puts that category's art on the face.
+ * The physical card. Sizes scale with its container (cqw), so it looks right from a 90px
+ * illustration up to the hero. Its picture is the vault's own: a rosette drawn from its keys
+ * (`seed`) and coloured by what's inside (`contents`), with a paper band round it while one of
+ * Bearer's contracts holds it (`escrow`) and a stamp when a loan on it is overdue.
  */
 export function BearerCard({
   name,
@@ -101,6 +103,10 @@ export function BearerCard({
   shadow = true,
   valueLabel = "At mainnet prices",
   art = true,
+  seed,
+  contents = null,
+  escrow = null,
+  stamp = null,
 }: {
   name: string;
   id?: string;
@@ -112,11 +118,25 @@ export function BearerCard({
   style?: CSSProperties;
   shadow?: boolean;
   valueLabel?: string;
-  /** Draw the category's art, if the name picks one. */
+  /** Draw the vault's rosette. */
   art?: boolean;
+  /** What the rosette is drawn from: the vault's keys (lib/card/vault-art.ts `cardSeed`); else its number or name. */
+  seed?: string;
+  /** USD per chain; `null` while unknown. Colours the rosette in proportion; empty leaves it bare. */
+  contents?: Contents;
+  /** Which contract holds it: a paper band says so. */
+  escrow?: Escrow | null;
+  stamp?: "overdue" | null;
 }) {
   const f = FINISHES[finish];
-  const { category, title } = art ? readName(name) : { category: null, title: name };
+  const opened = seal === "opened";
+  const drawSeed = seed ?? (id ? `vault:${id}` : `name:${name}`);
+  // Ids inside the drawing must differ between cards on one page; the same card twice may share.
+  const p = `bc${shortId(`${drawSeed}|${finish}|${JSON.stringify(contents)}`)}`;
+  const picture = art
+    ? rosetteSvg({ seed: drawSeed, cx: 114, cy: 50, r: 37, contents, ink: f.muted, p, dim: opened, light: f.light, micro: id ? `BEARER ${vaultNumber(id).toUpperCase()}` : "BEARER" })
+    : "";
+  const band = escrow ? ESCROW_BAND[escrow] : null;
   return (
     <div className={cn("@container w-full", className)} style={style}>
       <div
@@ -126,14 +146,14 @@ export function BearerCard({
         )}
         style={{ background: f.background, borderColor: f.border, color: f.text }}
       >
-        <div aria-hidden className={cn("absolute inset-0 -z-10", f.light ? "guilloche-ink" : "guilloche")} />
-        {category ? (
+        <div aria-hidden className={cn("absolute inset-0 -z-10 opacity-60", f.light ? "guilloche-ink" : "guilloche")} />
+        {art || band || stamp ? (
           <svg
             aria-hidden
-            viewBox="0 0 200 200"
-            className="pointer-events-none absolute right-[5cqw] top-[47%] -z-[5] h-[54%] -translate-y-1/2"
-            // Our own static drawing; the only input is the category id.
-            dangerouslySetInnerHTML={{ __html: categoryArt(category.id, `bc${id ?? "x"}${category.id}`) }}
+            viewBox="0 0 158.6 100"
+            className="pointer-events-none absolute inset-0 -z-[5] size-full"
+            // Our own drawing from the vault's keys and balances; no user text reaches it unescaped.
+            dangerouslySetInnerHTML={{ __html: picture + (band ? bandSvg(band, f.light) : "") + (stamp ? stampSvg(f.light) : "") }}
           />
         ) : null}
         <div className="flex items-start justify-between">
@@ -143,9 +163,7 @@ export function BearerCard({
           <Seal variant={seal} tone={f.light && seal === "monogram" ? "dark" : "gold"} className="size-[11.5cqw]" />
         </div>
         <div>
-          <div className={cn("text-[5.4cqw] font-medium leading-[1.2] tracking-[-0.02em]", category ? "line-clamp-2 max-w-[56%] break-words" : "truncate")}>
-            {title || name}
-          </div>
+          <div className={cn("text-[5.4cqw] font-medium leading-[1.2] tracking-[-0.02em]", art ? "line-clamp-2 max-w-[50%] break-words" : "truncate")}>{name}</div>
           {id ? (
             <div className="mt-[0.8cqw] font-mono text-[3cqw]" style={{ color: f.muted }}>
               {vaultNumber(id)}

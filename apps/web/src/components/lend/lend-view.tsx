@@ -10,9 +10,10 @@ import { formatWhen, untilText } from "@/components/schedule/when";
 import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow, SimulatedTag, Skeleton } from "@/components/ui/primitives";
 import { IS_SIMULATED, LEND_CONTRACT } from "@/lib/config";
-import { formatNear, formatUsd, nsToMs, relativeTime, vaultNumber } from "@/lib/vault/format";
+import { formatNear, formatUsd, nsToMs, relativeTime } from "@/lib/vault/format";
 import { useLoans, useNow, useObservation, useVault } from "@/lib/vault/hooks";
 import { observedUsd } from "@/lib/vault/report";
+import { cardSeed, contentsOf } from "@/lib/card/vault-art";
 import { dueMs, interestPercent, LendLock, termMs, termText } from "./lend-bits";
 
 const STEPS = [
@@ -145,21 +146,32 @@ export function LoanCard({ loan, now }: { loan: VaultLoan; now: number }) {
       className="group block rounded-[20px] border border-line bg-surface p-3.5 transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-lifted focus-visible:-translate-y-0.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
     >
       {vault ? (
-        <BearerCard name={name} id={vault.token_id} finish={vault.finish} seal="monogram" chains={[]} shadow={false} />
+        <BearerCard
+          name={name}
+          id={vault.token_id}
+          finish={vault.finish}
+          seal="monogram"
+          chains={[]}
+          shadow={false}
+          seed={cardSeed(vault)}
+          contents={contentsOf(obs)}
+          escrow="lend"
+          stamp={overdue ? "overdue" : null}
+        />
       ) : (
         <Skeleton className="aspect-[1.586] w-full rounded-[14px]" />
       )}
       <div className="px-1.5 pb-1 pt-4">
+        {/* The card carries the name and number; the tile adds only what the card can't show. */}
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="truncate text-[16px] font-semibold tracking-[-0.01em]">{name}</h3>
-          <p className="tabular shrink-0 text-[18px] font-semibold">{formatNear(loan.principal)}</p>
+          <p className="tabular text-[18px] font-semibold">{formatNear(loan.principal)}</p>
+          <p className="min-w-0 truncate text-[12.5px] text-fg-3">
+            {loan.borrower}
+            {due === null && now ? ` · asked ${relativeTime(nsToMs(loan.requested_at_ns), now)}` : null}
+          </p>
         </div>
         <p className="tabular mt-1 text-[13px] text-fg-2">
           Repays {formatNear(loan.repayment)} ({interestPercent(loan)}) within {termText(termMs(loan))}
-        </p>
-        <p className="mt-1 text-[12.5px] text-fg-3">
-          <span className="font-mono">{vaultNumber(loan.token_id)}</span> · {loan.borrower}
-          {due === null && now ? ` · asked ${relativeTime(nsToMs(loan.requested_at_ns), now)}` : null}
         </p>
         <div className="mt-3.5 flex items-center justify-between gap-3">
           <span

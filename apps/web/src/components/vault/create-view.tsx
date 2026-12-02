@@ -65,10 +65,10 @@ export function CreateView() {
           <div className="relative mx-auto max-w-[520px] py-6">
             <div aria-hidden className="absolute inset-x-0 top-1/2 h-[120%] -translate-y-1/2 rounded-full bg-[radial-gradient(closest-side,rgb(201_162_39/0.14),transparent)]" />
             <div className="relative">
-              <BearerCard name={fullName || "Your vault"} finish={finish} valueUsd={0} />
+              <BearerCard name={fullName || "Your vault"} finish={finish} valueUsd={0} seed="new-vault" contents={{}} />
             </div>
           </div>
-          <p className="mt-2 text-center text-[13px] text-fg-3">Preview. Its number is assigned when it&apos;s created.</p>
+          <p className="mt-2 text-center text-[13px] text-fg-3">Preview. Its number, and the pattern drawn from its keys, come when it&apos;s created.</p>
         </div>
 
         <form onSubmit={submit} noValidate className="flex flex-col gap-7">

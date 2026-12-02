@@ -4,6 +4,8 @@ import type { VaultView } from "@bearer/sdk";
 import { Repeat } from "lucide-react";
 import { useState } from "react";
 import { BearerCard, FINISHES } from "@/components/card/bearer-card";
+import { cardSeed, escrowOf } from "@/lib/card/vault-art";
+import type { Contents } from "@/lib/card/rosette";
 import { formatDate, nsToMs, shortAccount, vaultNumber } from "@/lib/vault/format";
 import { isSealed } from "@/lib/vault/report";
 import { cn } from "@/lib/utils";
@@ -15,12 +17,15 @@ import { cn } from "@/lib/utils";
 export function VaultCard({
   vault,
   valueUsd,
+  contents = null,
   className,
   flippable = true,
   flipped: flippedProp,
 }: {
   vault: VaultView;
   valueUsd?: number | null;
+  /** USD per chain, for the rosette's colours; `null` while unknown. */
+  contents?: Contents;
   className?: string;
   flippable?: boolean;
   /** Controls the flip from outside (hand-over mode turns it at the moment of transfer). */
@@ -45,6 +50,9 @@ export function VaultCard({
               finish={vault.finish}
               valueUsd={valueUsd}
               seal={sealed ? "monogram" : "opened"}
+              seed={cardSeed(vault)}
+              contents={contents}
+              escrow={escrowOf(vault.owner_id)}
             />
           </div>
           <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)]" aria-hidden={!flipped}>

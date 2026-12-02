@@ -2,6 +2,7 @@ import type { ChainObservation, VaultView, Withdrawal } from "@bearer/sdk";
 import Link from "next/link";
 import { ChainStack } from "@/components/brand/chain-icon";
 import { BearerCard } from "@/components/card/bearer-card";
+import { cardSeed, contentsOf } from "@/lib/card/vault-art";
 import { Skeleton } from "@/components/ui/primitives";
 import { CHAIN_META, formatUsd, relativeTime } from "@/lib/vault/format";
 import { observedUsd, openedAt, vaultStatus, withdrawalAmount, type VaultStatus } from "@/lib/vault/report";
@@ -61,14 +62,16 @@ export function VaultTile({
         seal={status === "sealed" ? "monogram" : "opened"}
         chains={[]}
         shadow={false}
+        seed={cardSeed(vault)}
+        contents={contentsOf(observations)}
       />
       <div className="px-1.5 pb-1 pt-4">
+        {/* The card carries the name and number; the tile adds only what the card can't show. */}
         <div className="flex items-baseline justify-between gap-3">
-          <h3 className="truncate text-[16px] font-semibold tracking-[-0.01em]">{name}</h3>
           {value === null ? (
             <Skeleton className="h-5 w-20" />
           ) : (
-            <p className="tabular shrink-0 text-[17px] font-semibold">
+            <p className="tabular text-[17px] font-semibold">
               {formatUsd(value)} <span className="text-[12px] font-medium text-fg-3">est.</span>
             </p>
           )}

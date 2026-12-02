@@ -1,35 +1,50 @@
-# Card art: what a vault is for
+# Card art: the vault's own picture
+
+**Status:** prototype on `next` (2 Dec 2026), not on `main`.
 
 The card is still the object you hold: it flips to show who held it, prints as a certificate and
-hands over by QR code. What changes is its face. A vault's name can pick a category, and the card
-draws that category's art: on the site, in the NFT image wallets show (`/nft/[id].svg`), and in the
-link preview (`/v/[id]` Open Graph image).
+hands over by QR code. Its face used to carry a stock drawing picked from the vault's name (a gift
+box, a piggy bank, a rocket), so two vaults with similar names looked the same, and an empty vault
+looked like a full one. Now the face is drawn from the vault itself:
 
-| | Category | | Category |
-|---|---|---|---|
-| 🎁 | Gift | 💌 | Love letter (a link in a message) |
-| 🎂 | Birthday | 🍕 | Pizza money (fun: 10,000 BTC once bought two pizzas) |
-| 🏆 | Prize | 🚀 | To the moon (fun) |
-| 🐷 | Savings | 💰 | Treasure (fun) |
-| ⏳ | Time capsule | | No match: the classic card |
+- **A rosette from its keys.** A banknote-style guilloché rosette whose shape (lobes, amplitudes,
+  how many strands weave each band) comes from the vault's derived keys, which nobody chooses. A
+  copy can reuse a vault's name and finish, but not its rosette. The same vault always draws the
+  same rosette: on the site, in the NFT image wallets show (`/nft/[id].svg`) and in the link
+  preview (`/v/[id]` Open Graph image).
+- **Coloured by what's inside.** Each chain takes its share of the dial, clockwise from the top, in
+  proportion to its USD value: Bitcoin orange, Base blue, Solana purple to green. An empty vault
+  is bare lines in the finish's own ink; until its addresses have been read, the lines are ink too.
+- **Its state, as marks on the card.** The wax seal is intact while sealed and split once opened,
+  and an opened vault's rosette fades. While one of Bearer's contracts holds the vault, a kraft paper
+  band is wrapped round the card, like a bank strap: "Held by the market", "Pledged for a loan",
+  "Scheduled gift", "In a switch", "Standing payments". A loan past its due date gets an "Overdue"
+  stamp.
+- **Microprint.** The vault's number runs round the rim in type too small to read at a glance, as on
+  a banknote (left out of the link preview, which is drawn without fonts).
 
-## How a vault picks one
-
-The locked contract stores only a name (at most 32 bytes) and a finish, so the category comes from
-the name (`apps/web/src/lib/vault/category.ts`):
-
-1. **A leading emoji.** The create form's "What's it for?" puts it there: "🎂 Theo's birthday". It
-   costs 4 or 5 of the 32 bytes, and the form counts bytes, as the contract does. Wallets and
-   explorers show the emoji too.
-2. **Otherwise, a few plain words**, matched whole: "1st Son College Fund" is savings, "A Bearer link"
-   is a love letter, "Hackathon prize" is a prize.
-3. **Otherwise**, the classic card.
-
-The finish still sets the colours; the art brings its own, so every category reads on every finish.
+Under the card, the market, lending and My vaults tiles no longer repeat the name and number the
+card already shows; they keep the price or value, the seller or borrower, and the status.
 
 ## How it's drawn
 
-`apps/web/src/lib/vault/category-art.ts`: one flat SVG per category in a 200 × 200 box, with no
-fonts (the ₿ on coins is drawn with strokes) and no external references, so the same drawing works
-in the page, in an `<img>` in a wallet, and when the link preview is rasterised on a server with no
-system fonts. With art, the name wraps to two lines in the left half of the card.
+- `apps/web/src/lib/card/rosette.ts`: the pattern. Each band is one sine wave round a circle,
+  ρ(θ) = base + a·sin(nθ), repeated by turning it a fraction of a lobe, which is how a guilloché
+  lathe cuts the lattice on a banknote. Only the wave is stored, so a card's drawing is about 10 KB;
+  the colours are the same shape drawn again through a wedge per chain. Pure and deterministic, a
+  plain SVG string, so it works in the page, in an `<img>` in a wallet, and when the link preview
+  is rasterised on a server.
+- `apps/web/src/lib/card/vault-art.ts`: what's drawn from a vault (the seed from its keys, the USD
+  per chain from the observations, which contract holds it). `lib/card/marks.ts`: the band and the
+  stamp.
+- `components/card/bearer-card.tsx` (the web card) and `lib/nft/card-svg.ts` (the token's image and
+  the link preview) both call them. The token's image is drawn in ink only: it doesn't read the
+  vault's balances, which would make every wallet's image request a round of chain reads.
+
+## Names and emoji
+
+The locked contract stores only a name (at most 32 bytes) and a finish. The create form's "What's
+it for?" still puts an emoji at the front of the name ("🎂 Theo's birthday"); the card shows it as
+part of the name. The link preview leaves the emoji out, since it's drawn with no emoji font.
+`lib/vault/category.ts` still reads the category from the name; the old per-category drawings
+(`lib/vault/category-art.ts`) are no longer drawn.

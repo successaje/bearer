@@ -129,3 +129,8 @@ and that applied to cards too. With every demo vault's Bitcoin waiting for a tes
 lending page asked Solana for balances 46 times in 13 seconds and was refused (429) on every one;
 the market, with 12 such cards, did it faster. Only a vault's own page watches a pending deposit that
 closely now. A card keeps to its minute, so the same page makes its 14 reads once and then waits.
+
+My vaults reads every vault it lists every 10 seconds. It used to read each one in full, including
+its recent Solana transactions, which nothing on that page shows: for alice's or bob's 8 vaults, 24
+Solana calls per poll, and up to 64 for 8 vaults with Solana history, past devnet's 40 per method.
+It now reads balances only (16 calls for 8 vaults); a vault's own page still reads its deposits.

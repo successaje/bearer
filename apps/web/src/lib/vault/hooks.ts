@@ -77,13 +77,18 @@ export function useObservation(vault: VaultView | null | undefined, { list = fal
   });
 }
 
-/** Observations and withdrawals for a list of vaults, sharing the per-vault cache entries. */
+/**
+ * Balances and withdrawals for a list of vaults (My vaults), every 10 s. Balances only, sharing the
+ * cards' cache entries: nothing in a list shows deposit history, and reading it costs up to 6 more
+ * Solana calls per vault per poll (its signatures, then each transaction), so a holder of 8 vaults
+ * with Solana history would meet devnet's 40-calls-per-method limit every 10 s.
+ */
 export function useVaultSummaries(vaults: VaultView[] | undefined) {
   const list = vaults ?? [];
   const observations = useQueries({
     queries: list.map((v) => ({
-      queryKey: keys.observe(v.token_id),
-      queryFn: async () => (await getVaultClient()).observe(v),
+      queryKey: [...keys.observe(v.token_id), "balances"] as const,
+      queryFn: async () => (await getVaultClient()).observe(v, { history: false }),
       refetchInterval: POLL_MS,
     })),
   });

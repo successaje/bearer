@@ -4,6 +4,11 @@
 [![Locked contracts](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml/badge.svg?branch=main)](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml)
 [![Claims on chain](https://github.com/successaje/bearer/actions/workflows/claims.yml/badge.svg?branch=main)](https://github.com/successaje/bearer/actions/workflows/claims.yml)
 
+> **In plain words:** put Bitcoin, ETH or SOL in a sealed vault, and hand the vault to anyone: as a
+> link, a QR code or to their NEAR account. The coins go with it without moving on their own chain,
+> and whoever receives it can check that nobody took anything out or signed anything away first.
+> When they're ready, they break the seal and the coins are theirs.
+
 **A wallet NFT that can't be sold with a hidden pre-signed withdrawal: by construction, not by policy.**
 
 Bitcoin that changes hands without a Bitcoin transaction.
@@ -32,6 +37,71 @@ them back.
 [Try Bearer](https://bearer-near.vercel.app) · [Verify the deployment](https://bearer-near.vercel.app/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [Full threat model](docs/THREAT_MODEL.md) · [Use cases](docs/USE_CASES.md)
 
 Testnet prototype, built for the NEAR Hackathon (Nov 2026). Not audited. Don't use real funds.
+
+## In plain words
+
+**What it is.** A Bearer vault is like a sealed envelope of money that lives on the internet. You put
+coins in it (Bitcoin, ETH on Base, SOL), and you can give the envelope to anyone. The coins stay put;
+only who holds the envelope changes. Whoever holds it can see what's inside at any time, and can
+check that the seal has never been broken. Breaking the seal is what lets you take the coins out,
+and once it's broken, the vault can't be passed on again.
+
+**Who it's for.**
+
+- **A parent** starting a college fund the day a child is born, and handing it over on their 18th.
+- **Someone giving crypto as a gift** to a friend with no wallet yet: send it as a link, and they
+  open it when they're ready.
+- **A tournament or hackathon** paying its winner: the prize is one vault, handed over in one step.
+- **Two people trading**: sell a vault on the market, and the buyer gets it before the seller is paid.
+- **A family planning ahead**: if the owner stops checking in, the vault goes to the person they named.
+
+More in [docs/USE_CASES.md](docs/USE_CASES.md).
+
+**How to use it, in three steps.**
+
+1. **Create a vault and fund it.** Pick a name and a finish; send coins to its Bitcoin, Base and
+   Solana addresses.
+2. **Hand it over.** To a NEAR account, as a link, in person by QR code, on the market, on a date, or
+   through a switch if you go quiet. It stays sealed the whole way.
+3. **Open it.** The holder breaks the seal and withdraws to their own wallets.
+
+**Why it's safe, and what isn't promised.** While a vault is sealed, nobody can sign a withdrawal
+from it, not even its owner, so a vault can't be passed on with a hidden withdrawal kept back. The
+eight contracts behind it are locked: nobody, including us, can change them. It's still a testnet
+prototype that hasn't been audited, so don't put real money in it yet. What protects you, and what
+doesn't, is spelled out under [Security](#security-what-protects-you-and-what-doesnt); where
+Bearer goes next is in the [roadmap](docs/ROADMAP.md).
+
+## Links
+
+**The app** (NEAR testnet):
+
+| | |
+|---|---|
+| [bearer-near.vercel.app](https://bearer-near.vercel.app) | The home page: the story in four short chapters |
+| [Try it](https://bearer-near.vercel.app/try) | Six steps through a real vault on testnet, in about a minute |
+| [Create a vault](https://bearer-near.vercel.app/create) | Name it, pick a finish, get its three addresses |
+| [Market](https://bearer-near.vercel.app/market) · [Lend](https://bearer-near.vercel.app/lend) | Sealed vaults for sale, and loans against them (today's are [Bearer's own demo vaults](docs/features/demo-data.md)) |
+| [Verify a vault](https://bearer-near.vercel.app/verify) | Check any vault's seal, signatures and contents |
+| [How it works](https://bearer-near.vercel.app/how) | The rules, what you're trusting, and an FAQ |
+| [Proof](https://bearer-near.vercel.app/proof) | Every contract checked live: locked, and matching its reproducible build |
+| [A vault's attack lab](https://bearer-near.vercel.app/v/1#attack-lab) | Five real attacks on testnet, each refused |
+
+**The docs:**
+
+- [Use cases](docs/USE_CASES.md) · [Roadmap](docs/ROADMAP.md) · [Threat model](docs/THREAT_MODEL.md) ·
+  [Every way a seller could keep the money](THREAT_MODEL.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Spikes and measurements](docs/SPIKES.md) ·
+  [Every feature, one page each](docs/features/)
+
+**The code:**
+
+- [contracts/](contracts/): the eight NEAR contracts, with their [locked builds](contracts/res/)
+- [packages/sdk](packages/sdk/): `@bearer/sdk`, for wallets and apps that read or move vaults
+- [apps/web](apps/web/): the site
+- CI: [tests and secret scan](https://github.com/successaje/bearer/actions/workflows/ci.yml) ·
+  [locked contracts rebuilt](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml) ·
+  [claims checked on chain](https://github.com/successaje/bearer/actions/workflows/claims.yml)
 
 ## For judges: do X, see Y
 
@@ -447,7 +517,33 @@ The contract builds every payload itself:
 It verifies each signature against the vault's stored key and stores the signed transaction
 publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Security and limitations
+## Security: what protects you, and what doesn't
+
+Bearer is built so that you don't have to take our word for anything. Here's what protects a vault
+today, what doesn't, and what we'll do before anyone uses it with real money.
+
+### What protects you today
+
+- **The seal.** While a vault is sealed, nobody can get a withdrawal signed for it, not even its
+  owner, and only sealed vaults change hands. So no vault can be passed on with a withdrawal
+  already signed and held back ([how](#the-hidden-pre-signed-transaction)).
+- **Locked contracts.** All eight of Bearer's contracts (the vaults, market, schedule, lending,
+  switch, standing payments, vault names and earnings) have no access keys, so nobody, including
+  us, can change or upgrade them. [/proof](https://bearer-near.vercel.app/proof) checks each one live.
+- **Reproducible builds.** Each locked contract's code hash matches a build anyone can repeat from
+  this repository, and [CI rebuilds them](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml)
+  on every push.
+- **Claims you can re-run.** `pnpm verify` checks 74 claims against the chains, such as "every sealed
+  vault has 0 signatures" ([details](#check-the-claims-yourself)). CI
+  [runs them too](https://github.com/successaje/bearer/actions/workflows/claims.yml).
+- **Attacks tried for real.** The [attack lab](https://bearer-near.vercel.app/v/1#attack-lab) sends
+  five real attacks to testnet, and each is refused with its expected error. The
+  [threat model](docs/THREAT_MODEL.md) lists every threat with the test that covers it.
+- **Keys stay with you.** Bearer never holds a key that can move your coins: the vault's addresses
+  answer only to NEAR's MPC network, on the contract's rules. A Bearer link's key lives after the
+  `#`, which browsers never send to a server. CI scans every commit for leaked secrets.
+
+### What it doesn't protect against
 
 - **Testnet prototype, not audited.**
 - **Trust.** It relies on NEAR, its MPC signing network, the deployed contracts and each external
@@ -458,10 +554,15 @@ publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
   contracts: it has to be renewed, and it runs their shared wallet code, which they can change
   ([docs/features/names.md](docs/features/names.md)). The earnings contract, added on 29 Nov 2026,
   is the eighth, built and locked the same way ([docs/features/earn.md](docs/features/earn.md)).
+- **Lost means lost.** A vault is a bearer object, like cash: whoever holds the account (or the link)
+  holds the vault, and if you lose it, nobody, including us, can get it back.
 - **Opened is final.** Once opened, a vault can't be transferred or sealed again.
 - **Balances.** The ones shown come from public data sources (Blockstream Esplora, Base Sepolia RPC,
   Solana devnet RPC), with their source, time and confirmation status. They can lag or be
-  incomplete, and the contract never relies on them.
+  incomplete, and the contract never relies on them. USD figures use fixed reference prices, not
+  live quotes.
+- **Sealed isn't a valuation.** A seal says no withdrawal was ever signed; it doesn't say what the
+  coins are worth, or that the listing price is fair.
 - **Mind which evidence you're reading.** The earlier test contract and the final locked one have
   different evidence; read the reports before drawing conclusions.
 - **The certificate isn't proof.** A printed certificate or QR code helps a person find and inspect
@@ -469,11 +570,25 @@ publicly. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 - **Not every threat is fully tested.** The [threat model](docs/THREAT_MODEL.md) marks each row as
   tested, partly tested or handled by policy, with the test that covers it.
 
+### Before real money
+
+- **An independent security audit comes before any public mainnet launch.** We'd fund it with a NEAR
+  ecosystem grant.
+- **One small proof on mainnet first.** The tooling to move a little real ETH through one vault is
+  built ([docs/features/mainnet.md](docs/features/mainnet.md)) and hasn't been run yet. It's a proof
+  that the same locked code works with real coins, not a launch.
+- **New versions, not upgrades.** Locked contracts can't be patched, so any fix or improvement ships
+  as a new contract beside the old one, and each vault stays on the contract it was made on.
+
 ## What comes next
 
-- Email alerts. The bell and browser alerts only work while the site is open; email needs a small
-  service that watches the chain and keeps addresses, which isn't built.
-- An independent security review before anything on mainnet.
+The full plan, with what's shipped, what's next and what we've decided not to do, is in
+[docs/ROADMAP.md](docs/ROADMAP.md). In short:
+
+- **Next:** email alerts and switch reminders, a simpler navigation built around the vault, the
+  vault's emoji at the centre of its card, and savings goals.
+- **Later:** the audit, then mainnet; then Bearer as a protocol other apps build on, through a stable
+  SDK and versioned contracts.
 
 ## Sustainability
 

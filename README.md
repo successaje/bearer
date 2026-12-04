@@ -72,6 +72,40 @@ prototype that hasn't been audited, so don't put real money in it yet. What prot
 doesn't, is spelled out under [Security](#security-what-protects-you-and-what-doesnt); where
 Bearer goes next is in the [roadmap](docs/ROADMAP.md).
 
+## The pitch
+
+**Bearer turns a bundle of real coins into one object you can hand to anyone.** A vault holds
+native Bitcoin, ETH and SOL at its own addresses. Give it to someone as a link, a QR code or to
+their account, and the coins go with it: nothing moves on their chains, and the person giving it
+keeps no way back in.
+
+**The problem it solves.** Crypto has no cash. To give someone coins you either move them on every
+chain (fees, delays, their address first) or hand over a key, and keep a copy. Selling a wallet is
+worse: the seller can sign a withdrawal on the way out and broadcast it after you've paid.
+
+**What's new.** A seal. While a vault is sealed, nobody can get a withdrawal signed for it, its owner
+included, and only sealed vaults change hands. Breaking the seal is the only way to take the coins
+out, and it's final. So whatever reaches you sealed is still whole, and you can check it in one look:
+"Sealed. Signatures ever requested: 0."
+
+**Why NEAR.** NEAR's Chain Signatures let one locked contract control native addresses on Bitcoin,
+Base and Solana, with no bridge and no wrapped tokens; a hand-over is one NEAR transaction, final in
+seconds. NEAR AI's attested enclaves let Bearer tell a buyer, in plain words and with proof, whether
+a vault is safe to accept.
+
+**Proof, not promises.** Eight contracts, all locked, so nobody (us included) can change them;
+reproducible builds re-checked by CI; 74 claims anyone can re-run against the chains; real attacks
+on testnet, each refused. The [judging map](docs/JUDGING.md) points at the code behind every claim.
+
+**Recognition.** Second place, Open Innovation track, at the NEAR Hackathon: one of 39 track winners
+from more than 2,400 submissions.
+
+**Where it goes.** First, people: gifts, family savings, prizes, safe trades. Then a protocol:
+wallets, gifting apps, prize platforms and OTC desks creating and handing over vaults through the
+SDK. The [roadmap](docs/ROADMAP.md) says what's next, and what we won't do.
+
+It runs on NEAR testnet and hasn't been audited: no real money until it has.
+
 ## Links
 
 **The app** (NEAR testnet):
@@ -479,21 +513,53 @@ What people could use them for:
 These show what the model can do. Like the rest, the market, the schedule, lending, the switch,
 standing payments and vault names are testnet prototypes.
 
+## Use cases
+
+What works today, on testnet, and the feature behind each. [docs/USE_CASES.md](docs/USE_CASES.md)
+goes further.
+
+| Who | What they do | How Bearer does it |
+|---|---|---|
+| Someone giving crypto | Sends Bitcoin, ETH or SOL as a link to a friend with no wallet, with a note only the friend can read | [Bearer links](docs/features/bearer-links.md) and [sealed notes](docs/features/sealed-note.md) |
+| A parent | Starts a college fund at birth and hands it over on the 18th birthday, with the date in their calendar | [Scheduled hand-overs](docs/features/schedule.md), calendar reminders |
+| A family | Keeps saving; if the owner stops checking in, the vault goes to the person they named | [The switch](docs/features/switch.md), check-in reminders |
+| A buyer and a seller | Trade a bundle of coins in one step: the buyer gets the vault before the seller is paid, after an attested "Is it safe to accept?" | [The market](docs/features/market.md), the acceptance check |
+| A holder who needs cash | Borrows NEAR against a sealed vault without selling it; a lender sees an attested risk note | [Lending](docs/features/lend.md), [risk note](docs/features/risk-note.md) |
+| A parent or an employer | Pays an allowance or a salary from a vault's own coins, a fixed amount every period | [Standing payments](docs/features/standing.md) |
+| Anyone with a vault | Lets it earn: NEAR streamed to it is paid to whoever holds it, like a bond's coupons | [Earnings](docs/features/earn.md) |
+| A tournament or a hackathon | Hands a winner a prize in one step, in person by QR, or as a link | [Hand-over mode](docs/features/handover.md), links |
+| A holder | Proves they hold a vault without moving it, to open a holders-only page | [Holders only](docs/features/holders.md) (a signed NEP-413 message) |
+
+## Future use cases
+
+Planned, not built. Each needs something Bearer doesn't have yet, named here.
+
+| Use case | What it needs |
+|---|---|
+| Fund a vault from any token on any chain: pay in USDC on one chain, and it lands as Bitcoin in the vault | NEAR Intents' 1Click, which runs on mainnet: a mainnet pilot first |
+| Gifting apps, red envelopes and gift cards that hand out real coins | The SDK as a stable API, and a partner |
+| Prize and bounty platforms paying winners in vaults | Batch creation through the SDK |
+| OTC desks settling a basket of coins in one transfer | Mainnet, after an independent audit |
+| Payroll and grants paid from a vault | Standing payments on mainnet |
+| Several heirs | One vault per heir, each with its own switch (one vault can't be split while sealed) |
+| Savings goals, with progress as deposits arrive | The goal kept in the holder's own NEAR account |
+| Sealed notes between accounts, not only links | A way to share a key between two accounts |
+
 ## The web app
 
 | Page | What it's for |
 |---|---|
-| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab |
-| `/market` | Sealed vaults for sale, held in escrow by the market contract; list from a vault's page, buy at exactly the listed price |
+| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab, and "Is it safe to accept?": an attested NEAR AI check of the vault's live facts. A switch or a schedule offers a calendar reminder |
+| `/market` | Sealed vaults for sale, held in escrow by the market contract, sorted by newest, price or what's inside; list from a vault's page, buy at exactly the listed price, with the acceptance check in the buy sheet |
 | `/lend` | Loan requests backed by sealed vaults, and loans running; borrow from a vault's page, lend from the request's page |
 | `/account` | Your account: what you have for sale, what sold and what you were paid, payouts to claim, and everything that happened to your vaults. The bell in the header shows what others did: a sale, a vault handed or scheduled to you |
-| `/create` | Make a vault: pick what it's for (a gift, a prize, savings, a pizza fund…) and its card shows that art ([docs/features/card-art.md](docs/features/card-art.md)) |
-| `/claim` | Open a Bearer link: see the vault it holds, pass it on as a new link, send it to a NEAR account, or break the seal and withdraw, with no wallet |
+| `/create` | Make a vault: pick what it's for (a gift, a prize, savings…); its emoji becomes the card's portrait, and the card is drawn from the vault's own keys ([docs/features/card-art.md](docs/features/card-art.md)) |
+| `/claim` | Open a Bearer link: read its sealed note, check the vault, pass it on as a new link (with a note of your own), send it to a NEAR account, or break the seal and withdraw, with no wallet |
 | `/v/[id]/handover` | Hand a vault over in person: a QR code for the recipient, and the card flips when the transfer lands |
 | `/v/[id]/certificate` | A printable bearer certificate, one A4 page, with a QR code to the live seal |
 | `/proof` | Live checks against NEAR testnet, every locked contract's keys and build, every measured number, and the threat table |
 | `/derive` | Recompute a vault's three addresses in the browser from the MPC root keys |
-| `/nft/[id].svg` | The vault NFT's image, drawn from its live state: seal intact, or broken once opened |
+| `/nft/[id].svg` | The vault NFT's image: its rosette and portrait, drawn from its keys, with its live seal and the band of whichever contract holds it |
 
 Each one is described in [docs/features](docs/features).
 
@@ -586,10 +652,10 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 The full plan, with what's shipped, what's next and what we've decided not to do, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). In short:
 
-- **Next:** email alerts and switch reminders, a simpler navigation built around the vault, the
-  vault's emoji at the centre of its card, and savings goals.
-- **Later:** the audit, then mainnet; then Bearer as a protocol other apps build on, through a stable
-  SDK and versioned contracts.
+- **Next:** sending a vault as a link straight from a wallet, with a sealed note; sealed notes between
+  accounts; email alerts; a simpler navigation built around the vault; savings goals.
+- **Later:** an independent audit, then mainnet, with funding from any token through NEAR Intents;
+  then Bearer as a protocol other apps build on, through a stable SDK and versioned contracts.
 
 ## Sustainability
 
@@ -626,8 +692,11 @@ inside the code window, which opened with the 2026-10-19 announcement (rule Q-00
 near-contract-standards, k256 and ed25519-dalek (mock signer), Next.js, React, TanStack Query,
 Radix, near-connect (@hot-labs), qrcode.react, viem, bitcoinjs-lib, @noble and @scure,
 @solana/web3.js. AI tools: Claude Code (Anthropic) was used throughout for code, tests and
-documentation. Work after 14 Nov 2026, such as standing payments and vault names, was built on the `next` branch,
-merged into `main` on 28 Nov 2026, and is dated in docs/DECISIONS.md. The same team lead also submitted **Bakeoff**, an independent project. The two share
+documentation. Work after 14 Nov 2026 was built on the `next` branch and merged into `main` with
+dates: standing payments and vault names (merged 28 Nov 2026), earnings (29 Nov), the drawn cards and
+demo data (1–2 Dec), and, after the track results on 4 Dec, "Is it safe to accept?", sealed notes,
+card portraits, calendar reminders and market sorting. Each is dated in docs/DECISIONS.md or its own
+page in docs/features. Result: second place, Open Innovation track. The same team lead also submitted **Bakeoff**, an independent project. The two share
 no code.
 
 ## License

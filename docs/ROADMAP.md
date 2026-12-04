@@ -33,6 +33,16 @@ Each contract is reproducibly built and locked.
   coins.
 - **Cards drawn from each vault's own keys** and coloured by what's inside
   ([card art](features/card-art.md)), with USD shown at stated reference prices.
+- **Each card's portrait:** the vault's emoji, or its initials, at the centre of its rosette.
+- **"Is it safe to accept?":** before buying, claiming or taking a vault, an open model in NEAR AI's
+  attested enclaves reads its live facts and answers accept, caution or decline, with the
+  attestation and the reply's signature shown.
+- **Sealed notes:** a message inside a Bearer link, encrypted in the sender's browser and kept by the
+  link's own account in SocialDB; only the link's holder can read it ([sealed notes](features/sealed-note.md)).
+- **Calendar reminders** for a switch's check-ins and a schedule's date, made in the browser: no
+  email, no server.
+- **Market sorting** by newest, price or what's inside.
+- **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked
 contract and scans every commit for secrets, and the [threat model](THREAT_MODEL.md) names the
@@ -43,19 +53,19 @@ test behind each threat.
 Small, self-contained steps that make Bearer easier to use. Each ships on the site only after it
 works on testnet.
 
-- **Email alerts and switch reminders.** Today the bell and browser alerts work only while the site
-  is open, and nothing reminds a switch's owner to check in. This needs a small service that watches
-  the chain and keeps addresses, with a grace period before a switch can hand a vault over.
+- **Send as a link from a wallet,** with a sealed note. Today a link is made by passing a vault on
+  from another link; a wallet holder should be able to put a vault in a new link directly.
+- **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.
+- **Email alerts.** The bell, browser alerts and calendar reminders cover most of it; email needs a
+  small service that watches the chain and keeps addresses, which costs privacy, so it waits for a
+  design that stores as little as possible.
 - **A simpler navigation built around the vault.** My vaults, Explore (market and lending), Schedules
   and Activity, with the rest reached from the vault it applies to.
-- **The vault's emoji at the centre of its card,** like the portrait on a banknote: personal, stored
-  nowhere new, and impossible to use to mislead a buyer.
 - **Savings goals.** A target for a vault ("$10,000 for college"), with progress as deposits arrive.
   The locked contract holds only a short name, so the goal would live in the holder's own NEAR
   account.
 - **A cover photo for gifts,** kept on the back of the card and in the holder's own account, shown only
   while they hold the vault, so it never follows a vault onto the market.
-- **Sorting on the market:** by price, by what's inside, by newest.
 
 ## Later (planned, not built)
 
@@ -64,6 +74,9 @@ works on testnet.
 - **Mainnet.** First one small proof with real ETH through one vault (the tooling exists:
   [features/mainnet.md](features/mainnet.md)), then a public launch on audited contracts. The mainnet
   market would be a new contract taking 0.5% of each sale.
+- **Fund a vault from any token,** through NEAR Intents' 1Click: pay in USDC on one chain and it lands
+  as Bitcoin, ETH or SOL at the vault's address. 1Click runs on mainnet, so this follows the mainnet
+  proof.
 - **Bearer as a protocol.** A stable `@bearer/sdk` (0.3.0 today) and guides, so wallets, OTC desks,
   gifting apps and prize platforms can create, check and hand over vaults without building their own
   signing. Locked contracts can't be upgraded, so improvements ship as new, versioned contracts beside

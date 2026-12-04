@@ -44,7 +44,10 @@ card already shows; they keep the price or value, the seller or borrower, and th
 ## Names and emoji
 
 The locked contract stores only a name (at most 32 bytes) and a finish. The create form's "What's
-it for?" still puts an emoji at the front of the name ("🎂 Theo's birthday"); the card shows it as
-part of the name. The link preview leaves the emoji out, since it's drawn with no emoji font.
+it for?" still puts an emoji at the front of the name ("🎂 Theo's birthday"). On the card, that
+emoji becomes the rosette's portrait, in a medallion where the innermost band would be, like the
+portrait on a banknote, and the name is printed without it. A name with no emoji gets its initials
+there instead. The token's SVG shows the portrait too; the link preview leaves it out, since it's
+drawn with no emoji font.
 `lib/vault/category.ts` still reads the category from the name; the old per-category drawings
 (`lib/vault/category-art.ts`) are no longer drawn.

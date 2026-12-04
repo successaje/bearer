@@ -3,7 +3,8 @@
 import type { MarketListing } from "@bearer/sdk";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useQueries } from "@tanstack/react-query";
+import { useState, type ReactNode } from "react";
 import { ChainStack } from "@/components/brand/chain-icon";
 import { BearerCard } from "@/components/card/bearer-card";
 import { EmptyState, ErrorState } from "@/components/layout/page-states";
@@ -11,16 +12,49 @@ import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow, SimulatedTag, Skeleton } from "@/components/ui/primitives";
 import { IS_SIMULATED, MARKET_CONTRACT } from "@/lib/config";
 import { formatNear, formatUsd, nsToMs, REFERENCE_PRICES, relativeTime } from "@/lib/vault/format";
-import { useListings, useNow, useObservation, useVault } from "@/lib/vault/hooks";
+import { keys, useListings, useNow, useObservation, useVault } from "@/lib/vault/hooks";
 import { observedUsd } from "@/lib/vault/report";
 import { cardSeed, contentsOf } from "@/lib/card/vault-art";
+import { cn } from "@/lib/utils";
+import type { ChainObservation } from "@bearer/sdk";
 import { MarketLock } from "./market-bits";
+
+type Sort = "newest" | "cheapest" | "priciest" | "most-inside";
+const SORTS: { id: Sort; label: string }[] = [
+  { id: "newest", label: "Newest" },
+  { id: "cheapest", label: "Lowest price" },
+  { id: "priciest", label: "Highest price" },
+  { id: "most-inside", label: "Most inside" },
+];
 
 /** Sealed vaults for sale, each held in escrow by the market contract (docs/features/market.md). */
 export function MarketView() {
   const listings = useListings();
   const now = useNow(10_000);
-  const items = listings.data ?? [];
+  const [sort, setSort] = useState<Sort>("newest");
+  const all = listings.data ?? [];
+  // What each card has already read, from the shared cache: sorting asks no chain anything.
+  const inside = useQueries({
+    queries: all.map((l) => ({
+      queryKey: [...keys.observe(l.token_id), "balances"] as const,
+      queryFn: (): ChainObservation[] => [],
+      enabled: false,
+    })),
+  });
+  const usdOf = new Map(all.map((l, i) => [l.token_id, inside[i]?.data ? observedUsd(inside[i].data) : -1]));
+  // A dozen listings: sorting each render costs nothing.
+  const byPrice = (a: MarketListing, b: MarketListing) => (BigInt(a.price) < BigInt(b.price) ? -1 : BigInt(a.price) > BigInt(b.price) ? 1 : 0);
+  const items = [...all].sort((a, b) =>
+    sort === "cheapest"
+      ? byPrice(a, b)
+      : sort === "priciest"
+        ? byPrice(b, a)
+        : sort === "most-inside"
+          ? (usdOf.get(b.token_id) ?? -1) - (usdOf.get(a.token_id) ?? -1)
+          : BigInt(b.listed_at_ns) > BigInt(a.listed_at_ns)
+            ? 1
+            : -1,
+  );
 
   return (
     <div className="mx-auto max-w-[1200px] px-5 pb-20 pt-14 md:px-8 md:pt-20">
@@ -71,11 +105,26 @@ export function MarketView() {
             Open a sealed vault you hold and choose List for sale.
           </EmptyState>
         ) : (
-          <Grid>
-            {items.map((l) => (
-              <ListingCard key={l.token_id} listing={l} now={now} />
-            ))}
-          </Grid>
+          <>
+            <div role="group" aria-label="Sort listings" className="mb-5 flex w-fit flex-wrap gap-1 rounded-[12px] border border-line bg-surface p-1">
+              {SORTS.map((o) => (
+                <button
+                  key={o.id}
+                  type="button"
+                  aria-pressed={sort === o.id}
+                  onClick={() => setSort(o.id)}
+                  className={cn("h-9 rounded-[8px] px-3.5 text-[13.5px] transition-colors", sort === o.id ? "bg-raised font-medium text-fg" : "text-fg-2 hover:text-fg")}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+            <Grid>
+              {items.map((l) => (
+                <ListingCard key={l.token_id} listing={l} now={now} />
+              ))}
+            </Grid>
+          </>
         )}
       </section>
 

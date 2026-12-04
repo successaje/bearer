@@ -1,6 +1,6 @@
 import type { Finish, VaultView } from "@bearer/sdk";
 import { bandSvg } from "@/lib/card/marks";
-import { rosetteSvg } from "@/lib/card/rosette";
+import { rosetteSvg, type Contents } from "@/lib/card/rosette";
 import { cardSeed, ESCROW_BAND, escrowOf } from "@/lib/card/vault-art";
 import { nameLines, readName } from "@/lib/vault/category";
 
@@ -83,7 +83,11 @@ export function cardText(vault: VaultView) {
   };
 }
 
-export function cardSvg(vault: VaultView, { text = true }: { text?: boolean } = {}): string {
+/**
+ * `contents`: USD per chain, to colour the rosette; left out (the token's own image), it's drawn in
+ * the finish's ink, since balances aren't read here.
+ */
+export function cardSvg(vault: VaultView, { text = true, contents = null }: { text?: boolean; contents?: Contents } = {}): string {
   const look = LOOKS[vault.finish] ?? LOOKS.obsidian;
   const words = cardText(vault);
   const opened = words.opened;
@@ -91,12 +95,11 @@ export function cardSvg(vault: VaultView, { text = true }: { text?: boolean } = 
   const lines = words.lines.map(esc);
   const nameY = H * 0.55 - (lines.length - 1) * 18;
   const { serial, state, pill } = words;
-  // The same rosette and band as the web card (its 158.6 × 100 box, scaled to this one). Balances
-  // aren't read here, so it's drawn in the finish's ink; the site colours it by what's inside.
+  // The same rosette and band as the web card (its 158.6 × 100 box, scaled to this one).
   const s = W / 158.6;
   const escrow = escrowOf(vault.owner_id);
   const light = look.text !== "#f4f4f5";
-  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents: null, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light, 84, text) : ""}</g>`;
+  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light, 84, text) : ""}</g>`;
   const fill =
     look.kind === "radial"
       ? `<radialGradient id="bg" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">${stops(look.stops)}</radialGradient>`

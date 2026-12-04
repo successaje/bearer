@@ -4,9 +4,11 @@ import type { HandoverSchedule } from "@bearer/sdk";
 import { CalendarClock, Gift, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { ReminderButton } from "@/components/ui/reminder-button";
 import { EscrowLock } from "@/components/vault/escrow-lock";
 import { Account, Facts, HeroPanel } from "@/components/vault/hero-panel";
-import { SCHEDULE_CONTRACT } from "@/lib/config";
+import { SCHEDULE_CONTRACT, SITE_URL } from "@/lib/config";
+import { vaultNumber } from "@/lib/vault/format";
 import { errorCopy } from "@/lib/vault/errors";
 import { useCancelHandover, useReleaseHandover, useScheduleFacts } from "@/lib/vault/hooks";
 import { formatWhen, nsToMsNumber, untilText } from "./when";
@@ -106,6 +108,19 @@ export function SchedulePanel({
         ) : (
           <p className="text-[13px] text-fg-3">Anyone can hand it over once the date arrives.</p>
         )}
+        {!due && !settling ? (
+          <ReminderButton
+            label="Add the date to my calendar"
+            filename={`bearer-${vaultNumber(schedule.token_id).replace(/\W+/g, "").toLowerCase()}-hand-over.ics`}
+            reminder={{
+              uid: `schedule-${schedule.token_id}`,
+              start: new Date(at),
+              title: isRecipient ? `Your Bearer vault ${vaultNumber(schedule.token_id)} can be handed over` : `Bearer vault ${vaultNumber(schedule.token_id)} goes to ${schedule.recipient}`,
+              description: `From now, anyone can hand the vault to ${schedule.recipient}, still sealed: open its page and press Hand it over.`,
+              url: `${SITE_URL}/v/${schedule.token_id}`,
+            }}
+          />
+        ) : null}
       </div>
     </HeroPanel>
   );

@@ -6,12 +6,13 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { formatWhen, untilText } from "@/components/schedule/when";
 import { Button } from "@/components/ui/button";
+import { ReminderButton } from "@/components/ui/reminder-button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { HeroPanel } from "@/components/vault/hero-panel";
-import { SWITCH_CONTRACT } from "@/lib/config";
+import { SITE_URL, SWITCH_CONTRACT } from "@/lib/config";
 import { cn } from "@/lib/utils";
 import { errorCopy } from "@/lib/vault/errors";
-import { relativeTime, shortAccount } from "@/lib/vault/format";
+import { relativeTime, shortAccount, vaultNumber } from "@/lib/vault/format";
 import { useCheckIn, useReleaseSwitch, useTakeBackSwitch, useUpdateSwitch } from "@/lib/vault/hooks";
 import { dueMs, intervalMs, intervalText, lastCheckInMs, SwitchLock } from "./switch-bits";
 import { SwitchForm } from "./switch-sheet";
@@ -153,6 +154,20 @@ export function SwitchPanel({
               {takeBack.isPending ? <Loader2 className="size-4 animate-spin" /> : <Undo2 className="size-4" />}
               {takeBack.isPending ? "Confirm, then settling…" : "Take it back"}
             </Button>
+            {!quiet ? (
+              <ReminderButton
+                label="Remind me to check in"
+                filename={`bearer-${vaultNumber(sw.token_id).replace(/\W+/g, "").toLowerCase()}-check-in.ics`}
+                reminder={{
+                  uid: `switch-${sw.token_id}-check-in`,
+                  // Ahead of the deadline: a tenth of the interval, between an hour and a week.
+                  start: new Date(due - Math.min(7 * 86_400_000, Math.max(3_600_000, span / 10))),
+                  title: `Check in on Bearer vault ${vaultNumber(sw.token_id)}`,
+                  description: `If you don't check in by ${formatWhen(due)}, anyone can hand this vault to ${sw.beneficiary}, still sealed. One tap on its page restarts the clock. After you check in, save a fresh reminder.`,
+                  url: `${SITE_URL}/v/${sw.token_id}`,
+                }}
+              />
+            ) : null}
           </>
         ) : quiet ? (
           <Button

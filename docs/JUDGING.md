@@ -46,13 +46,15 @@ signer, and every withdrawal is a signature the Bearer contract asks it for.
 
 | What | Where |
 |---|---|
+| A sealed note travels with a link, encrypted in the sender's browser (AES-256-GCM, key derived by HKDF from the link's own secret and the vault's number) and stored as ciphertext in SocialDB by the link's own account; only the link's holder can open it | `apps/web/src/lib/vault/sealed-note.ts` (`sealNote`, `openNote`, `noteCall`, `fetchSealedNote`), written in `components/claim/claim-view.tsx` (`writeNote`), shown by `SealedNote`; proven on testnet by `pnpm --filter web check:note` (`apps/web/scripts/sealed-note-check.mts`) |
 | A Bearer link's key is never sent to any server | `apps/web/src/lib/vault/bearer-link.ts`, `docs/features/bearer-links.md` |
 | No analytics, trackers or third-party scripts in the web app | `apps/web/package.json` (no analytics dependency) |
 | The only user input sent to a model goes to a TEE whose attestation is verified first, and only public chain facts are sent | `apps/web/src/lib/nearai/risk-note.ts` (`loanFacts`: the loan's on-chain terms and the vault's public state) |
 | Holder checks are signatures verified on the server and discarded | `apps/web/src/app/api/holders/route.ts` |
 
 Honest limits: a vault's balances, addresses and transfers are public on their chains by design;
-that's what lets anyone check a seal. Bearer doesn't hide amounts or parties.
+that's what lets anyone check a seal. Bearer doesn't hide amounts or parties. A sealed note's
+ciphertext is public; its words aren't.
 
 ## Agent API: why standing payments are a contract
 

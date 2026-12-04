@@ -2,7 +2,7 @@
 
 import type { VaultView } from "@bearer/sdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, Copy, Link2, Loader2, PackageOpen, Send, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, Copy, Link2, Loader2, LockKeyhole, PackageOpen, Send, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { QRCodeSVG } from "qrcode.react";
 import { useEffect, useState } from "react";
@@ -33,7 +33,9 @@ import { getVaultClient } from "@/lib/vault/client";
 import { errorCopy } from "@/lib/vault/errors";
 import { CHAIN_META, formatAmount, formatNear, formatUsd, vaultNumber } from "@/lib/vault/format";
 import { useObservation, useVault, useVaults } from "@/lib/vault/hooks";
+import { cn } from "@/lib/utils";
 import { isSealed, observedUsd } from "@/lib/vault/report";
+import { fetchSealedNote, MAX_NOTE, noteCall, NOTE_DEPOSIT, openNote, SOCIAL_DB, sealNote } from "@/lib/vault/sealed-note";
 
 const NEAR = 10n ** 24n;
 /**
@@ -237,6 +239,8 @@ function VaultInLink({
             : "Its seal is broken, so it can't change hands any more. Withdraw what's left from its page."}
         </p>
 
+        <SealedNote accountId={accountId} tokenId={vault.token_id} />
+
         <ul className="mt-5 divide-y divide-line overflow-hidden rounded-panel border border-line bg-surface">
           {!observations ? (
             <li className="px-4 py-3.5">
@@ -369,6 +373,8 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
   const signing = accountId === pending.from;
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState<"move" | "cancel" | null>(null);
+  const [note, setNote] = useState("");
+  const [noteState, setNoteState] = useState<"none" | "saving" | "saved" | "failed">("none");
 
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["vaults"] });
@@ -403,11 +409,31 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
         left = n;
       }
       if (left > SWEEP_MARGIN) await linkWallet(from).transfer(key.accountId, left - SWEEP_MARGIN).catch(() => undefined);
+      if (note.trim()) await writeNote();
     } catch (e) {
       toast.error("It didn't pass on", { description: errorCopy(e) });
     } finally {
       refresh();
       setBusy(null);
+    }
+  }
+
+  /**
+   * The sealed note: encrypted here with the new link's key, then written to SocialDB by the new link's
+   * own account. It needs NEAR for SocialDB's storage and the call's gas, and the link keeps enough
+   * after it to move the vault on again.
+   */
+  async function writeNote() {
+    setNoteState("saving");
+    try {
+      const spendable = (await linkBalance(key.accountId, "optimistic"))?.spendable ?? 0n;
+      if (spendable < NOTE_DEPOSIT + KEEP_FOR_TRANSFER + (3n * NEAR) / 100n) throw new Error("The new link doesn't have enough NEAR to keep a note and still move the vault on.");
+      const sealed = await sealNote(key.seed, pending.tokenId, note);
+      await linkWallet(key).send(SOCIAL_DB, [noteCall(key.accountId, pending.tokenId, sealed)]);
+      setNoteState("saved");
+    } catch (e) {
+      setNoteState("failed");
+      toast.error("The vault moved, but the note wasn't saved", { description: errorCopy(e) });
     }
   }
 
@@ -471,6 +497,12 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
             </Button>
           </div>
 
+          {moved && noteState !== "none" ? (
+            <p className={cn("mt-3 inline-flex items-center gap-1.5 text-[13.5px]", noteState === "failed" ? "text-danger" : "text-fg-2")}>
+              <LockKeyhole className="size-3.5" />
+              {noteState === "saving" ? "Sealing the note into the new link…" : noteState === "saved" ? "Sealed note saved in the new link." : "The note wasn't saved."}
+            </p>
+          ) : null}
           {moved ? (
             <Button variant="primary" className="mt-5" onClick={() => (clearPendingPass(pending.from), onClose())}>
               Done
@@ -479,6 +511,21 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
             <Skeleton className="mt-5 h-10 w-56" />
           ) : stillInOld ? (
             <>
+              <label className="mt-5 block text-[14px] font-medium" htmlFor="sealed-note">
+                A sealed note, for whoever opens it <span className="font-normal text-fg-3">(optional)</span>
+              </label>
+              <textarea
+                id="sealed-note"
+                value={note}
+                onChange={(e) => setNote(e.target.value.slice(0, MAX_NOTE))}
+                rows={3}
+                placeholder="Happy 18th. This was always yours."
+                className="mt-1.5 w-full resize-y rounded-control border border-line-strong bg-surface px-3 py-2 text-[14px] outline-none focus:border-gold"
+              />
+              <p className="mt-1 flex justify-between gap-3 text-[12px] text-fg-3">
+                <span>Encrypted in this browser with the new link&apos;s key. Only whoever opens the link can read it; not us, not anyone reading the chain.</span>
+                <span className="tabular shrink-0">{note.length}/{MAX_NOTE}</span>
+              </p>
               <label className="mt-4 flex cursor-pointer items-start gap-2.5 text-[14px]">
                 <input type="checkbox" checked={saved} onChange={(e) => setSaved(e.target.checked)} className="mt-1 size-4 accent-[var(--color-gold)]" />
                 I&apos;ve saved the new link. If I lose it, nobody can get the vault back.
@@ -522,6 +569,36 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The sealed note this link's account keeps for the vault, opened here with the link's key. Nothing
+ * shows if there's none, or if this link's key can't open it.
+ */
+function SealedNote({ accountId, tokenId }: { accountId: string; tokenId: string }) {
+  const note = useQuery({
+    queryKey: ["sealed-note", accountId, tokenId],
+    queryFn: async () => {
+      const sealed = await fetchSealedNote(accountId, tokenId);
+      const key = storedLinkKey();
+      if (!sealed || !key || key.accountId !== accountId) return null;
+      return openNote(key.seed, tokenId, sealed);
+    },
+    staleTime: 60_000,
+  });
+  if (!note.data) return null;
+  return (
+    <figure className="mt-6 rounded-panel border border-gold/35 bg-gold/[0.06] p-5">
+      <figcaption className="inline-flex items-center gap-1.5 font-mono text-[11.5px] font-medium uppercase tracking-[0.16em] text-accent">
+        <LockKeyhole aria-hidden className="size-3.5" />
+        A sealed note for you
+      </figcaption>
+      <blockquote className="mt-3 whitespace-pre-wrap text-[17px] leading-relaxed">{note.data}</blockquote>
+      <p className="mt-3 text-[12.5px] leading-relaxed text-fg-3">
+        Encrypted in the sender&apos;s browser and kept by this link&apos;s own account on NEAR. Only this link can open it.
+      </p>
+    </figure>
   );
 }
 

@@ -10,7 +10,8 @@
     "typecheck": "next typegen && tsc --noEmit",
     "format": "prettier --write .",
     "check:nearai": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/nearai-check.mts",
-    "check:accept": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/accept-check.mts"
+    "check:accept": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/accept-check.mts",
+    "check:note": "node --no-warnings --env-file-if-exists=../../.env --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/sealed-note-check.mts"
   },
   "dependencies": {
     "@bearer/sdk": "workspace:*",

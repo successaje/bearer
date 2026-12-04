@@ -9,11 +9,10 @@
 import { TestnetBearerClient, type ChainObservation, type VaultLoan, type VaultView } from "@bearer/sdk";
 import { BASE_RPC, BEARER_CONTRACT, ESPLORA_API, LEND_CONTRACT, NEAR_RPC, SOLANA_RPC } from "@/lib/config";
 import { CHAIN_META, toDecimalString, toUsd } from "@/lib/vault/format";
-import { attestModel, checkSignature, fetchSignature, NEAR_AI_API, newNonce, sha256Hex } from "./attest";
+import { askAttested, clip, NEAR_AI_MODEL, parseJsonReply } from "./ask";
 import type { RiskNote, RiskNoteResult } from "./types";
 
-/** An open model NEAR AI serves from its own TEEs (not a proxied closed model). */
-export const NEAR_AI_MODEL = process.env.NEAR_AI_MODEL || "z-ai/glm-5.3-flash";
+export { NEAR_AI_MODEL };
 const NEAR = 10n ** 24n;
 const DAY_NS = 86_400n * 1_000_000_000n;
 
@@ -107,24 +106,13 @@ const SYSTEM = [
 ].join(" ");
 
 function parseNote(content: string): RiskNote | null {
-  try {
-    const j = JSON.parse(content.replace(/^```(?:json)?\s*|\s*```$/g, "")) as Partial<RiskNote>;
-    const rating = j.rating;
-    if (rating !== "lower" && rating !== "moderate" && rating !== "higher") return null;
-    if (typeof j.summary !== "string") return null;
-    const points = Array.isArray(j.points)
-      ? j.points.filter((p): p is string => typeof p === "string").slice(0, 4)
-      : [];
-    const clip = (s: string) => s.replace(/\s+/g, " ").trim().slice(0, 280);
-    return {
-      rating,
-      summary: clip(j.summary),
-      points: points.map(clip),
-      caveat: typeof j.caveat === "string" ? clip(j.caveat) : "",
-    };
-  } catch {
-    return null;
-  }
+  const j = parseJsonReply(content) as Partial<RiskNote> | null;
+  if (!j) return null;
+  const rating = j.rating;
+  if (rating !== "lower" && rating !== "moderate" && rating !== "higher") return null;
+  if (typeof j.summary !== "string") return null;
+  const points = Array.isArray(j.points) ? j.points.filter((p): p is string => typeof p === "string").slice(0, 4) : [];
+  return { rating, summary: clip(j.summary), points: points.map(clip), caveat: typeof j.caveat === "string" ? clip(j.caveat) : "" };
 }
 
 /**
@@ -132,80 +120,6 @@ function parseNote(content: string): RiskNote | null {
  * signature against the attested key. Refuses to ask a model whose attestation didn't pass.
  */
 export async function writeRiskNote(facts: ReturnType<typeof describe>, apiKey: string): Promise<RiskNoteResult> {
-  const model = NEAR_AI_MODEL;
-  const evidence = await attestModel(model, newNonce());
-  const base = {
-    model,
-    facts,
-    evidence,
-    note: null,
-    raw: "",
-    signature: null,
-    requestBody: "",
-    responseBody: "",
-    requestHash: "",
-    responseHash: "",
-    chatId: null,
-    at: new Date().toISOString(),
-    simulated: false,
-  } satisfies RiskNoteResult;
-  if (!evidence.ok) return base;
-
-  // The exact bytes sent are the bytes hashed; the reply is hashed before it's parsed.
-  const requestBody = JSON.stringify({
-    model,
-    messages: [
-      { role: "system", content: SYSTEM },
-      {
-        role: "user",
-        content: `Facts, read from NEAR testnet and public chain data just now:\n${JSON.stringify(facts, null, 2)}`,
-      },
-    ],
-    response_format: { type: "json_object" },
-    temperature: 0,
-    // GLM reasons before answering; at its default effort a note took 75 s, at low about 12.
-    reasoning_effort: "low",
-    max_tokens: 1500,
-  });
-  const res = await fetch(`${NEAR_AI_API}/chat/completions`, {
-    method: "POST",
-    headers: {
-      authorization: `Bearer ${apiKey}`,
-      "content-type": "application/json",
-      "accept-encoding": "identity",
-      "x-no-aliasing": "true",
-    },
-    body: requestBody,
-    cache: "no-store",
-    signal: AbortSignal.timeout(150_000),
-  });
-  const responseBody = await res.text();
-  if (!res.ok) throw new Error(`NEAR AI answered HTTP ${res.status}: ${responseBody.slice(0, 200)}`);
-  const requestHash = sha256Hex(requestBody);
-  const responseHash = sha256Hex(responseBody);
-  const reply = JSON.parse(responseBody) as { id?: string; choices?: { message?: { content?: string } }[] };
-  const raw = reply.choices?.[0]?.message?.content ?? "";
-  const chatId = reply.id ?? null;
-  const signature = chatId
-    ? checkSignature(
-        await fetchSignature(chatId, model, apiKey),
-        model,
-        requestHash,
-        responseHash,
-        evidence.signingAddress,
-      )
-    : null;
-
-  return {
-    ...base,
-    note: parseNote(raw),
-    raw,
-    signature,
-    requestBody,
-    responseBody,
-    requestHash,
-    responseHash,
-    chatId,
-    at: new Date().toISOString(),
-  };
+  const reply = await askAttested(SYSTEM, `Facts, read from NEAR testnet and public chain data just now:\n${JSON.stringify(facts, null, 2)}`, apiKey);
+  return { ...reply, facts, note: reply.raw ? parseNote(reply.raw) : null, simulated: false };
 }

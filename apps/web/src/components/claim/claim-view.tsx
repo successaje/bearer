@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/layout/page-states";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Callout, Skeleton } from "@/components/ui/primitives";
 import { TransferSheet } from "@/components/vault/transfer-sheet";
+import { AcceptCheck } from "@/components/vault/accept-check";
 import { VaultCard } from "@/components/vault/vault-card";
 import { useWallet } from "@/components/wallet/wallet-provider";
 import { BEARER_CONTRACT, IS_SIMULATED } from "@/lib/config";
@@ -281,6 +282,10 @@ function VaultInLink({
                 Either way, every copy of this link is left empty, and nothing moves on Bitcoin, Base or Solana: same addresses, same
                 coins, a new holder.
               </p>
+            </div>
+            <div className="mt-6 rounded-panel border border-line bg-surface p-5">
+              <p className="text-[14px] font-medium">Is it what it looks like?</p>
+              <AcceptCheck tokenId={vault.token_id} className="mt-1" />
             </div>
             <div className="mt-6">
               <p className="text-[14px] font-medium">Then, when you&apos;re ready, open it</p>

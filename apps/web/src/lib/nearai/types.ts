@@ -75,3 +75,30 @@ export interface RiskNoteStatus {
   configured: boolean;
   model: string;
 }
+
+/** "Is it safe to accept?": the model's answer about a vault someone might buy, claim or receive. */
+export type AcceptVerdictKind = "accept" | "caution" | "decline";
+
+export interface AcceptVerdict {
+  verdict: AcceptVerdictKind;
+  summary: string;
+  points: string[];
+  caveat: string;
+}
+
+export interface AcceptCheckResult {
+  model: string;
+  /** The public facts the model was given, exactly as sent. */
+  facts: Record<string, unknown>;
+  verdict: AcceptVerdict | null;
+  raw: string;
+  evidence: ModelEvidence;
+  signature: SignatureCheck | null;
+  requestBody: string;
+  responseBody: string;
+  requestHash: string;
+  responseHash: string;
+  chatId: string | null;
+  at: string;
+  simulated: boolean;
+}

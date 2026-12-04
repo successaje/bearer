@@ -22,6 +22,7 @@ import { StandingSheet } from "@/components/standing/standing-sheet";
 import { BuySheet } from "@/components/market/buy-sheet";
 import { ListSheet } from "@/components/market/list-sheet";
 import { ListingPanel } from "@/components/market/listing-panel";
+import { AcceptCheckPanel } from "@/components/vault/accept-check";
 import { SchedulePanel } from "@/components/schedule/schedule-panel";
 import { ScheduleSheet } from "@/components/schedule/schedule-sheet";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -399,6 +400,7 @@ export function VaultDetailView() {
             ) : null}
             {inSwitch ? <SwitchPanel sw={sw} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
             {inPlan ? <StandingPanel plan={plan} observations={observations} viewer={ready ? accountId : null} now={now} onConnect={() => openConnect()} /> : null}
+            {sealed ? <AcceptCheckPanel tokenId={vault.token_id} /> : null}
             <VaultNamePanel vault={vault} viewer={ready ? accountId : null} />
             <VaultEarningsPanel vault={vault} viewer={ready ? accountId : null} onConnect={() => openConnect()} />
           </div>

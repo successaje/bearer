@@ -25,7 +25,10 @@ signer, and every withdrawal is a signature the Bearer contract asks it for.
 |---|---|
 | Inference at `cloud-api.near.ai`, attested before every answer | `apps/web/src/lib/nearai/attest.ts` (`fetchReport`, `attestModel`), `apps/web/src/lib/nearai/risk-note.ts`, `apps/web/src/app/api/risk-note/route.ts` |
 | The seven checks: fresh nonce in every report, Intel TDX quote via DCAP, debug off, the published compose bound to the quote, NVIDIA GPU attestation JWT verified against NVIDIA's keys, signing address bound to the nonce, reply signature recovered to that address | the header comment and code of `attest.ts` |
-| Where people see it | a loan request's risk note on `/lend` and the vault page; "Check the enclaves" runs the attestation live |
+| In the critical path: "Is it safe to accept?" before buying, claiming or taking a vault | `apps/web/src/lib/nearai/accept-check.ts` (live facts: seal, signatures, holder, contents, contracts' locks read with `view_access_key_list`), `apps/web/src/app/api/accept-check/route.ts`, shown in the buy sheet, on `/claim` and on every sealed vault's page (`components/vault/accept-check.tsx`) |
+| One path for every question: attest with a fresh nonce, ask, verify the reply's signature | `apps/web/src/lib/nearai/ask.ts` (`askAttested`) |
+| Real answers, saved with their evidence | `apps/web/scripts/reports/accept-check-46-*.json` (sealed and funded: accept), `accept-check-12-*.json` (opened: decline), `risk-note-27-*.json`; re-run with `pnpm --filter web check:accept -- <vault>` |
+| Where people see it | the buy sheet, `/claim`, every sealed vault's page, and a loan request's risk note; "Check the enclaves" runs the attestation live |
 
 ## User-Ownership (30%)
 

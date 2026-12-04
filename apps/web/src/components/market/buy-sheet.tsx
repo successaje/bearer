@@ -5,6 +5,7 @@ import { Check, Loader2, ShoppingBag, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { AcceptCheck } from "@/components/vault/accept-check";
 import { ReviewBlock } from "@/components/vault/transfer-sheet";
 import { MARKET_CONTRACT } from "@/lib/config";
 import { errorCopy } from "@/lib/vault/errors";
@@ -83,6 +84,11 @@ export function BuySheet({
                   </li>
                 ))}
               </ul>
+            </div>
+
+            <div className="rounded-panel border border-line bg-surface p-4">
+              <p className="text-[14px] font-medium">Is it safe to accept?</p>
+              <AcceptCheck tokenId={vault.token_id} className="mt-1" />
             </div>
 
             <ReviewBlock title="You pay" tone="neutral">

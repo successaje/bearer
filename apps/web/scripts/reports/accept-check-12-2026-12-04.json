@@ -1,0 +1,144 @@
+{
+  "model": "z-ai/glm-5.3-flash",
+  "evidence": {
+    "model": "z-ai/glm-5.3-flash",
+    "nonce": "02e49e50e54d3e206003d1b19267a435916eb495373c0be52e9c501b6a2c2940",
+    "signingAddress": "0x3b753b4406613c5e70ae640508632b600424fa0c",
+    "instances": 2,
+    "composes": [
+      {
+        "name": "dstack-nvidia-0.5.11",
+        "sha256": "d7871cce53c04f1ceae14ec277e2c33b83d275ce0ee8158bac3362113d67f19b"
+      },
+      {
+        "name": "dstack-nvidia-0.5.12",
+        "sha256": "e4b83d924284eece9b972d8e18bd88dac4dd529031b00311ef5044eaa60ba8d9"
+      }
+    ],
+    "ok": true,
+    "checks": [
+      {
+        "id": "fresh",
+        "label": "Fresh",
+        "ok": true,
+        "detail": "Our nonce 02e49e50…2940 came back in all 2 instances."
+      },
+      {
+        "id": "intel",
+        "label": "Intel TDX",
+        "ok": true,
+        "detail": "Each quote checked against Intel's certification service: UpToDate."
+      },
+      {
+        "id": "debug",
+        "label": "Not debuggable",
+        "ok": true,
+        "detail": "The enclave's debug bit is off, so its memory can't be read from outside."
+      },
+      {
+        "id": "code",
+        "label": "Published code",
+        "ok": true,
+        "detail": "Each quote binds the docker compose its enclave runs (dstack-nvidia-0.5.11, sha256 d7871cce…f19b; dstack-nvidia-0.5.12, sha256 e4b83d92…a8d9), and its event log replays to the quote's RTMR3. The compose pins every image by digest; NEAR AI's compose-manager in it loads the model."
+      },
+      {
+        "id": "gpu",
+        "label": "NVIDIA GPUs",
+        "ok": true,
+        "detail": "NVIDIA's attestation service passed 16 HOPPER GPUs with our nonce; its signed answer checks against NVIDIA's keys."
+      },
+      {
+        "id": "bound",
+        "label": "Key in the enclave",
+        "ok": true,
+        "detail": "Each quote's report data is the instance's signing address, then our nonce."
+      },
+      {
+        "id": "key",
+        "label": "One signing key",
+        "ok": true,
+        "detail": "Every instance signs as 0x3b753b4406613c5e70ae640508632b600424fa0c."
+      }
+    ],
+    "checkedAt": "2026-12-04T22:26:38.351Z"
+  },
+  "raw": "{\"verdict\": \"decline\", \"summary\": \"The vault is opened and has had a withdrawal signed, so it can never be transferred and must not be accepted.\", \"points\": [\"State is opened, and an opened vault can never change hands\", \"1 signature was ever requested and 1 withdrawal occurred\", \"All three balances are zero\", \"Bearer contract is locked, but that doesn't matter for an opened vault\"], \"caveat\": \"Balances come from public testnet data and can lag.\"}",
+  "signature": {
+    "ok": true,
+    "text": "z-ai/glm-5.3-flash:9ef1c33abb01ffdedea006a088936c67e2657cdf11b2912247c4fb99dbf641ca:0ac375344ac42d93d826ffce7e46215fb53b1faf411161c12409df5ce032eabf",
+    "signature": "0xbdf4d74c8da2f097c864e192833be128941ec2edcf150e61be64d07208df05317134b04e0ffc7527782f5b7baf1ea60ef133741b006537a01ab2f89d9263cc6b1b",
+    "signer": "0x3b753b4406613c5e70ae640508632b600424fa0c",
+    "kind": "provider_tee",
+    "detail": "Signed inside the attested enclave by 0x3b753b4406613c5e70ae640508632b600424fa0c, over the SHA-256 of the exact request and reply."
+  },
+  "requestBody": "{\"model\":\"z-ai/glm-5.3-flash\",\"messages\":[{\"role\":\"system\",\"content\":\"You help someone decide whether it's safe to accept a Bearer vault: to buy it, to claim it from a link, or to take it when it's handed to them. A Bearer vault is an NFT on NEAR that controls native Bitcoin, Base ETH and Solana SOL addresses. The question isn't whether it's a good deal; it's whether what they'd receive is what it appears to be. Use only the facts you are given. Never invent prices, balances or history. There is no NEAR price, so never compare a listing's NEAR price with the dollar estimate. Say 'accept' when the vault is sealed, no signature was ever requested and the Bearer contract is locked; 'caution' when something deserves a look first (it's empty or nearly so, deposits are pending, its addresses aren't derived yet, a contract's lock couldn't be read); 'decline' when it's opened or a signature was ever requested. Reply with one JSON object and nothing else: {\\\"verdict\\\": \\\"accept\\\" | \\\"caution\\\" | \\\"decline\\\", \\\"summary\\\": one plain sentence, \\\"points\\\": up to 4 short strings, \\\"caveat\\\": one short string}.\"},{\"role\":\"user\",\"content\":\"Facts, read from NEAR testnet and public chain data just now:\\n{\\n  \\\"as_of\\\": \\\"2026-12-04T22:26:38.349Z\\\",\\n  \\\"vault\\\": {\\n    \\\"number\\\": \\\"12\\\",\\n    \\\"state\\\": \\\"opened\\\",\\n    \\\"signatures_ever_requested\\\": 1,\\n    \\\"withdrawals_ever\\\": 1,\\n    \\\"created_at\\\": \\\"2026-11-10T13:26:46.363Z\\\",\\n    \\\"addresses_derived\\\": true,\\n    \\\"holders_so_far\\\": 2,\\n    \\\"held_now_by\\\": \\\"a person's own NEAR account\\\",\\n    \\\"held_since\\\": \\\"2026-11-10T13:26:51.823Z\\\"\\n  },\\n  \\\"contents\\\": [\\n    {\\n      \\\"chain\\\": \\\"Bitcoin testnet4\\\",\\n      \\\"asset\\\": \\\"tBTC\\\",\\n      \\\"confirmed\\\": \\\"0\\\",\\n      \\\"pending\\\": \\\"0\\\",\\n      \\\"usd_estimate\\\": 0\\n    },\\n    {\\n      \\\"chain\\\": \\\"Base Sepolia\\\",\\n      \\\"asset\\\": \\\"ETH\\\",\\n      \\\"confirmed\\\": \\\"0\\\",\\n      \\\"pending\\\": \\\"0\\\",\\n      \\\"usd_estimate\\\": 0\\n    },\\n    {\\n      \\\"chain\\\": \\\"Solana devnet\\\",\\n      \\\"asset\\\": \\\"SOL\\\",\\n      \\\"confirmed\\\": \\\"0\\\",\\n      \\\"pending\\\": \\\"0\\\",\\n      \\\"usd_estimate\\\": 0\\n    }\\n  ],\\n  \\\"contents_usd_estimate_total\\\": 0,\\n  \\\"pending_deposits\\\": false,\\n  \\\"listing\\\": null,\\n  \\\"contracts\\\": {\\n    \\\"bearer_locked\\\": true,\\n    \\\"holding_contract_locked\\\": \\\"no contract holds it: a person's own account does\\\"\\n  },\\n  \\\"rules\\\": [\\n    \\\"While a vault is sealed, nobody can get a withdrawal signed for it, its owner included, so nobody who held it before can hold a pre-signed withdrawal against its coins.\\\",\\n    \\\"Only a sealed vault can be transferred. Breaking the seal is final: an opened vault can never change hands again, so an opened vault can't be accepted at all.\\\",\\n    \\\"signatures_ever_requested is counted by the locked Bearer contract; 0 means no withdrawal was ever signed on any chain.\\\",\\n    \\\"A locked contract has no access keys, so nobody can change its code.\\\",\\n    \\\"Balances are observed from public testnet data and can lag; pending deposits can still fail. Testnet coins have no market value; usd_estimate uses fixed reference prices.\\\",\\n    \\\"There is no NEAR price in these facts, so a listing's NEAR price can't be compared with the dollar estimate.\\\"\\n  ]\\n}\"}],\"response_format\":{\"type\":\"json_object\"},\"temperature\":0,\"reasoning_effort\":\"low\",\"max_tokens\":1500}",
+  "responseBody": "{\"id\":\"chatcmpl-b27fab3e-bc12-4110-a42c-5667b01a0132\",\"object\":\"chat.completion\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"verdict\\\": \\\"decline\\\", \\\"summary\\\": \\\"The vault is opened and has had a withdrawal signed, so it can never be transferred and must not be accepted.\\\", \\\"points\\\": [\\\"State is opened, and an opened vault can never change hands\\\", \\\"1 signature was ever requested and 1 withdrawal occurred\\\", \\\"All three balances are zero\\\", \\\"Bearer contract is locked, but that doesn't matter for an opened vault\\\"], \\\"caveat\\\": \\\"Balances come from public testnet data and can lag.\\\"}\"},\"finish_reason\":\"stop\",\"logprobs\":null,\"stop_reason\":154827}],\"model\":\"z-ai/glm-5.3-flash\",\"created\":1796423205,\"usage\":{\"prompt_tokens\":814,\"total_tokens\":922,\"completion_tokens\":108,\"prompt_tokens_details\":{\"cached_tokens\":0,\"created_cache_tokens\":0},\"completion_tokens_details\":{\"reasoning_tokens\":0}},\"system_fingerprint\":\"vllm-0.34.0-tp2-ep-dd723081\"}",
+  "requestHash": "9ef1c33abb01ffdedea006a088936c67e2657cdf11b2912247c4fb99dbf641ca",
+  "responseHash": "0ac375344ac42d93d826ffce7e46215fb53b1faf411161c12409df5ce032eabf",
+  "chatId": "chatcmpl-b27fab3e-bc12-4110-a42c-5667b01a0132",
+  "at": "2026-12-04T22:26:47.908Z",
+  "facts": {
+    "as_of": "2026-12-04T22:26:38.349Z",
+    "vault": {
+      "number": "12",
+      "state": "opened",
+      "signatures_ever_requested": 1,
+      "withdrawals_ever": 1,
+      "created_at": "2026-11-10T13:26:46.363Z",
+      "addresses_derived": true,
+      "holders_so_far": 2,
+      "held_now_by": "a person's own NEAR account",
+      "held_since": "2026-11-10T13:26:51.823Z"
+    },
+    "contents": [
+      {
+        "chain": "Bitcoin testnet4",
+        "asset": "tBTC",
+        "confirmed": "0",
+        "pending": "0",
+        "usd_estimate": 0
+      },
+      {
+        "chain": "Base Sepolia",
+        "asset": "ETH",
+        "confirmed": "0",
+        "pending": "0",
+        "usd_estimate": 0
+      },
+      {
+        "chain": "Solana devnet",
+        "asset": "SOL",
+        "confirmed": "0",
+        "pending": "0",
+        "usd_estimate": 0
+      }
+    ],
+    "contents_usd_estimate_total": 0,
+    "pending_deposits": false,
+    "listing": null,
+    "contracts": {
+      "bearer_locked": true,
+      "holding_contract_locked": "no contract holds it: a person's own account does"
+    },
+    "rules": [
+      "While a vault is sealed, nobody can get a withdrawal signed for it, its owner included, so nobody who held it before can hold a pre-signed withdrawal against its coins.",
+      "Only a sealed vault can be transferred. Breaking the seal is final: an opened vault can never change hands again, so an opened vault can't be accepted at all.",
+      "signatures_ever_requested is counted by the locked Bearer contract; 0 means no withdrawal was ever signed on any chain.",
+      "A locked contract has no access keys, so nobody can change its code.",
+      "Balances are observed from public testnet data and can lag; pending deposits can still fail. Testnet coins have no market value; usd_estimate uses fixed reference prices.",
+      "There is no NEAR price in these facts, so a listing's NEAR price can't be compared with the dollar estimate."
+    ]
+  },
+  "verdict": {
+    "verdict": "decline",
+    "summary": "The vault is opened and has had a withdrawal signed, so it can never be transferred and must not be accepted.",
+    "points": [
+      "State is opened, and an opened vault can never change hands",
+      "1 signature was ever requested and 1 withdrawal occurred",
+      "All three balances are zero",
+      "Bearer contract is locked, but that doesn't matter for an opened vault"
+    ],
+    "caveat": "Balances come from public testnet data and can lag."
+  },
+  "simulated": false
+}

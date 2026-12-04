@@ -1,7 +1,7 @@
 # Feature: vault earnings
 
 **Branch:** `next` · **Where:** a vault's page ("Earnings") · **Contract:** `contracts/earn`, on
-`bearer-earn.testnet` (locked) · **Status:** built and locked on 29 Nov 2026; not on `main`
+`bearer-earn.testnet` (locked) · **Status:** live on the hosted site; reproducibly built and locked
 
 **For:** whoever decides whether this ships, and anyone checking what "payments that accrue to the
 holder" means here. What it does, what it guarantees and what it doesn't, and why it's shaped this

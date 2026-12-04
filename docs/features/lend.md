@@ -3,7 +3,7 @@
 **Contract:** `contracts/lend`, deployed as `bearer-lend.testnet` (reproducible build of `883873d`, locked)
 · **On the site:** "Borrow against it" on a sealed vault the owner holds; a loan panel on a
 pledged vault's page; `/lend` for open requests and running loans; "Borrowed against" and
-"Backing your loans" on My vaults · **Status:** live on the hosted site; run on testnet and locked on 2026-11-11
+"Backing your loans" on My vaults · **Status:** live on the hosted site; run on testnet and locked
 
 **For:** whoever decides whether this ships. What it does, the rules, and what was checked.
 

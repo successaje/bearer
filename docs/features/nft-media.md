@@ -1,6 +1,6 @@
 # Feature: a living token image, and link previews
 
-**Branch:** `feat/nft-media` · **Routes:** `/nft/[id].svg`, `/v/[id]/opengraph-image` · **Status:** merged into main on 2026-11-09 (one small contract change)
+**Branch:** `feat/nft-media` · **Routes:** `/nft/[id].svg`, `/v/[id]/opengraph-image` · **Status:** live (one small contract change)
 
 **For:** whoever decides whether this ships. What wallets and chat apps will show, the contract
 change behind it, and how it was checked.
@@ -20,8 +20,8 @@ change behind it, and how it was checked.
 The SVG is self-contained (system fonts, inline gradients, no external references), so it works
 inside an `<img>` and in wallets that sanitise SVG.
 
-Since 2 Dec 2026 (prototype on `next`), the image carries the vault's own rosette, drawn from its
-keys, and a paper band while one of Bearer's contracts holds it; see [card-art.md](card-art.md).
+The image carries the vault's own rosette, drawn from its keys, and a paper band while one of
+Bearer's contracts holds it; see [card-art.md](card-art.md).
 
 ## The contract change
 

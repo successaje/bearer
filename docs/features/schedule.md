@@ -2,8 +2,8 @@
 
 **Contract:** `contracts/schedule`, deployed as `bearer-schedule.testnet` (reproducible build,
 locked) · **On the site:** "Schedule a handover" on a sealed vault the owner holds; a panel on
-a scheduled vault's page; "Scheduled by you" and "Coming to you" on My vaults · **Status:** merged
-into main on 2026-11-09, run on testnet the same day
+a scheduled vault's page; "Scheduled by you" and "Coming to you" on My vaults · **Status:** live
+on the hosted site; run on testnet
 
 **For:** whoever decides whether this ships. What it does, the rules, and what was checked.
 

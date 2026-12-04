@@ -1,6 +1,6 @@
 # Card art: the vault's own picture
 
-**Status:** prototype on `next` (2 Dec 2026), not on `main`.
+**Status:** live on the hosted site.
 
 The card is still the object you hold: it flips to show who held it, prints as a certificate and
 hands over by QR code. Its face used to carry a stock drawing picked from the vault's name (a gift

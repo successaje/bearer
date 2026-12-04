@@ -5,7 +5,7 @@ locked) · **On the site:** "If I go
 quiet" on a sealed vault the owner holds; a switch panel on the vault's page ("I'm still here",
 "Change who or how long", "Take it back", or "Take what's yours" for the beneficiary once it's
 due); "If you go quiet" and "Left to you" on My vaults · **Status:** live on the hosted site; run on
-testnet and locked on 2026-11-12
+testnet and locked
 
 **For:** whoever decides whether this ships. What it does, the rules, and what was checked.
 

@@ -1,8 +1,8 @@
 # Feature: the market
 
 **Route:** `/market`, plus List for sale and a For sale panel on vault pages · **Contract:**
-`contracts/market`, deployed and locked as `bearer-market.testnet` · **Status:** merged into main
-on 2026-11-09; first real sale on testnet and locked the same day. `/market` shows the listings;
+`contracts/market`, deployed and locked as `bearer-market.testnet` · **Status:** live on the hosted site;
+its first real sale was on testnet, and it's locked. `/market` shows the listings;
 `/market/how` explains the rest
 
 **For:** whoever decides whether this ships, and anyone checking that buying a vault is safe.

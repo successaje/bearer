@@ -2,7 +2,7 @@
 
 **Where:** `/claim`, when passing a vault on as a new link ("A sealed note, for whoever opens it"),
 and on `/claim` for whoever opens that link · **Code:** `apps/web/src/lib/vault/sealed-note.ts` ·
-**Status:** on `next`, built 4 Dec 2026, after the hackathon
+**Status:** built
 
 **For:** anyone sending a vault as a gift, and anyone checking what Bearer keeps private.
 
@@ -38,6 +38,6 @@ NEAR's indexers, not anyone reading the chain.
 `pnpm --filter web check:note` makes a fresh link key, funds its account from a test account,
 encrypts a note, writes it to SocialDB from the link's own account, reads it back from the chain,
 and checks that the link's key opens it, another key can't, and the stored value is ciphertext.
-First run, 4 Dec 2026:
+First run:
 [funding](https://testnet.nearblocks.io/txns/Fa26dBSaBZNUtkQnstab3p59W5YUgTb65Md6KzoegLGJ),
 [the note written](https://testnet.nearblocks.io/txns/3VyeqwAjMuDTM3PoLub1Bxrpe4wuUzPtMJWVxL2y8V8S).

@@ -138,7 +138,7 @@ export function SiteFooter() {
 
           <div className="mt-16 flex flex-wrap items-center justify-between gap-4 border-t border-ink/15 pt-6">
             <p className="max-w-xl font-mono text-[11.5px] uppercase leading-relaxed tracking-[0.12em] text-ink/70">
-              © 2026 Bearer · Testnet prototype built for the NEAR Hackathon (Nov 2026) · Not financial advice
+              © 2026 Bearer · Testnet prototype · Not financial advice
             </p>
             <ThemeSwitch />
           </div>

@@ -36,7 +36,7 @@ them back.
 
 [Try Bearer](https://bearer-near.vercel.app) · [Verify the deployment](https://bearer-near.vercel.app/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [Full threat model](docs/THREAT_MODEL.md) · [Use cases](docs/USE_CASES.md)
 
-Testnet prototype, built for the NEAR Hackathon (Nov 2026). Not audited. Don't use real funds.
+Testnet prototype. Not audited. Don't use real funds.
 
 ## In plain words
 
@@ -177,12 +177,12 @@ find. Each item, where it is, and how far Bearer goes:
 | A threat model of every way a seller could try to keep the money | [THREAT_MODEL.md](THREAT_MODEL.md), with the full model in [docs/THREAT_MODEL.md](docs/THREAT_MODEL.md) | Met |
 | Tests for the transfer path, including a sale in the middle of a payout | `transfer_rejected_during_pending_signature` (T5), `a_signature_in_flight_blocks_the_sale` and `a_deposit_during_a_pending_sale_belongs_to_the_buyer` (`contracts/tests/market.test.ts`), with T1–T6 in `vault.test.ts` | Met |
 | A history view per NFT: what it earned, what it paid out, who held it | Each vault's *History* tab lists the deposits observed at its addresses, every withdrawal and every holder ([vault No. 0001](https://bearer-near.vercel.app/v/1#history)), and every sale, loan, schedule and switch it went through, with the prices, terms and dates the escrow contracts logged ([docs/features/history.md](docs/features/history.md)) | Met |
-| Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](docs/features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](docs/features/earn.md)). Added on 29 Nov 2026; reproducibly built and locked. No royalty split: that would have to be in the locked Bearer contract or market | Met |
+| Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](docs/features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](docs/features/earn.md)). Reproducibly built and locked. No royalty split: that would have to be in the locked Bearer contract or market | Met |
 | A gated page only current holders can open | `/v/[id]/holders`: the holder signs a NEP-413 message, and the server checks the signature, that the key is a full-access key of the account, and that the account holds the vault now; anyone else, a former holder included, is refused ([docs/features/holders.md](docs/features/holders.md), `apps/web/src/app/api/holders/route.ts`) | Met |
-| An NFT that does something on its own: pays from its own wallet on a schedule | A vault pays a fixed amount to a named payee every period, from its own coins (`contracts/standing`). The payee collects; the contract, holding the vault, asks Bearer to sign exactly that payment; the giver can make it unstoppable. Two payments on Base Sepolia from vault No. 0037, one period apart ([NEAR](https://testnet.nearblocks.io/txns/4WpbZyGjXaxxwTs2HSb1RyMEDSAxA2ZyrfoRKz8uLgaq), [Base](https://sepolia.basescan.org/tx/0x39297f516c04f6f73e6aed05aa7e708125aca17b5ba3753ad177e88bef813037); [docs/features/standing.md](docs/features/standing.md)). Added on 18 Nov 2026, after judging began; reproducibly built and locked | Met |
+| An NFT that does something on its own: pays from its own wallet on a schedule | A vault pays a fixed amount to a named payee every period, from its own coins (`contracts/standing`). The payee collects; the contract, holding the vault, asks Bearer to sign exactly that payment; the giver can make it unstoppable. Two payments on Base Sepolia from vault No. 0037, one period apart ([NEAR](https://testnet.nearblocks.io/txns/4WpbZyGjXaxxwTs2HSb1RyMEDSAxA2ZyrfoRKz8uLgaq), [Base](https://sepolia.basescan.org/tx/0x39297f516c04f6f73e6aed05aa7e708125aca17b5ba3753ad177e88bef813037); [docs/features/standing.md](docs/features/standing.md)). Reproducibly built and locked | Met |
 | Dynamic NFTs | NEP-177 metadata whose media is a live image of the vault's seal (`lib.rs`) | Met |
-| NEAR AI (Grand Prize) | On a loan request, an open model in NEAR AI Cloud's confidential enclaves writes a risk note on the loan's public facts. Bearer's server verifies every enclave first (Intel TDX quote with DCAP against Intel, NVIDIA's signed GPU verdict, the published compose, our nonce and the signing key in the quote) and shows the note only if the reply's signature recovers to that key over the exact bytes ([docs/features/risk-note.md](docs/features/risk-note.md); `pnpm --filter web check:nearai` runs the checks live). A real note on vault No. 0027's loan is saved with its evidence and re-checks offline (`-- --verify apps/web/scripts/reports/risk-note-27-2026-11-18.json`). Added on 18 Nov 2026, after judging began | Met |
-| Sub-accounts, Top Level Account names | A vault can rent a NEAR account of its own under a TLA, such as `vault-0038.bearer-tla.testnet`, through House of Stake's TLA contracts (`contracts/names`). The account has no keys and anyone can pay NEAR to it by name; only the holder of the opened vault can take it out, so it goes with a sealed vault. On testnet the names come from a copy of House of Stake's fleet deployed by Bearer from their own code, because their testnet deployment's price feed stopped ([docs/features/names.md](docs/features/names.md)). Added on 18 Nov 2026, after judging began. The names contract is reproducibly built and locked, and so is Bearer's TLA fleet, council included, after renewing the TLA to 2127; a name still has to be renewed, and runs House of Stake's shared wallet code (N8, N10). A Bearer link is still an implicit account made from a key | Met |
+| NEAR AI (Grand Prize) | On a loan request, an open model in NEAR AI Cloud's confidential enclaves writes a risk note on the loan's public facts. Bearer's server verifies every enclave first (Intel TDX quote with DCAP against Intel, NVIDIA's signed GPU verdict, the published compose, our nonce and the signing key in the quote) and shows the note only if the reply's signature recovers to that key over the exact bytes ([docs/features/risk-note.md](docs/features/risk-note.md); `pnpm --filter web check:nearai` runs the checks live). A real note on vault No. 0027's loan is saved with its evidence and re-checks offline (`-- --verify apps/web/scripts/reports/risk-note-27-2026-11-18.json`) | Met |
+| Sub-accounts, Top Level Account names | A vault can rent a NEAR account of its own under a TLA, such as `vault-0038.bearer-tla.testnet`, through House of Stake's TLA contracts (`contracts/names`). The account has no keys and anyone can pay NEAR to it by name; only the holder of the opened vault can take it out, so it goes with a sealed vault. On testnet the names come from a copy of House of Stake's fleet deployed by Bearer from their own code, because their testnet deployment's price feed stopped ([docs/features/names.md](docs/features/names.md)). The names contract is reproducibly built and locked, and so is Bearer's TLA fleet, council included, after renewing the TLA to 2127; a name still has to be renewed, and runs House of Stake's shared wallet code (N8, N10). A Bearer link is still an implicit account made from a key | Met |
 
 ## The problem
 
@@ -616,11 +616,11 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 - **Trust.** It relies on NEAR, its MPC signing network, the deployed contracts and each external
   chain's normal operation. Bearer's, the market's, the schedule's, the lending and the switch
   contracts are open source, reproducibly built and locked: none has a key, so nobody can change
-  them. The standing-payments and vault-names contracts, added on 18 Nov 2026, are the sixth and
-  seventh, built and locked the same way. A vault's name also depends on House of Stake's TLA
+  them. The standing-payments and vault-names contracts are the sixth and seventh, built and
+  locked the same way. A vault's name also depends on House of Stake's TLA
   contracts: it has to be renewed, and it runs their shared wallet code, which they can change
-  ([docs/features/names.md](docs/features/names.md)). The earnings contract, added on 29 Nov 2026,
-  is the eighth, built and locked the same way ([docs/features/earn.md](docs/features/earn.md)).
+  ([docs/features/names.md](docs/features/names.md)). The earnings contract is
+  the eighth, built and locked the same way ([docs/features/earn.md](docs/features/earn.md)).
 - **Lost means lost.** A vault is a bearer object, like cash: whoever holds the account (or the link)
   holds the vault, and if you lose it, nobody, including us, can get it back.
 - **Opened is final.** Once opened, a vault can't be transferred or sealed again.
@@ -685,19 +685,12 @@ packages/sdk        shared types and the client interface
 docs                architecture, threat model, decisions, spikes, and one page per web feature
 ```
 
-## Hackathon disclosure
+## Built with
 
-Built for the NEAR Hackathon (1 to 14 Nov 2026). This repository's first commit is 2026-11-08,
-inside the code window, which opened with the 2026-10-19 announcement (rule Q-001). Libraries: near-sdk,
-near-contract-standards, k256 and ed25519-dalek (mock signer), Next.js, React, TanStack Query,
-Radix, near-connect (@hot-labs), qrcode.react, viem, bitcoinjs-lib, @noble and @scure,
-@solana/web3.js. AI tools: Claude Code (Anthropic) was used throughout for code, tests and
-documentation. Work after 14 Nov 2026 was built on the `next` branch and merged into `main` with
-dates: standing payments and vault names (merged 28 Nov 2026), earnings (29 Nov), the drawn cards and
-demo data (1–2 Dec), and, after the track results on 4 Dec, "Is it safe to accept?", sealed notes,
-card portraits, calendar reminders and market sorting. Each is dated in docs/DECISIONS.md or its own
-page in docs/features. Result: second place, Open Innovation track. The same team lead also submitted **Bakeoff**, an independent project. The two share
-no code.
+Libraries: near-sdk, near-contract-standards, k256 and ed25519-dalek (mock signer), Next.js, React,
+TanStack Query, Radix, near-connect (@hot-labs), qrcode.react, viem, bitcoinjs-lib, @noble and
+@scure, @solana/web3.js. AI tools: Claude Code (Anthropic) is used throughout for code, tests and
+documentation. Bearer shares no code with **Bakeoff**, another project by the same team lead.
 
 ## License
 

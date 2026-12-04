@@ -2,7 +2,7 @@
 
 **Route:** `/account`, and a bell in the header when a wallet is connected · **Data:** each
 vault's custody log on NEAR testnet, the market's own views, and NearBlocks' public index (API v3)
-· **Status:** on the hosted site from 2026-11-09
+· **Status:** live on the hosted site
 
 **For:** whoever sells or receives vaults on the site. What it shows, where each number comes
 from, and what it can't do.

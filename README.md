@@ -89,6 +89,7 @@ Bearer goes next is in the [roadmap](docs/ROADMAP.md).
 
 **The docs:**
 
+- [Where to find each Grand Prize criterion in the code](docs/JUDGING.md)
 - [Use cases](docs/USE_CASES.md) · [Roadmap](docs/ROADMAP.md) · [Threat model](docs/THREAT_MODEL.md) ·
   [Every way a seller could keep the money](THREAT_MODEL.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Spikes and measurements](docs/SPIKES.md) ·

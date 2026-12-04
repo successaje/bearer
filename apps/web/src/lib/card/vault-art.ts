@@ -1,7 +1,7 @@
 import type { ChainObservation, VaultView } from "@bearer/sdk";
 import { LEND_CONTRACT, MARKET_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
 import { toUsd } from "@/lib/vault/format";
-import type { Contents } from "./rosette";
+import type { Contents, Portrait } from "./rosette";
 
 /**
  * What the card draws from a vault: its rosette's seed, what's inside, and which contract holds it.
@@ -17,6 +17,24 @@ export function cardSeed(vault: Pick<VaultView, "keys" | "token_id">) {
 export function contentsOf(observations: ChainObservation[] | undefined): Contents {
   if (!observations) return null;
   return Object.fromEntries(observations.map((o) => [o.chain, toUsd(o.chain, o.confirmed)]));
+}
+
+/**
+ * The card's portrait and the name to print beside it: a leading emoji moves into the medallion
+ * ("🐷 College fund" → 🐷 and "College fund"); otherwise the name's initials ("Theo's birthday" → TB).
+ */
+export function portraitOf(name: string): { portrait: Portrait | null; title: string } {
+  const text = name.trim();
+  const first = [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text)][0]?.segment ?? "";
+  if (first && /\p{Extended_Pictographic}/u.test(first)) return { portrait: { kind: "emoji", text: first }, title: text.slice(first.length).trim() || text };
+  const initials = text
+    .split(/\s+/)
+    .map((w) => [...w.replace(/[^\p{L}\p{N}]/gu, "")][0] ?? "")
+    .filter(Boolean)
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  return { portrait: initials ? { kind: "initials", text: initials } : null, title: text };
 }
 
 export type Escrow = "market" | "lend" | "schedule" | "switch" | "standing";

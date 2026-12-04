@@ -1,7 +1,7 @@
 import type { Finish, VaultView } from "@bearer/sdk";
 import { bandSvg } from "@/lib/card/marks";
 import { rosetteSvg, type Contents } from "@/lib/card/rosette";
-import { cardSeed, ESCROW_BAND, escrowOf } from "@/lib/card/vault-art";
+import { cardSeed, ESCROW_BAND, escrowOf, portraitOf } from "@/lib/card/vault-art";
 import { nameLines, readName } from "@/lib/vault/category";
 
 /**
@@ -99,7 +99,7 @@ export function cardSvg(vault: VaultView, { text = true, contents = null }: { te
   const s = W / 158.6;
   const escrow = escrowOf(vault.owner_id);
   const light = look.text !== "#f4f4f5";
-  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light, 84, text) : ""}</g>`;
+  const art = `<g transform="scale(${s.toFixed(4)})">${rosetteSvg({ seed: cardSeed(vault), cx: 114, cy: 50, r: 37, contents, ink: look.muted, p: `nft${vault.token_id}`, dim: opened, light, micro: text ? `BEARER ${serial}` : null, portrait: text ? portraitOf(vault.name ?? "").portrait : null })}${escrow ? bandSvg(ESCROW_BAND[escrow], light, 84, text) : ""}</g>`;
   const fill =
     look.kind === "radial"
       ? `<radialGradient id="bg" cx="0" cy="0" r="1.3" gradientUnits="objectBoundingBox">${stops(look.stops)}</radialGradient>`

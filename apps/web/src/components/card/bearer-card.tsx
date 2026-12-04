@@ -4,7 +4,7 @@ import { ChainStack } from "@/components/brand/chain-icon";
 import type { ChainTag, Finish } from "@bearer/sdk";
 import { rosetteSvg, shortId, type Contents } from "@/lib/card/rosette";
 import { bandSvg, stampSvg } from "@/lib/card/marks";
-import { ESCROW_BAND, type Escrow } from "@/lib/card/vault-art";
+import { ESCROW_BAND, portraitOf, type Escrow } from "@/lib/card/vault-art";
 import { formatUsd, vaultNumber } from "@/lib/vault/format";
 import { cn } from "@/lib/utils";
 
@@ -136,8 +136,10 @@ export function BearerCard({
   const drawSeed = seed ?? (id ? `vault:${id}` : `name:${name}`);
   // Ids inside the drawing must differ between cards on one page; the same card twice may share.
   const p = `bc${shortId(`${drawSeed}|${finish}|${JSON.stringify(contents)}`)}`;
+  // A leading emoji becomes the rosette's portrait; otherwise the name's initials do.
+  const { portrait, title } = art ? portraitOf(name) : { portrait: null, title: name };
   const picture = art
-    ? rosetteSvg({ seed: drawSeed, cx: 114, cy: 50, r: 37, contents, ink: f.muted, p, dim: opened, light: f.light, micro: id ? `BEARER ${vaultNumber(id).toUpperCase()}` : "BEARER" })
+    ? rosetteSvg({ seed: drawSeed, cx: 114, cy: 50, r: 37, contents, ink: f.muted, p: `${p}${portrait ? shortId(portrait.text) : ""}`, dim: opened, light: f.light, micro: id ? `BEARER ${vaultNumber(id).toUpperCase()}` : "BEARER", portrait })
     : "";
   const band = escrow ? ESCROW_BAND[escrow] : null;
   return (
@@ -169,7 +171,7 @@ export function BearerCard({
           <Seal variant={seal} tone={f.light && seal === "monogram" ? "dark" : "gold"} className="size-[11.5cqw]" />
         </div>
         <div>
-          <div className={cn("text-[5.4cqw] font-medium leading-[1.2] tracking-[-0.02em]", art ? "line-clamp-2 max-w-[50%] break-words" : "truncate")}>{name}</div>
+          <div className={cn("text-[5.4cqw] font-medium leading-[1.2] tracking-[-0.02em]", art ? "line-clamp-2 max-w-[50%] break-words" : "truncate")}>{title}</div>
           {id ? (
             <div className="mt-[0.8cqw] font-mono text-[3cqw]" style={{ color: f.muted }}>
               {vaultNumber(id)}

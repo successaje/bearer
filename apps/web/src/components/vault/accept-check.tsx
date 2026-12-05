@@ -8,6 +8,7 @@ import { IS_SIMULATED } from "@/lib/config";
 import type { AcceptCheckResult, AcceptVerdictKind, ModelEvidence, RiskNoteStatus } from "@/lib/nearai/types";
 import { cn } from "@/lib/utils";
 import { HeroPanel } from "./hero-panel";
+import { PrivateAsk } from "./private-ask";
 
 const VERDICT: Record<AcceptVerdictKind, { label: string; tone: string }> = {
   accept: { label: "Safe to accept", tone: "bg-ok/15 text-ok" },
@@ -81,6 +82,7 @@ export function AcceptCheck({ tokenId, className }: { tokenId: string; className
       {enclaves.isError ? <p className="text-danger mt-2 text-[13px]">{(enclaves.error as Error).message}</p> : null}
       {result ? <VerdictView result={result} /> : null}
       {evidence ? <Evidence evidence={evidence} signature={result?.signature ?? null} result={result ?? null} /> : null}
+      <PrivateAsk tokenId={tokenId} model={status.data?.model} disabled={status.data?.configured === false} />
     </div>
   );
 }

@@ -12,7 +12,8 @@
     "check:nearai": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/nearai-check.mts",
     "check:accept": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/accept-check.mts",
     "check:note": "node --no-warnings --env-file-if-exists=../../.env --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/sealed-note-check.mts",
-    "check:send-link": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/send-link-check.mts"
+    "check:send-link": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/send-link-check.mts",
+    "test": "vitest run"
   },
   "dependencies": {
     "@bearer/sdk": "workspace:*",
@@ -43,6 +44,7 @@
     "prettier": "^3.9.10",
     "prettier-plugin-tailwindcss": "^0.8.1",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.0"
   }
 }

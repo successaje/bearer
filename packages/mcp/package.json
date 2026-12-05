@@ -1,16 +1,17 @@
 {
   "name": "@bearer/mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "An MCP server any AI agent can call to check a Bearer vault before accepting it. Read-only.",
+  "description": "An MCP server AI agents call to check a Bearer vault before accepting it, and, acting for a testnet account, to create and hand over vaults.",
   "bin": {
     "bearer-mcp": "./bin/bearer-mcp.mjs"
   },
   "scripts": {
     "start": "node bin/bearer-mcp.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:write": "node --no-warnings --import ../sdk/scripts/ts-hooks.mjs --experimental-transform-types scripts/write-check.mts"
   },
   "dependencies": {
     "@bearer/sdk": "workspace:*"

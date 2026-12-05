@@ -112,7 +112,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   mainnet trade not run).
 - **Software that accepts vaults.** An app or an AI agent receiving a vault from someone it doesn't
   know runs the same check a person does: one SDK call, a JSON endpoint, a live badge for any
-  listing, or an MCP server any agent can call ([seal check](docs/features/seal-check.md)).
+  listing, or an MCP server any agent can call ([seal check](docs/features/seal-check.md)). Given a
+  testnet account, the same server lets an agent mint a vault and hand one over, to an account or as
+  a link ([packages/mcp](packages/mcp/README.md)).
 - **Collateral.** Borrow NEAR against a sealed vault without selling it; repay to get it back, or
   the lender takes it ([lending](docs/features/lend.md)).
 - **Spend some, pass on the rest.** Reseal what's left in an opened vault into a new sealed vault,
@@ -143,7 +145,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   ciphertext ([private ask](docs/features/private-ask.md)).
 - **The seal check, anywhere.** `checkSeal(46)` in the SDK, `/api/seal/46` for any app,
   `/badge/46.svg` for any page, and two read-only MCP tools for agents, each giving pass, caution or
-  fail with the reasons ([seal check](docs/features/seal-check.md)).
+  fail with the reasons ([seal check](docs/features/seal-check.md)). Three more MCP tools, acting for a
+  testnet account, create a vault, hand one to an account, or send one as a link, run live over stdio
+  ([packages/mcp](packages/mcp/README.md)).
 - **Keys stay with people.** A link's key never reaches a server, and a sealed note is encrypted in
   the sender's browser.
 - **NEAR Intents.** The whole sale is in the SDK, and it runs end to end in a sandbox against the
@@ -185,7 +189,8 @@ comes next and what we won't do.
 - [contracts/](contracts/): the eight NEAR contracts, with their [locked builds](contracts/res/)
 - [packages/sdk](packages/sdk/): `@bearer/sdk`, for wallets and apps that check, read or move
   vaults, and the NEAR Intents sale
-- [packages/mcp](packages/mcp/): an MCP server AI agents call to check a vault before accepting it
+- [packages/mcp](packages/mcp/): an MCP server AI agents call to check a vault before accepting it,
+  and, acting for a testnet account, to create one and hand it over
 - [apps/web](apps/web/): the site
 - CI: [tests and secret scan](https://github.com/successaje/bearer/actions/workflows/ci.yml) ·
   [locked contracts rebuilt](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml) ·
@@ -643,8 +648,8 @@ contracts/earn      vault earnings: NEAR streamed to a vault, claimed by whoever
 contracts/mock-signer   an MPC signer stand-in for the sandbox
 contracts/mock-receiver an NFT receiver that breaks the seal in its transfer callback (T6, sandbox only)
 contracts/tests     sandbox tests (near-sandbox) and testnet and mainnet scripts
-packages/sdk        shared types, the client interface, the seal check, and the NEAR Intents sale
-packages/mcp        an MCP server: the seal check as two read-only tools for AI agents
+packages/sdk        shared types, the client interface, the seal check, Bearer links, and the NEAR Intents sale
+packages/mcp        an MCP server for AI agents: the seal check, and creating and handing over vaults
 docs                architecture, threat model, decisions, spikes, and one page per web feature
 ```
 

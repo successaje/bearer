@@ -49,7 +49,10 @@ Each contract is reproducibly built and locked.
   email, no server.
 - **Market sorting** by newest, price or what's inside.
 - **The seal check, anywhere:** one SDK call, a JSON endpoint, a live badge for any page, and an MCP
-  server so AI agents can check a vault before accepting it ([seal check](features/seal-check.md)).
+  server so AI agents can check a vault before accepting it ([seal check](features/seal-check.md)),
+  and, acting for a testnet account, mint one and hand it over ([packages/mcp](../packages/mcp/README.md)).
+- **The spec:** [Sealed Transferable Token](SPEC.md), a draft NEP of the rules, the view, the events
+  and the receiver's check, matching the locked contract as deployed.
 - **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked

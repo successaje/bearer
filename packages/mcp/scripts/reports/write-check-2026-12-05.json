@@ -1,0 +1,109 @@
+{
+  "run_at": "2026-12-05T21:57:00.336Z",
+  "contract": "bearer.testnet",
+  "holder": "bob.bearer-1108-ffb3.testnet",
+  "other": "alice.bearer-1108-ffb3.testnet",
+  "vault": "59",
+  "near_txs": {
+    "top_up_other": [
+      "https://testnet.nearblocks.io/txns/EWSsZWTd2iH9sy8Vu9zdHdhMYsQHK3XvigLeC22trj7y"
+    ],
+    "recovered_link_vault": [
+      "https://testnet.nearblocks.io/txns/Dg6inh8J3RSAmRr3Aq9B62JPK3LUFt62367crgtrtGGe"
+    ],
+    "recovered_link_near": [
+      "https://testnet.nearblocks.io/txns/JDdBR92LerExTySxdeiNUJa1yh8ksd5mmtqwG5dqwpun"
+    ],
+    "to_other": [
+      "https://testnet.nearblocks.io/txns/CcZug6E5FJft7pX734woibU67WLjkgiFKTgzWhvQLxzD"
+    ],
+    "back_to_holder": [
+      "https://testnet.nearblocks.io/txns/FhddFiWBBAR1be25FigyzAppnBUoDHVGP9BfBPj7zi16"
+    ],
+    "into_link": [
+      "https://testnet.nearblocks.io/txns/BnNxyaW1GoQ5Nz2ndyDTzLd6cyYu2mVn9Mayz1SzptPh",
+      "https://testnet.nearblocks.io/txns/9HFoGXwmZ4oL8T3z4U9EkmLdEQiR955s3yNq5eWrAFgh"
+    ],
+    "link_back_vault": [
+      "https://testnet.nearblocks.io/txns/3NCoWmzvToBNNB9517x3tBYtj12Rf9kMD2fG6Pftb9Zu"
+    ],
+    "link_back_near": [
+      "https://testnet.nearblocks.io/txns/5o566Q99Sr6gXh9fJH9pv4wuybCVDFZcfQYFqg3UReTN"
+    ]
+  },
+  "steps": [
+    {
+      "label": "a server acting for bob.bearer-1108-ffb3.testnet lists the five tools",
+      "pass": true,
+      "detail": "check_vault, vaults_held_by, create_vault, transfer_vault, send_as_link"
+    },
+    {
+      "label": "its instructions say a link is the vault",
+      "pass": true
+    },
+    {
+      "label": "an earlier run's test vault (No. 0059) came back from its link",
+      "pass": true
+    },
+    {
+      "label": "reusing bob.bearer-1108-ffb3.testnet's test vault",
+      "pass": true,
+      "detail": "No. 0059"
+    },
+    {
+      "label": "an opened vault (No. 0001) isn't handed over",
+      "pass": true,
+      "detail": "Not sent: Vault No. 0001 is opened, and an opened vault can never change hands."
+    },
+    {
+      "label": "a vault bob.bearer-1108-ffb3.testnet doesn't hold (No. 0009) isn't handed over",
+      "pass": true,
+      "detail": "Not sent: bob.bearer-1108-ffb3.testnet doesn't hold vault No. 0009; finishr.testnet does."
+    },
+    {
+      "label": "nothing is sent to an account that doesn't exist",
+      "pass": true,
+      "detail": "Not sent: nobody-1796507786911.testnet doesn't exist on NEAR testnet. A vault sent there would wait for whoever creates that account."
+    },
+    {
+      "label": "transfer_vault handed No. 0059 to alice.bearer-1108-ffb3.testnet",
+      "pass": true,
+      "detail": "Handed vault No. 0059 to alice.bearer-1108-ffb3.testnet. It's sealed with 0 signatures; their check: pass."
+    },
+    {
+      "label": "check_vault: alice.bearer-1108-ffb3.testnet holds it, sealed, 0 signatures",
+      "pass": true,
+      "detail": "pass"
+    },
+    {
+      "label": "a server acting for alice.bearer-1108-ffb3.testnet handed it back",
+      "pass": true,
+      "detail": "Handed vault No. 0059 to bob.bearer-1108-ffb3.testnet. It's sealed with 0 signatures; their check: pass."
+    },
+    {
+      "label": "send_as_link returned a link, with the warning that it is the vault",
+      "pass": true,
+      "detail": "link account 58719c50…"
+    },
+    {
+      "label": "the link's key was saved, readable only by this user, and matches the link",
+      "pass": true,
+      "detail": "mode 600"
+    },
+    {
+      "label": "the contract names the link's account as the holder, sealed, 0 signatures",
+      "pass": true,
+      "detail": "an implicit account, such as a Bearer link"
+    },
+    {
+      "label": "the link handed No. 0059 back to bob.bearer-1108-ffb3.testnet",
+      "pass": true
+    },
+    {
+      "label": "the link's NEAR went back; the round cost the sender under 0.03 NEAR",
+      "pass": true,
+      "detail": "0.019710633854916403 NEAR"
+    }
+  ],
+  "passed": true
+}

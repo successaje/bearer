@@ -1,26 +1,42 @@
 /**
- * Bearer's MCP server: two read-only tools an AI agent calls before it accepts a Bearer vault from
- * anyone (a sale, a link, a prize, another agent).
+ * Bearer's MCP server. Two read-only tools an AI agent calls before it accepts a Bearer vault from
+ * anyone (a sale, a link, a prize, another agent), and, when the server is given a NEAR testnet
+ * account to act for, three that mint a vault and hand one over.
  *
  * MCP, the Model Context Protocol, is JSON-RPC 2.0; over stdio each message is one line of JSON.
  * This file is the whole protocol surface: `initialize`, `ping`, `tools/list` and `tools/call`, with
  * no dependency but @bearer/sdk, so it can be read in a few minutes.
  *
- * Read-only by construction: the tools call public view methods and public balance endpoints. There
- * is no key here, and nothing that could send a transaction.
+ * The read tools call public view methods and public balance endpoints. The write tools exist only
+ * when `Deps.writer` does (writer.ts, from BEARER_ACCOUNT_ID); this file never sees a key. Every
+ * write is checked here first: a vault is handed over only if it's sealed and the account holds it.
  */
-import { isAccountId, type SealCheck, type SealCheckOptions } from "@bearer/sdk/seal";
+import type { Finish } from "@bearer/sdk";
+import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearer/sdk/seal";
 
-export const SERVER_INFO = { name: "bearer", title: "Bearer seal check", version: "0.1.0" };
+export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.2.0" };
 /** Newest first. A client asking for one of these gets it; any other gets the newest. */
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** How many of an account's vaults `vaults_held_by` checks. */
 export const HELD_LIMIT = 20;
 
+/** One NEAR testnet account acting for the agent. Its key stays in writer.ts. */
+export interface Writer {
+  accountId: string;
+  accountExists(id: string): Promise<boolean>;
+  createVault(input: { name?: string; finish: Finish }): Promise<{ tokenId: string; btc: string | null; evm: string | null; sol: string | null; txHashes: string[] }>;
+  transfer(tokenId: string, receiverId: string): Promise<{ txHashes: string[] }>;
+  sendAsLink(tokenId: string): Promise<{ link: string; linkAccount: string; keyFile: string; txHashes: string[] }>;
+}
+
 export interface Deps {
   checkSeal(id: string, opts?: SealCheckOptions): Promise<SealCheck>;
   vaultsHeldBy(account: string): Promise<string[]>;
+  writer?: Writer | null;
 }
+
+export const FINISHES: Finish[] = ["obsidian", "champagne", "graphite", "ivory", "midnight", "sage"];
+export const MAX_NAME_BYTES = 32;
 
 const INSTRUCTIONS = [
   "Bearer vaults are NEAR NFTs that control native Bitcoin, ETH and SOL at their own addresses.",
@@ -29,7 +45,14 @@ const INSTRUCTIONS = [
   "A pass means nobody who held the vault before can take its coins out. It says nothing about what they're worth, and these are testnet coins.",
 ].join(" ");
 
+const writeInstructions = (account: string) =>
+  [
+    `This server also acts for ${account} on NEAR testnet: create_vault mints a sealed vault it holds; transfer_vault hands one to a NEAR account; send_as_link puts one into a Bearer link for someone without an account.`,
+    "Handing a vault over can't be undone by this server. A Bearer link is the vault itself: give it only to the person it's for, privately, and never post or log it.",
+  ].join(" ");
+
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true };
+const GIVES_AWAY = { readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: true };
 
 export const TOOLS = [
   {
@@ -62,6 +85,55 @@ export const TOOLS = [
   },
 ];
 
+const vaultParam = { type: "string", description: 'The vault number, as "46", "0046" or "No. 0046".' };
+
+export const WRITE_TOOLS = [
+  {
+    name: "create_vault",
+    title: "Create a sealed Bearer vault",
+    description:
+      "Mints a new Bearer vault on NEAR testnet, sealed, with 0 signatures, held by this server's account. Returns its number, its page, and its own Bitcoin testnet4, Base Sepolia and Solana devnet addresses, where anyone can send coins into it. Costs that account 0.05 NEAR for the vault's storage, plus gas.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        name: { type: "string", description: `A short name shown on the vault, at most ${MAX_NAME_BYTES} bytes. Public, on-chain.` },
+        finish: { type: "string", enum: FINISHES, description: "The card's colour. Default obsidian.", default: "obsidian" },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: "Create a Bearer vault", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
+  },
+  {
+    name: "transfer_vault",
+    title: "Hand a sealed vault to a NEAR account",
+    description:
+      "Hands a sealed vault this server's account holds to another NEAR account, in one transaction, with everything at its addresses. The receiver can check it with check_vault: sealed, 0 signatures, theirs. Only they can send it back. Refused before signing if the vault is opened (opened vaults never change hands), isn't held by this account, or the receiver account doesn't exist.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        vault: vaultParam,
+        receiver: { type: "string", description: "The NEAR account to give it to, such as alice.testnet." },
+      },
+      required: ["vault", "receiver"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Hand over a Bearer vault", ...GIVES_AWAY },
+  },
+  {
+    name: "send_as_link",
+    title: "Put a sealed vault into a Bearer link",
+    description:
+      "For a receiver with no NEAR account: puts a sealed vault this server's account holds into a new Bearer link (https://bearervault.xyz/claim#…) and returns it. The link IS the vault: whoever opens it first can take it, so give it only to the person it's for, in a private message, and never post or log it. 0.2 NEAR goes into the link for the receiver's fees. The link's key is saved on this machine before anything moves, so an interruption can't lose the vault.",
+    inputSchema: {
+      type: "object",
+      properties: { vault: vaultParam },
+      required: ["vault"],
+      additionalProperties: false,
+    },
+    annotations: { title: "Send a Bearer vault as a link", ...GIVES_AWAY },
+  },
+];
+
 type Id = string | number | null;
 type Message = { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
 
@@ -89,10 +161,93 @@ function args(params: unknown): Record<string, unknown> {
   return a;
 }
 
+const refuse = (text: string) => ({ content: [{ type: "text", text }], isError: true });
+
 export function createHandler(deps: Deps) {
+  const writer = deps.writer ?? null;
+  const tools = writer ? [...TOOLS, ...WRITE_TOOLS] : TOOLS;
+  const instructions = writer ? `${INSTRUCTIONS} ${writeInstructions(writer.accountId)}` : INSTRUCTIONS;
+
+  /** The vault to hand over, or why it can't be: it must exist, be sealed, and be held by the writer. */
+  async function handOverProblem(w: Writer, vault: unknown): Promise<{ id: string; check: SealCheck } | { problem: string }> {
+    if (typeof vault !== "string" && typeof vault !== "number") throw new ParamsError('vault is required: a vault number, such as "46"');
+    const id = normalizeVaultId(vault);
+    if (!id) throw new ParamsError(`"${String(vault).slice(0, 40)}" isn't a vault number`);
+    const check = await deps.checkSeal(id, { contents: false });
+    const no = `No. ${id.padStart(4, "0")}`;
+    if (check.exists === false) return { problem: `There's no vault ${no}.` };
+    if (check.exists === null) return { problem: `Couldn't read vault ${no}: ${check.summary}` };
+    if (check.holder?.account !== w.accountId) return { problem: `${w.accountId} doesn't hold vault ${no}${check.holder ? `; ${check.holder.account} does` : ""}.` };
+    if (!check.sealed) return { problem: `Vault ${no} is opened, and an opened vault can never change hands.` };
+    return { id, check };
+  }
+
+  async function callWrite(w: Writer, name: string, a: Record<string, unknown>) {
+    if (name === "create_vault") {
+      if (a.name !== undefined && typeof a.name !== "string") throw new ParamsError("name must be text");
+      const vaultName = typeof a.name === "string" ? a.name.trim() : "";
+      if (new TextEncoder().encode(vaultName).length > MAX_NAME_BYTES) throw new ParamsError(`name must be at most ${MAX_NAME_BYTES} bytes`);
+      const finish = a.finish ?? "obsidian";
+      if (!FINISHES.includes(finish as Finish)) throw new ParamsError(`finish must be one of ${FINISHES.join(", ")}`);
+      const r = await w.createVault({ name: vaultName || undefined, finish: finish as Finish });
+      const no = `No. ${r.tokenId.padStart(4, "0")}`;
+      const result = { vault: r.tokenId, holder: w.accountId, sealed: true, signaturesRequested: 0, addresses: { btc: r.btc, evm: r.evm, sol: r.sol }, pageUrl: `https://bearervault.xyz/v/${r.tokenId}`, txHashes: r.txHashes };
+      const text = [
+        `Created vault ${no}, sealed with 0 signatures, held by ${w.accountId}.`,
+        r.evm ? `Its addresses: Bitcoin testnet4 ${r.btc}, Base Sepolia ${r.evm}, Solana devnet ${r.sol}.` : "Its addresses are still being derived; check_vault will show them in a moment.",
+        `Page: ${result.pageUrl}`,
+      ].join("\n");
+      return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+    }
+
+    if (name === "transfer_vault") {
+      if (typeof a.receiver !== "string" || !isAccountId(a.receiver)) throw new ParamsError("receiver must be a NEAR account id, such as alice.testnet");
+      const receiver = a.receiver;
+      const v = await handOverProblem(w, a.vault);
+      if ("problem" in v) return refuse(`Not sent: ${v.problem}`);
+      if (receiver === w.accountId) return refuse(`Not sent: ${receiver} already holds it.`);
+      // A vault sent to an account that doesn't exist is stuck until someone creates that account.
+      if (!(await w.accountExists(receiver))) return refuse(`Not sent: ${receiver} doesn't exist on NEAR testnet. A vault sent there would wait for whoever creates that account.`);
+      const { txHashes } = await w.transfer(v.id, receiver);
+      const after = await deps.checkSeal(v.id, { contents: false });
+      const no = `No. ${v.id.padStart(4, "0")}`;
+      const result = { vault: v.id, from: w.accountId, to: receiver, holder: after.holder?.account ?? null, sealed: after.sealed, signaturesRequested: after.signaturesRequested, verdict: after.verdict, pageUrl: after.pageUrl, txHashes };
+      const text = after.holder?.account === receiver
+        ? `Handed vault ${no} to ${receiver}. It's ${after.sealed ? "sealed" : "opened"} with ${after.signaturesRequested} signatures; their check: ${after.verdict}.`
+        : `Sent, but the contract doesn't name ${receiver} as the holder yet. Check again with check_vault.`;
+      return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+    }
+
+    if (name === "send_as_link") {
+      const v = await handOverProblem(w, a.vault);
+      if ("problem" in v) return refuse(`Not sent: ${v.problem}`);
+      const r = await w.sendAsLink(v.id);
+      const no = `No. ${v.id.padStart(4, "0")}`;
+      const result = { vault: v.id, link: r.link, linkAccount: r.linkAccount, keySavedAt: r.keyFile, txHashes: r.txHashes };
+      const text = [
+        `Vault ${no} is in a new Bearer link, sealed, with 0.2 NEAR for fees:`,
+        r.link,
+        "This link is the vault. Give it only to the person it's for, in a private message, and don't post or log it. Whoever opens it first can take the vault.",
+        `Its key is also saved at ${r.keyFile}.`,
+      ].join("\n");
+      return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+    }
+    return null;
+  }
+
   async function callTool(params: unknown) {
     const name = isObject(params) ? params.name : undefined;
     const a = args(params);
+    if (writer && typeof name === "string" && WRITE_TOOLS.some((t) => t.name === name)) {
+      try {
+        const out = await callWrite(writer, name, a);
+        if (out) return out;
+      } catch (e) {
+        if (e instanceof ParamsError) throw e;
+        // The agent reads this: what failed, so it can check the vault before trying again.
+        return refuse(`${name} failed: ${(e as Error).message?.slice(0, 300) ?? "unknown error"}. Check the vault with check_vault before trying again.`);
+      }
+    }
     if (name === "check_vault") {
       if (typeof a.vault !== "string" && typeof a.vault !== "number") throw new ParamsError("vault is required: a vault number, such as \"46\"");
       if (a.contents !== undefined && typeof a.contents !== "boolean") throw new ParamsError("contents must be true or false");
@@ -134,12 +289,12 @@ export function createHandler(deps: Deps) {
         case "initialize": {
           const asked = isObject(m.params) ? m.params.protocolVersion : undefined;
           const protocolVersion = typeof asked === "string" && PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0];
-          return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions: INSTRUCTIONS });
+          return ok(id, { protocolVersion, capabilities: { tools: { listChanged: false } }, serverInfo: SERVER_INFO, instructions });
         }
         case "ping":
           return ok(id, {});
         case "tools/list":
-          return ok(id, { tools: TOOLS });
+          return ok(id, { tools });
         case "tools/call":
           return ok(id, await callTool(m.params));
         default:

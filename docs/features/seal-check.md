@@ -25,7 +25,9 @@ check makes that one fact portable: the same check, in four forms, for whoever n
   A vault's Technical tab gives it as Markdown or HTML, linked to the vault's page.
 - **Two tools for AI agents.** `packages/mcp` is an MCP server with `check_vault` and
   `vaults_held_by`, so an agent accepting value from someone it doesn't know runs the same check a
-  person would ([packages/mcp/README.md](../../packages/mcp/README.md)).
+  person would ([packages/mcp/README.md](../../packages/mcp/README.md)). Given a testnet account to
+  act for, the same server also creates vaults and hands them over; every handover is checked first
+  with this same seal check.
 
 ## What "pass" means
 

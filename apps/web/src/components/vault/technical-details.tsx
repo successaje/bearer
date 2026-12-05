@@ -3,7 +3,7 @@ import { CHAIN_TAGS } from "@bearer/sdk";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/copy-button";
-import { BEARER_CONTRACT, CODE_HASH, IS_SIMULATED, REPO_URL, SIGNER_CONTRACT } from "@/lib/config";
+import { BEARER_CONTRACT, CODE_HASH, IS_SIMULATED, REPO_URL, SIGNER_CONTRACT, SITE_URL } from "@/lib/config";
 import type { ContractFacts } from "@/lib/vault/contract-facts";
 import { truncateMiddle } from "@/lib/vault/format";
 
@@ -102,6 +102,8 @@ for (const [chain, path] of Object.entries(${JSON.stringify(vault.paths)})) {
           </Row>
         </dl>
 
+        {IS_SIMULATED ? null : <SealAnywhere tokenId={vault.token_id} />}
+
         <div className="mt-6">
           <div className="flex items-center justify-between">
             <p className="text-[13.5px] font-medium">
@@ -119,5 +121,43 @@ for (const [chain, path] of Object.entries(${JSON.stringify(vault.paths)})) {
         </div>
       </div>
     </section>
+  );
+}
+
+/**
+ * The seal, portable: a live badge for a listing, a README or a prize page, and the same check as
+ * JSON for an app or an agent (lib/seal, @bearer/sdk/seal).
+ */
+function SealAnywhere({ tokenId }: { tokenId: string }) {
+  const page = `${SITE_URL}/v/${tokenId}`;
+  const badge = `${SITE_URL}/badge/${tokenId}.svg`;
+  const api = `${SITE_URL}/api/seal/${tokenId}`;
+  const markdown = `[![Bearer vault No. ${tokenId.padStart(4, "0")}: live seal](${badge})](${page})`;
+  const rows: [string, string, string][] = [
+    ["Markdown", markdown, "Copy the badge as Markdown"],
+    ["HTML", `<a href="${page}"><img src="${badge}" alt="Bearer vault No. ${tokenId.padStart(4, "0")}: live seal" height="20"></a>`, "Copy the badge as HTML"],
+    ["JSON", api, "Copy the seal check's URL"],
+  ];
+  return (
+    <div className="mt-6">
+      <p className="text-[13.5px] font-medium">Show this seal anywhere</p>
+      <p className="mt-1 text-[13px] leading-relaxed text-fg-2">
+        A badge that reads the seal live, for a listing, a README or a prize page, and the same check as JSON for an app or an agent. It
+        never shows more than the chain does, and it turns red the moment the seal is broken.
+      </p>
+      {/* eslint-disable-next-line @next/next/no-img-element -- a live SVG from this site's own route */}
+      <img src={`/badge/${tokenId}.svg`} alt={`Bearer vault No. ${tokenId.padStart(4, "0")}: live seal`} height={20} className="mt-3 h-5 w-auto" />
+      <dl className="mt-3 flex flex-col gap-2 text-[12.5px]">
+        {rows.map(([term, value, label]) => (
+          <div key={term} className="flex min-w-0 items-center gap-2">
+            <dt className="w-[72px] shrink-0 text-fg-3">{term}</dt>
+            <dd className="m-0 min-w-0 flex-1 truncate font-mono text-fg-2" title={value}>
+              {value}
+            </dd>
+            <CopyButton value={value} label={label} size="sm" />
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }

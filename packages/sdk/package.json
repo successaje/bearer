@@ -6,11 +6,13 @@
   "description": "Shared Bearer vault types and helpers for the contract, scripts and web app",
   "exports": {
     ".": "./src/index.ts",
-    "./intents": "./src/intents.ts"
+    "./intents": "./src/intents.ts",
+    "./seal": "./src/seal.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "example:accept": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/accept-a-vault.ts"
   },
   "devDependencies": {
     "@noble/curves": "2.4.0",

@@ -1,0 +1,103 @@
+# Selling a vault through NEAR Intents
+
+**Code:** `packages/sdk/src/intents.ts` (`@bearer/sdk/intents`), its tests, and
+`contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`) · **Status:** built and checked
+against the Verifier on mainnet; the first real trade hasn't run yet
+
+**For:** anyone who wants to know how a sealed vault trades on NEAR Intents, what's proven, and
+what's still to run.
+
+## What it is
+
+A sealed vault, sold for USDC through NEAR Intents' Verifier contract (`intents.near`), in one
+atomic settlement: the buyer gets the vault and the seller gets the USDC, or neither happens. The
+coins inside the vault don't move; only who holds it changes. The buyer can pay with USDC that
+arrived in Intents from any chain Intents supports.
+
+It's an over-the-counter trade of a basket of native coins with no custodian and no bridge, built
+from two NEAR pieces: Chain Signatures, which give the vault its own addresses, and Intents, which
+settles the trade.
+
+## Why it needs no new contract
+
+- **A vault is a standard NEP-171 token,** and the Verifier takes NEP-171 deposits through
+  `nft_transfer_call`. It credits the depositor's Intents account with
+  `nep171:<Bearer contract>:<vault number>`.
+- **Only sealed vaults can enter.** Bearer's transfer gate (`contracts/bearer/src/transfer.rs`)
+  refuses to move an opened vault, so the Verifier can only ever hold sealed ones. While one is
+  inside, Bearer names `intents.near` as its holder, and the Verifier never calls `break_seal`. A
+  buyer checks the same live facts as anywhere else: sealed, no signature ever requested.
+- **The trade is two signed `token_diff` intents.** The seller's gives the vault and takes the price;
+  the buyer's takes the vault and gives the price plus the Verifier's fee. Anyone can submit both in
+  one `execute_intents` call. The Verifier runs both and reverts everything unless each token
+  balances.
+
+## A sale, step by step
+
+1. **List.** The seller deposits the sealed vault into their Intents account (`depositVaultCall`).
+2. **Fund.** The buyer deposits USDC into theirs (`depositFtCall`), or already has it there.
+3. **Sign.** Each signs their `token_diff` as a NEP-413 message to `intents.near`, the same
+   `signMessage` NEAR wallets offer (`vaultSaleIntents`, `intentMessage`, `signedNep413`). A named
+   account adds its key to the Verifier once (`addPublicKeyCall`); an implicit account, such as a
+   Bearer link's, is accepted with its own key, so a link holder could sell with no wallet.
+4. **Settle.** Either side, or anyone, submits both in one `execute_intents` (`executeIntentsCall`),
+   after checking it with the Verifier's `simulate_intents`.
+5. **Take.** The buyer withdraws the vault to their own NEAR account (`withdrawVaultCall`), or
+   leaves it in Intents to sell again. It's still sealed; they open it like any vault.
+
+## Fees
+
+The Verifier charges its fee only on what's given, and never on NFTs. On mainnet it's 1 pip
+(0.0001%). For the seller to receive exactly the price P, the buyer gives
+ceil(P × 1,000,000 / (1,000,000 − fee)): 1.000002 USDC for a 1 USDC sale. `buyerDebit` and
+`sellerCredit` compute it, and the tests check them against the Verifier's own `closure_delta`
+formulas over 2,000 cases.
+
+## What's proven
+
+- **Unit tests** (`pnpm --filter @bearer/sdk test`, in CI): the NEP-413 hash verifies the Verifier's
+  own test vector from `crates/signatures/nep413`; a signed intent round-trips; the fee math matches
+  the Verifier's; a sale's two intents balance with the fee on the payment only.
+- **Against the real Verifier on mainnet, read-only** (`pnpm spike:intents check`: no keys, no
+  funds). Two throwaway keys signed both halves of a 1 USDC sale of a vault neither holds, and
+  `intents.near` simulated it:
+  - the signed sale passed every signature, key, nonce, deadline and format check and stopped at
+    "insufficient balance or overflow", as it should with empty accounts;
+  - the same sale with one bit of a signature flipped was refused: "invalid signature";
+  - a named account with no registered key was refused: "public key … doesn't exist".
+
+  Report: `contracts/tests/spike/reports/intents-check-2026-12-05T07-56-49.509Z.json`.
+
+## What's not done yet
+
+- **A real trade on mainnet.** It needs a Bearer contract on mainnet (the tooling exists:
+  [mainnet.md](mainnet.md)), a vault with a little ETH on Base, a few USDC on NEAR, and two
+  accounts. Every paid step is run by the accounts' owner and refuses to run unless `CONFIRM_MAINNET`
+  names it:
+
+  ```bash
+  pnpm spike:intents plan                           # read-only: the vault, keys and balances
+  CONFIRM_MAINNET=register pnpm spike:intents register
+  CONFIRM_MAINNET=list     pnpm spike:intents list  # the vault into Intents
+  CONFIRM_MAINNET=fund     pnpm spike:intents fund  # the buyer's USDC into Intents
+  CONFIRM_MAINNET=swap     pnpm spike:intents swap  # simulated, then settled in one call
+  CONFIRM_MAINNET=take     pnpm spike:intents take  # the vault to the buyer's account
+  CONFIRM_MAINNET=cashout  pnpm spike:intents cashout
+  ```
+
+- **Selling from the site.** The hosted site runs on testnet, and NEAR Intents runs only on
+  mainnet. The site's part comes after the first real trade, so it shows that trade's live state.
+
+## Limits
+
+- **Mainnet only.** NEAR Intents has no testnet deployment, so there's no free rehearsal beyond the
+  simulation above.
+- **No native Bitcoin on mainnet yet.** The Bearer build locked on testnet refuses mainnet Bitcoin
+  addresses (it was made for testnet4), so a mainnet vault holds ETH on Base or SOL. Native Bitcoin
+  on mainnet needs a new build.
+- **First of its kind.** The Verifier's code allows an NFT in a `token_diff`, with no fee, but its
+  own tests run only fungible tokens through a swap end to end. The first real trade is the test.
+- **Withdrawing is a second step.** The buyer owns the vault inside Intents as soon as the trade
+  settles; taking it out to their account is a separate transaction.
+- **Unaudited.** Bearer's contracts haven't had an independent audit, so the mainnet trade uses a
+  few dollars.

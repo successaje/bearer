@@ -270,6 +270,7 @@ remove network, contract or key-management risk.
 | NEP-297 events | `events.rs` | Indexable history: created, transferred, opened, withdrawals requested, signed or failed |
 | Yield/resume (through the signer) | the `on_*_signed` callbacks | Asynchronous signatures inside one user action; Bitcoin joins one request per input into one callback |
 | Cross-contract calls | `create_vault`, `contracts/market` | Keys fetched at creation; the market settles a sale by moving the vault, then the money |
+| NEAR Intents (`intents.near`) | `packages/sdk/src/intents.ts` | A sealed vault sold for USDC in one atomic settlement: deposited with `nft_transfer_call`, traded with two signed `token_diff` intents. Checked against the mainnet Verifier; the first real trade hasn't run yet ([intents.md](docs/features/intents.md)) |
 
 ## What has been demonstrated
 
@@ -539,7 +540,7 @@ Planned, not built. Each needs something Bearer doesn't have yet, named here.
 | Fund a vault from any token on any chain: pay in USDC on one chain, and it lands as Bitcoin in the vault | NEAR Intents' 1Click, which runs on mainnet: a mainnet pilot first |
 | Gifting apps, red envelopes and gift cards that hand out real coins | The SDK as a stable API, and a partner |
 | Prize and bounty platforms paying winners in vaults | Batch creation through the SDK |
-| OTC desks settling a basket of coins in one transfer | Mainnet, after an independent audit |
+| OTC desks settling a basket of coins in one transfer, paid in USDC from any chain | The sale through NEAR Intents is built ([intents.md](docs/features/intents.md)); it needs its first mainnet trade, then an audit |
 | Payroll and grants paid from a vault | Standing payments on mainnet |
 | Several heirs | One vault per heir, each with its own switch (one vault can't be split while sealed) |
 | Savings goals, with progress as deposits arrive | The goal kept in the holder's own NEAR account |
@@ -652,8 +653,9 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 The full plan, with what's shipped, what's next and what we've decided not to do, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). In short:
 
-- **Next:** sending a vault as a link straight from a wallet, with a sealed note; sealed notes between
-  accounts; email alerts; a simpler navigation built around the vault; savings goals.
+- **Next:** the first sale of a vault through NEAR Intents on mainnet (built and checked against the
+  Verifier; [docs/features/intents.md](docs/features/intents.md)); sealed notes between accounts;
+  email alerts; a simpler navigation built around the vault; savings goals.
 - **Later:** an independent audit, then mainnet, with funding from any token through NEAR Intents;
   then Bearer as a protocol other apps build on, through a stable SDK and versioned contracts.
 

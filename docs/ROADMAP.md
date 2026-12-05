@@ -52,7 +52,12 @@ test behind each threat.
 ## Next (planned, not built)
 
 Small, self-contained steps that make Bearer easier to use. Each ships on the site only after it
-works on testnet.
+works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real trade there.
+
+- **Sell a vault through NEAR Intents.** Built: the SDK makes the whole sale (deposit, both signed
+  intents, settlement, withdrawal), and the Verifier on mainnet accepted its signed intents in a
+  simulation ([intents](features/intents.md)). Next: the first real trade, with the one-vault
+  mainnet proof, then selling from the site.
 
 - **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.
 - **Email alerts.** The bell, browser alerts and calendar reminders cover most of it; email needs a

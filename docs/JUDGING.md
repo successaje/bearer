@@ -19,6 +19,16 @@ signer, and every withdrawal is a signature the Bearer contract asks it for.
 | A withdrawal is a `sign` request to the MPC signer, checked when it comes back | `contracts/bearer/src/withdraw_btc.rs`, `withdraw_evm.rs`, `withdraw_sol.rs` (each calls `"sign"`); `contracts/bearer/src/mpc.rs` (`parse_response`, `verify_ecdsa`, low-S) |
 | Real execution, not a demo: confirmed withdrawals on all three chains, from the locked contract | README, "What has been demonstrated"; transaction links in `docs/SPIKES.md`; re-checked by `pnpm verify` (`scripts/verify.mjs`) |
 
+**NEAR Intents: a sealed vault sold for USDC through `intents.near`.** Built in the SDK and
+checked against the mainnet Verifier; the first real trade on mainnet hasn't run yet.
+
+| What | Where |
+|---|---|
+| The whole sale: deposit (`nft_transfer_call`), the seller's and buyer's `token_diff` intents, NEP-413 payloads, the Verifier's fee closure, `execute_intents`, `nft_withdraw` | `packages/sdk/src/intents.ts` (`vaultSaleIntents`, `buyerDebit`, `nep413Hash`, `signedNep413`, `depositVaultCall`, `executeIntentsCall`, `withdrawVaultCall`) |
+| Tested against the Verifier's own NEP-413 test vector and fee formulas | `packages/sdk/src/intents.test.ts` (`pnpm --filter @bearer/sdk test`, run in CI) |
+| Checked against `intents.near` on mainnet with no funds: a signed sale passes every check up to the balances; a tampered signature and an unregistered key are refused | `contracts/tests/spike/intents-mainnet.ts` (`check`), report in `contracts/tests/spike/reports/intents-check-*.json` |
+| The mainnet trade, each paid step behind `CONFIRM_MAINNET` | `contracts/tests/spike/intents-mainnet.ts` (`register`, `list`, `fund`, `swap`, `take`, `cashout`) |
+
 **NEAR AI, with attestation fetched with a fresh nonce and verified.**
 
 | What | Where |

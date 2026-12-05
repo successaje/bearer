@@ -75,6 +75,7 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm --filter @bearer/sdk typecheck
+      - run: pnpm --filter @bearer/sdk test
       - run: pnpm --filter @bearer/contract-tests typecheck
       # Mock mode, the default: no environment needed.
       - run: pnpm build

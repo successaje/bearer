@@ -5,13 +5,17 @@
   "type": "module",
   "description": "Shared Bearer vault types and helpers for the contract, scripts and web app",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./intents": "./src/intents.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "typescript": "^5"
+    "@noble/curves": "2.4.0",
+    "typescript": "^5",
+    "vitest": "^5.1.0"
   },
   "dependencies": {
     "@noble/hashes": "2.4.0",

@@ -1,14 +1,15 @@
 # Sealed notes
 
-**Where:** `/claim`, when passing a vault on as a new link ("A sealed note, for whoever opens it"),
-and on `/claim` for whoever opens that link · **Code:** `apps/web/src/lib/vault/sealed-note.ts` ·
+**Where:** a vault's page, in "Send as a link", and `/claim`, when passing a vault on as a new link
+("A sealed note, for whoever opens it"); shown on `/claim` to whoever opens that link · **Code:** `apps/web/src/lib/vault/sealed-note.ts` ·
 **Status:** built
 
 **For:** anyone sending a vault as a gift, and anyone checking what Bearer keeps private.
 
 ## What it is
 
-When you pass a vault on as a link, you can add a short note: "Happy 18th, Zara. This was always
+When you send a vault as a link, from your wallet or by passing on a link you hold, you can add a
+short note: "Happy 18th, Zara. This was always
 yours." Whoever opens the link sees it above the vault. Nobody else can read it: not Bearer, not
 NEAR's indexers, not anyone reading the chain.
 

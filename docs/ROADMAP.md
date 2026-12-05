@@ -17,7 +17,8 @@ Each contract is reproducibly built and locked.
   QR, and the moment a new holder receives it.
 - **The market:** sealed vaults sold from escrow, buyer first.
 - **Scheduled hand-overs** on a date.
-- **Bearer links:** a sealed vault sent as a link, opened with no wallet or account.
+- **Bearer links:** a sealed vault sent as a link, opened with no wallet or account, and sent from a
+  wallet on the vault's page in one approval ([bearer links](features/bearer-links.md)).
 - **The vault page** in tabs: Overview, Inside, History, Attack lab, Technical.
 - **Lending:** borrow NEAR against a sealed vault; repay to get it back, or the lender takes it.
 - **"If I go quiet":** a dead man's switch that hands a vault to someone you name.
@@ -53,8 +54,6 @@ test behind each threat.
 Small, self-contained steps that make Bearer easier to use. Each ships on the site only after it
 works on testnet.
 
-- **Send as a link from a wallet,** with a sealed note. Today a link is made by passing a vault on
-  from another link; a wallet holder should be able to put a vault in a new link directly.
 - **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.
 - **Email alerts.** The bell, browser alerts and calendar reminders cover most of it; email needs a
   small service that watches the chain and keeps addresses, which costs privacy, so it waits for a

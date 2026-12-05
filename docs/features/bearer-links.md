@@ -20,6 +20,50 @@ passing the vault on leaves nothing behind for an old copy of the link.
 - **No contract changed.** The locked contract sees an ordinary account owning an NFT. Nothing in
   Bearer's rules is new: the vault is sealed or it isn't.
 
+## Sending a vault as a link from a wallet
+
+On a sealed vault's page, its holder, signed in with a wallet, presses **Send as a link**
+(`components/vault/send-link-sheet.tsx`, `lib/vault/send-link.ts`):
+
+1. **The link is made in the browser.** A fresh key, stored in this browser (localStorage, one per
+   vault) before anything moves. The sheet shows the link and its QR code, and asks the holder to
+   copy it first.
+2. **An optional sealed note**, for whoever opens it ([sealed-note.md](sealed-note.md)).
+3. **One approval in the wallet, two transactions:** 0.2 NEAR to the link's account for its holder's
+   fees (0.235 with a note), then `nft_transfer` of the vault to that account. The NEAR goes first, so
+   the link never holds the vault without fees. No coins move on Bitcoin, Base or Solana.
+4. **The note is sealed** by the link's own account, from that NEAR.
+5. **Done.** The sheet shows the link again, with a QR code and the system share sheet, to send in
+   any message. The browser forgets the key when the sender presses Done.
+
+Nothing about it is new to the locked contract: it's an ordinary transfer to an account.
+
+**Interruptions.** Every step checks what already happened: who holds the vault, whether the link is
+funded, whether its note is on chain. A wallet that redirects, a reload or an error leaves the link
+in this browser, and the vault's page says so ("You started sending this vault as a link in this
+browser"), with the sheet to finish it. Cancel before the vault moves sends any NEAR that reached
+the link back to the wallet, minus its fee, and forgets the key.
+
+**Who sees it.** The button appears for a wallet holding a sealed vault. A holder who opened a link
+in the tab passes it on from `/claim` instead, which also sweeps the old link.
+
+**Checked on testnet.** `pnpm --filter web check:send-link` runs the page's own code
+(`moveVaultIntoLink`, `writeLinkNote`), with a test account's key signing in place of the wallet.
+bob's test vault No. 0057 ("🧪 Send-as-a-link test", made for this check and used for nothing else)
+went into a fresh link: NEAR first
+([tx](https://testnet.nearblocks.io/txns/65xQmd7GTHQJ2pTYd7efeoWWu5ACf1EXEGQZoCh7sxN5)), then the
+vault ([tx](https://testnet.nearblocks.io/txns/CFTWy3SSeefyYWiKH4RhWdFKhhcjrvntd9UdJXqAXzh4)), then
+the note, written by the link's own account
+([tx](https://testnet.nearblocks.io/txns/AtqPyWvzA1PPV79QrLxpqBpsZaeodfagADSUuUzT5CKS)). The link
+held the vault, sealed with no signature ever requested, with 0.2077 NEAR spendable for its holder;
+the note on chain was ciphertext that the link's key opened and another key couldn't. Running the
+send and the note again changed nothing. The link then handed the vault back to bob, still sealed
+([tx](https://testnet.nearblocks.io/txns/2XSsjdwZwZwnMCV2pWbcfukpFnY1ue269QLN1cHoBhwv)), and its
+NEAR went back too. 15 of 15 checks; the report, with transaction hashes and no key, is
+`apps/web/scripts/reports/send-link-57-2026-12-05.json`. In the browser, the sheet, the unfinished-send
+notice and Cancel were checked against testnet; the wallet's approval itself needs a signed-in
+wallet and wasn't run from the page.
+
 ## What the holder can do (`/claim`)
 
 | | What happens | Afterwards |

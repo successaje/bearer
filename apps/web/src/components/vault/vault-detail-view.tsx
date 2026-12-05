@@ -33,6 +33,8 @@ import { IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, SCHEDULE_CONTRACT, STANDI
 import { useContractFacts, useListing, useLoan, useNow, useObservation, useSchedule, useStandingPlan, useSwitch, useVault, useVaultHistory, useWithdrawals } from "@/lib/vault/hooks";
 import { CHAIN_META, formatAmount, formatDate, formatUsd, nsToMs, REFERENCE_PRICES, shortAccount, truncateMiddle, vaultNumber } from "@/lib/vault/format";
 import { fiveQuestions, isSealed, observedUsd, vaultReport, vaultStatus } from "@/lib/vault/report";
+import { parseLinkKey } from "@/lib/vault/bearer-link";
+import { newPendingSend, pendingSend, savePendingSend, type PendingSend } from "@/lib/vault/send-link";
 import { Activity } from "./activity";
 import { AttackLab } from "./attack-lab";
 import { BreakSealSheet } from "./break-seal-sheet";
@@ -40,6 +42,7 @@ import { FiveQuestions } from "./five-questions";
 import { FundSheet } from "./fund-sheet";
 import { ReceivedMoment, useJustReceived } from "./received-moment";
 import { RecipientChecklist } from "./recipient-checklist";
+import { SendLinkSheet } from "./send-link-sheet";
 import { SealPanel } from "./seal-panel";
 import { SlotCard, SlotCardSkeleton } from "./slot-card";
 import { CustodyRail, HoldingsRail, RulesRail, VerifyRail } from "./tab-rail";
@@ -53,7 +56,7 @@ import { VaultStatusBadge } from "./vault-status-badge";
 import { WithdrawSheet } from "./withdraw-sheet";
 import { WithdrawalsList } from "./withdrawals-list";
 
-type SheetName = "transfer" | "break" | "withdraw" | "fund" | "list" | "buy" | "schedule" | "borrow" | "lend" | "switch" | "standing";
+type SheetName = "transfer" | "link" | "break" | "withdraw" | "fund" | "list" | "buy" | "schedule" | "borrow" | "lend" | "switch" | "standing";
 
 /** The page below the card, one tab at a time. Each tab has a link: /v/1#attack-lab opens that tab. */
 const TABS = [
@@ -148,8 +151,10 @@ export function VaultDetailView() {
   const planQuery = useStandingPlan(id);
   const facts = useContractFacts();
   const now = useNow(1000);
-  const { accountId, ready, openConnect } = useWallet();
+  const { accountId, ready, openConnect, link } = useWallet();
   const [sheet, setSheet] = useState<SheetName | null>(null);
+  // The link a "Send as a link" is putting this vault into, kept in this browser until Done.
+  const [sending, setSending] = useState<PendingSend | null>(null);
   // The listing being bought, kept so the success screen survives the listing's removal.
   const [buying, setBuying] = useState<MarketListing | null>(null);
   // Likewise the loan being funded: the lender sees the terms they agreed to, even as the loan changes.
@@ -191,10 +196,43 @@ export function VaultDetailView() {
   const plan = planQuery.data ?? null;
   const inPlan = !!plan && vault.owner_id === STANDING_CONTRACT;
   const escrowed = inEscrow || inSchedule || pledged || inSwitch || inPlan;
+  // A send to a link this browser started and hasn't finished: a wallet redirect, a reload or an error.
+  const unfinished = sheet === "link" ? null : pendingSend(vault.token_id);
+  const unfinishedMoved = !!unfinished && vault.owner_id === parseLinkKey(unfinished.seed)?.accountId;
+
+  function sendAsLink() {
+    if (!accountId || !vault) return;
+    const p = pendingSend(vault.token_id) ?? newPendingSend(accountId, vault.token_id);
+    if (!savePendingSend(p)) {
+      return toast.error("This browser won't keep a new link, so sending from here could lose the vault.", { description: "Transfer it to a NEAR account instead." });
+    }
+    setSending(p);
+    setSheet("link");
+  }
 
   return (
     <Shell>
-      {wasOwner && handedAt && !(inEscrow && listing.seller === accountId) && !(inSchedule && scheduled.giver === accountId) && !(pledged && loan.borrower === accountId) && !(inSwitch && sw.owner === accountId) && !(inPlan && plan.giver === accountId) ? (
+      {unfinished ? (
+        <Callout tone="info" icon={<Link2 />} className="mb-8">
+          <p className="font-medium text-fg">
+            {unfinishedMoved ? `Vault ${vaultNumber(vault.token_id)} is in the link you made in this browser.` : "You started sending this vault as a link in this browser."}
+          </p>
+          <p className="mt-0.5 text-fg-2">
+            {unfinishedMoved ? "Copy the link and send it, then press Done. " : "Nothing is lost: finish sending it, or cancel. "}
+            <button
+              type="button"
+              onClick={() => {
+                setSending(unfinished);
+                setSheet("link");
+              }}
+              className="font-medium text-accent hover:underline"
+            >
+              Open it
+            </button>
+          </p>
+        </Callout>
+      ) : null}
+      {wasOwner && handedAt && !unfinishedMoved && !(inEscrow && listing.seller === accountId) && !(inSchedule && scheduled.giver === accountId) && !(pledged && loan.borrower === accountId) && !(inSwitch && sw.owner === accountId) && !(inPlan && plan.giver === accountId) ? (
         <Callout tone="warn" icon={<History />} className="mb-8">
           <p className="font-medium text-fg">
             You handed this vault to {shortAccount(vault.owner_id)} on {formatDate(nsToMs(handedAt.since_ns))}. You can&apos;t withdraw from it.
@@ -315,6 +353,12 @@ export function VaultDetailView() {
                     <Send className="size-4" />
                     Transfer
                   </Button>
+                  {!IS_SIMULATED && !link ? (
+                    <Button onClick={sendAsLink} disabled={!vault.keys}>
+                      <Link2 className="size-4" />
+                      Send as a link
+                    </Button>
+                  ) : null}
                   {SCHEDULE_CONTRACT ? (
                     <Button onClick={() => setSheet("schedule")} disabled={!vault.keys}>
                       <CalendarClock className="size-4" />
@@ -570,6 +614,21 @@ export function VaultDetailView() {
           vault={vault}
           observations={observations}
           signer={accountId}
+        />
+      ) : null}
+      {sending && sending.tokenId === vault.token_id && !IS_SIMULATED ? (
+        // Stays mounted after the vault moves, so the link can still be copied and the send finished.
+        <SendLinkSheet
+          open={sheet === "link"}
+          onOpenChange={(o) => setSheet(o ? "link" : null)}
+          vault={vault}
+          observations={observations}
+          pending={sending}
+          signer={isOwner && !link ? accountId : null}
+          onDone={() => {
+            setSheet(null);
+            setSending(null);
+          }}
         />
       ) : null}
       {accountId && observations && (isOwner || sheet === "break") ? (

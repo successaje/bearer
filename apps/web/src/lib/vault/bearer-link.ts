@@ -114,7 +114,9 @@ export function clearPendingPass(from: string) {
 
 /* ---------- signing NEAR transactions with the link's key ---------- */
 
-type Action = { kind: "call"; call: FunctionCall } | { kind: "transfer"; yocto: bigint };
+/** One action in a NEAR transaction: a function call, or plain NEAR sent to the receiver. */
+export type TxAction = { kind: "call"; call: FunctionCall } | { kind: "transfer"; yocto: bigint };
+type Action = TxAction;
 
 /** Borsh, just enough for a NEAR transaction with function calls and transfers. */
 class Borsh {
@@ -195,7 +197,10 @@ export async function linkBalance(accountId: string, finality: "final" | "optimi
 const lastNonces = new Map<string, bigint>();
 
 /** The link's key as a wallet: builds, signs and sends each transaction in the browser. */
-export function linkWallet(key: LinkKey): WalletAdapter & { transfer(receiverId: string, yocto: bigint): Promise<{ txHash: string }> } {
+export function linkWallet(key: LinkKey): WalletAdapter & {
+  transfer(receiverId: string, yocto: bigint): Promise<{ txHash: string }>;
+  sendActions(receiverId: string, actions: TxAction[]): Promise<{ txHash: string; returnValue: unknown }>;
+} {
   const publicKey = `ed25519:${base58.encode(key.publicKey)}`;
 
   async function accessKey() {
@@ -259,5 +264,6 @@ export function linkWallet(key: LinkKey): WalletAdapter & { transfer(receiverId:
       return out;
     },
     transfer: (receiverId, yocto) => send(receiverId, [{ kind: "transfer", yocto }]),
+    sendActions: send,
   };
 }

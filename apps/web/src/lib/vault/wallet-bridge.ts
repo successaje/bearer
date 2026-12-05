@@ -3,6 +3,7 @@
 import type { FunctionCall, WalletAdapter } from "@bearer/sdk";
 import type { NearConnector } from "@hot-labs/near-connect";
 import { NEAR_RPC } from "@/lib/config";
+import type { TxAction } from "./bearer-link";
 
 let connector: Promise<NearConnector> | null = null;
 let account: string | null = null;
@@ -49,6 +50,22 @@ const toActions = (calls: FunctionCall[]) =>
 function result(outcome: Outcome) {
   if (outcome.status?.Failure) throw new Error(JSON.stringify(outcome.status.Failure));
   return { txHash: outcome.transaction.hash, returnValue: decodeReturn(outcome.status?.SuccessValue) };
+}
+
+/**
+ * Transactions with plain NEAR transfers as well as calls, signed by the wallet picked in
+ * near-connect in one approval (not by an open Bearer link). Used by "Send as a link".
+ */
+export async function sendWithWallet(txs: { receiverId: string; actions: TxAction[] }[]) {
+  if (link) throw new Error("A Bearer link is open in this tab. Sign in with your wallet to send from it.");
+  const wallet = await (await getConnector()).wallet();
+  const outcomes = (await wallet.signAndSendTransactions({
+    transactions: txs.map((t) => ({
+      receiverId: t.receiverId,
+      actions: t.actions.map((a) => (a.kind === "transfer" ? { type: "Transfer" as const, params: { deposit: a.yocto.toString() } } : toActions([a.call])[0])),
+    })),
+  })) as unknown as Outcome[];
+  return outcomes.map(result);
 }
 
 /** @bearer/sdk's wallet interface: the open Bearer link, or the wallet the user picked in near-connect. */

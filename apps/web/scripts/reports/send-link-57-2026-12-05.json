@@ -1,0 +1,83 @@
+{
+  "token_id": "57",
+  "sender": "bob.bearer-1108-ffb3.testnet",
+  "link_account": "c8cf453d0e8add7452e066abfbfa6990db76bab8678335c74f12d817c72d51a1",
+  "transactions": {
+    "fund_link": "65xQmd7GTHQJ2pTYd7efeoWWu5ACf1EXEGQZoCh7sxN5",
+    "vault_to_link": "CFTWy3SSeefyYWiKH4RhWdFKhhcjrvntd9UdJXqAXzh4",
+    "note": "AtqPyWvzA1PPV79QrLxpqBpsZaeodfagADSUuUzT5CKS",
+    "link_to_sender": "2XSsjdwZwZwnMCV2pWbcfukpFnY1ue269QLN1cHoBhwv",
+    "sweep": "46Un9zVJrZHR5cNXjD4KPAET4UQBW7jSkKPmqju5m9mV"
+  },
+  "steps": [
+    {
+      "label": "bob.bearer-1108-ffb3.testnet made test vault No. 0057",
+      "pass": true,
+      "detail": "https://testnet.nearblocks.io/txns/FNYC677gu2cHdug1hXpN1XTokVcz9bMc8kq4BSkXho7j"
+    },
+    {
+      "label": "the wallet is asked for two transactions: NEAR to the link, then the vault",
+      "pass": true,
+      "detail": "0.2350 NEAR, then nft_transfer"
+    },
+    {
+      "label": "NEAR reached the link's account first",
+      "pass": true,
+      "detail": "https://testnet.nearblocks.io/txns/65xQmd7GTHQJ2pTYd7efeoWWu5ACf1EXEGQZoCh7sxN5"
+    },
+    {
+      "label": "then the vault",
+      "pass": true,
+      "detail": "https://testnet.nearblocks.io/txns/CFTWy3SSeefyYWiKH4RhWdFKhhcjrvntd9UdJXqAXzh4"
+    },
+    {
+      "label": "the link's own account sealed the note into SocialDB",
+      "pass": true,
+      "detail": "https://testnet.nearblocks.io/txns/AtqPyWvzA1PPV79QrLxpqBpsZaeodfagADSUuUzT5CKS"
+    },
+    {
+      "label": "the link holds the vault",
+      "pass": true
+    },
+    {
+      "label": "still sealed, no signature ever requested",
+      "pass": true
+    },
+    {
+      "label": "the link has NEAR for its holder's fees",
+      "pass": true,
+      "detail": "0.2077 NEAR spendable"
+    },
+    {
+      "label": "the note on chain is ciphertext",
+      "pass": true
+    },
+    {
+      "label": "the link's key opens it",
+      "pass": true
+    },
+    {
+      "label": "another key can't",
+      "pass": true
+    },
+    {
+      "label": "sending again changes nothing",
+      "pass": true
+    },
+    {
+      "label": "sealing the note again changes nothing",
+      "pass": true
+    },
+    {
+      "label": "the link handed it back to bob.bearer-1108-ffb3.testnet, still sealed",
+      "pass": true,
+      "detail": "https://testnet.nearblocks.io/txns/2XSsjdwZwZwnMCV2pWbcfukpFnY1ue269QLN1cHoBhwv"
+    },
+    {
+      "label": "the link's NEAR went back to the sender",
+      "pass": true,
+      "detail": "0.1973 NEAR, https://testnet.nearblocks.io/txns/46Un9zVJrZHR5cNXjD4KPAET4UQBW7jSkKPmqju5m9mV"
+    }
+  ],
+  "passed": true
+}

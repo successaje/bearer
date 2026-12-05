@@ -76,6 +76,7 @@ checked against the mainnet Verifier; the first real trade on mainnet hasn't run
 | Proving you hold a vault without handing anything over: a NEP-413 signed message, checked on the server, nothing stored | `apps/web/src/app/api/holders/route.ts`, `apps/web/src/lib/holders/nep413.ts` |
 | Permissions the user can take back | the switch (`contracts/switch`: take it back), the schedule (cancellable if set so), standing payments (stoppable if set so) |
 | Portable: a standard NEP-171 NFT, and an SDK to read and move vaults | `contracts/bearer/src/transfer.rs` (NEP-171), `packages/sdk` |
+| Anyone can check a vault before taking it, without trusting Bearer's site: one call, from public endpoints, with each fact's source | `packages/sdk/src/seal.ts` (`checkSeal`, tested in `seal.test.ts`), served as `/api/seal/<id>` and `/badge/<id>.svg` (`apps/web/src/lib/seal/`), and to AI agents by `packages/mcp` ([features/seal-check.md](features/seal-check.md)) |
 
 ## Privacy & Confidentiality (30%)
 
@@ -104,6 +105,11 @@ contract for a signature on them (`ERR_NOT_OWNER`). So the rule has to live in t
 the vault. The standing-payments contract owns it for the plan's life, asks for exactly one payment
 per period (`payment`, `collect`, with `ERR_FEE_TOO_HIGH` and `checked_address`), and is locked like
 the rest. See `docs/features/standing.md`.
+
+What agents do get is the other side of a hand-over: `packages/mcp` is an MCP server with two
+read-only tools, `check_vault` and `vaults_held_by`, so an agent receiving a vault from someone it
+doesn't know checks, live, that nobody who held it before can take its coins out. It holds no key
+and can't send anything (`packages/mcp/src/protocol.ts`, 7 tests in CI).
 
 ## Real execution, not simulation
 

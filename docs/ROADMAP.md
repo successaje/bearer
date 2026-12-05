@@ -46,6 +46,8 @@ Each contract is reproducibly built and locked.
 - **Calendar reminders** for a switch's check-ins and a schedule's date, made in the browser: no
   email, no server.
 - **Market sorting** by newest, price or what's inside.
+- **The seal check, anywhere:** one SDK call, a JSON endpoint, a live badge for any page, and an MCP
+  server so AI agents can check a vault before accepting it ([seal check](features/seal-check.md)).
 - **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked

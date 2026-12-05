@@ -13,7 +13,7 @@ held the vault before could still take its coins out.
 
 Both read public data only: NEAR testnet's RPC and the vault's chains' public endpoints. There is no
 key in the server and no tool that sends anything. The checks come from `@bearer/sdk/seal`
-(`packages/sdk/src/seal.ts`); the protocol is `src/protocol.ts`, about 200 lines with no
+(`packages/sdk/src/seal.ts`); the protocol is `src/protocol.ts`, under 200 lines with no
 dependencies.
 
 ## Run it

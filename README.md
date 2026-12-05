@@ -12,7 +12,8 @@ Bitcoin, Base or Solana, and whoever receives it can check from the chain that n
 anything away first. When they break the seal, the coins are theirs.
 
 Each vault is a NEAR NFT, and that's why it fits everywhere: anything that can hold an NFT can hold
-a vault. A wallet, Bearer's market, a loan, a will-like switch, or NEAR Intents, where a sealed
+a vault. A wallet, Bearer's market, a loan, a switch that passes it on if its owner goes quiet, or
+NEAR Intents, where a sealed
 vault can be sold for USDC in one settlement. (The Intents sale is built and checked against the
 mainnet Verifier; its first real trade hasn't run yet.)
 
@@ -65,6 +66,12 @@ to check:
 | Refuse signatures around a sale | Signing is blocked for a period, such as an ownership epoch | That no signature from before that period is still waiting to be broadcast |
 | **The seal (Bearer)** | A sealed vault can't get a signature at all, and only sealed vaults change hands | Nothing beyond the vault's live state: 0 signatures, ever |
 
+The trade-off: a vault is a container you pass on, not a wallet you spend from. A design that keeps
+a record of signatures can let a wallet be used day to day and sold later; a Bearer vault can't be
+used and then passed on, because opening it is final. To use the coins and hand them on again, the
+holder opens the vault and withdraws into a fresh sealed vault, which starts at 0 signatures, for
+one network fee on each chain. That's how vault No. 0009 was filled, from vault No. 0006.
+
 Bitcoin changes hands without a Bitcoin transaction. On testnet, a sealed vault holding 684,666
 sats moved to a new holder in one NEAR transaction, and the coins stayed at the vault's address
 until the new holder opened it and withdrew. A hand-over is final in about 5 seconds for 0.0004
@@ -100,9 +107,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   vault before the seller is paid ([market](docs/features/market.md)). Through NEAR Intents, sell it
   for USDC in one settlement, with no bridge ([intents](docs/features/intents.md); built, first
   mainnet trade not run).
-- **Software that accepts vaults.** An app or an agent receiving a vault from someone it doesn't
-  trust reads the same two facts a person does, sealed and 0 signatures, through the SDK
-  ([`packages/sdk`](packages/sdk/)).
+- **Software that accepts vaults.** An app or an AI agent receiving a vault from someone it doesn't
+  know runs the same check a person does: one SDK call, a JSON endpoint, a live badge for any
+  listing, or an MCP server any agent can call ([seal check](docs/features/seal-check.md)).
 - **Collateral.** Borrow NEAR against a sealed vault without selling it; repay to get it back, or
   the lender takes it ([lending](docs/features/lend.md)).
 - **Vaults that pay.** An allowance or a salary paid from a vault's own coins, a fixed amount every
@@ -126,6 +133,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   open model in attested enclaves read the vault's live facts. "Ask privately" encrypts a question
   end to end in the browser, to an enclave the browser attests itself; Bearer's server only relays
   ciphertext ([private ask](docs/features/private-ask.md)).
+- **The seal check, anywhere.** `checkSeal(46)` in the SDK, `/api/seal/46` for any app,
+  `/badge/46.svg` for any page, and two read-only MCP tools for agents, each giving pass, caution or
+  fail with the reasons ([seal check](docs/features/seal-check.md)).
 - **Keys stay with people.** A link's key never reaches a server, and a sealed note is encrypted in
   the sender's browser.
 - **NEAR Intents.** The whole sale is in the SDK, tested against the Verifier's own vectors, and
@@ -161,8 +171,9 @@ comes next and what we won't do.
 **The code:**
 
 - [contracts/](contracts/): the eight NEAR contracts, with their [locked builds](contracts/res/)
-- [packages/sdk](packages/sdk/): `@bearer/sdk`, for wallets and apps that read or move vaults, and
-  the NEAR Intents sale
+- [packages/sdk](packages/sdk/): `@bearer/sdk`, for wallets and apps that check, read or move
+  vaults, and the NEAR Intents sale
+- [packages/mcp](packages/mcp/): an MCP server AI agents call to check a vault before accepting it
 - [apps/web](apps/web/): the site
 - CI: [tests and secret scan](https://github.com/successaje/bearer/actions/workflows/ci.yml) ·
   [locked contracts rebuilt](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml) ·
@@ -220,6 +231,21 @@ remove network, contract or key-management risk.
 | NEAR Intents (`intents.near`) | `packages/sdk/src/intents.ts` | A sealed vault sold for USDC in one atomic settlement: deposited with `nft_transfer_call`, traded with two signed `token_diff` intents. Checked against the mainnet Verifier; the first real trade hasn't run yet ([intents.md](docs/features/intents.md)) |
 | NEAR AI Cloud (attested enclaves, E2EE v4) | `apps/web/src/lib/nearai/` | "Is it safe to accept?" and loan risk notes, shown only after the enclaves' Intel TDX and NVIDIA attestation and the reply's signature verify; "Ask privately", encrypted in the browser to an attested enclave key ([risk note](docs/features/risk-note.md), [private ask](docs/features/private-ask.md)) |
 | NEP-413 signed messages | `apps/web/src/app/api/holders/route.ts` | A holder proves they hold a vault, to open its holders-only page, without moving it |
+
+## Related work
+
+- **Token-bound accounts (ERC-6551).** An NFT owns an account, and control passes with the NFT.
+  The account lives on the same EVM chain as its NFT, so it can't hold native Bitcoin, and a buyer
+  still has to check what it approved before the sale. Bearer controls native coins on chains where
+  a signed transaction can't be revoked, which is why it needs the seal.
+- **Wallet NFTs that keep a record of signatures.** Other designs on Chain Signatures record each
+  signature request and pause signing while a token is for sale; the buyer checks that no earlier
+  signature can still be used. They allow a wallet that's used and then sold. Bearer gives that up
+  for a check that needs nothing but the live state (the table under [The seal](#the-seal)).
+- **NEAR accounts that change hands.** House of Stake's TLAs are keyless named accounts whose
+  control moves on chain. Bearer builds on them: a vault can rent one as its name. Any transferable
+  account that can request chain signatures faces the same question of a withdrawal signed before
+  the hand-over; the seal is one answer to it.
 
 ## What has been demonstrated
 
@@ -459,6 +485,7 @@ deployed on NEAR testnet, reproducibly built and locked; a link needs no contrac
 | `/v/[id]/certificate` | A printable bearer certificate, one A4 page, with a QR code to the live seal |
 | `/proof` | Live checks against NEAR testnet, every locked contract's keys and build, every measured number, and the threat table |
 | `/derive` | Recompute a vault's three addresses in the browser from the MPC root keys |
+| `/badge/[id].svg` · `/api/seal/[id]` | The seal check for anywhere else: a live badge for a listing, a README or a prize page, and the same check as JSON for any app ([docs/features/seal-check.md](docs/features/seal-check.md)) |
 | `/nft/[id].svg` | The vault NFT's image: its rosette and portrait, drawn from its keys, with its live seal and the band of whichever contract holds it |
 
 Each one is described in [docs/features](docs/features).
@@ -560,9 +587,10 @@ The full plan, with what's shipped, what's next and what we've decided not to do
 
 - **Revenue.** The market contract on testnet takes no fee. The mainnet market would take 0.5% of
   each sale; it would be a new contract, since the testnet one is locked and can't change.
-- **Integration.** `packages/sdk` is the surface for wallets, OTC desks and apps: read a vault, check
-  its seal and signatures, then create, transfer, list, buy or schedule, with its testnet client,
-  and sell through NEAR Intents.
+- **Integration.** `packages/sdk` is the surface for wallets, OTC desks and apps: check a vault
+  before accepting it, read it, then create, transfer, list, buy or schedule, with its testnet
+  client, and sell through NEAR Intents. Apps that don't use the SDK call `/api/seal`, and agents
+  use the MCP server.
 - **Mainnet.** An independent audit is the gate to mainnet. We'd fund it with a NEAR ecosystem
   grant.
 
@@ -581,7 +609,8 @@ contracts/earn      vault earnings: NEAR streamed to a vault, claimed by whoever
 contracts/mock-signer   an MPC signer stand-in for the sandbox
 contracts/mock-receiver an NFT receiver that breaks the seal in its transfer callback (T6, sandbox only)
 contracts/tests     sandbox tests (near-sandbox) and testnet and mainnet scripts
-packages/sdk        shared types, the client interface, and the NEAR Intents sale
+packages/sdk        shared types, the client interface, the seal check, and the NEAR Intents sale
+packages/mcp        an MCP server: the seal check as two read-only tools for AI agents
 docs                architecture, threat model, decisions, spikes, and one page per web feature
 ```
 

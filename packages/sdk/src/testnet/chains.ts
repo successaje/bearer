@@ -3,20 +3,16 @@ import { keccak_256 } from "@noble/hashes/sha3.js";
 import { base58, base64, hex } from "@scure/base";
 import type { BtcWithdrawParams, ChainTag, EvmWithdrawParams, SolWithdrawParams, WithdrawalStage } from "../types";
 import { BASE_SEPOLIA_CHAIN_ID, BTC_DUST, EXPLORERS, btcVsize, type TestnetEndpoints } from "./config";
-import { btcFeeRate } from "./observe";
+import { btcFeeRate, evmFees } from "./observe";
 import { RpcError, getJson, jsonRpc } from "./rpc";
 
 /* ---------- building the contract's withdrawal parameters ---------- */
 
 export async function evmParams(from: string, to: string, amountWei: string, ep: TestnetEndpoints): Promise<EvmWithdrawParams> {
-  const [nonce, block, tip] = await Promise.all([
+  const [nonce, { maxFee, priority }] = await Promise.all([
     jsonRpc<string>(ep.evm, "eth_getTransactionCount", [from, "pending"]),
-    jsonRpc<{ baseFeePerGas: string }>(ep.evm, "eth_getBlockByNumber", ["latest", false]),
-    jsonRpc<string>(ep.evm, "eth_maxPriorityFeePerGas", []).catch(() => "0xf4240"), // 0.001 gwei
+    evmFees(ep),
   ]);
-  const priority = BigInt(tip);
-  // Twice the base fee leaves room for a few full blocks before the transaction is underpriced.
-  const maxFee = BigInt(block.baseFeePerGas) * 2n + priority;
   return {
     chain_id: String(BASE_SEPOLIA_CHAIN_ID),
     nonce: String(BigInt(nonce)),

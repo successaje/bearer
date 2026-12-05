@@ -3,7 +3,7 @@
 import type { MarketListing, VaultLoan } from "@bearer/sdk";
 import { contentsOf } from "@/lib/card/vault-art";
 import { mergeHistory, recordEvents } from "@bearer/sdk";
-import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, PackageOpen, Repeat, Send, ShieldCheck, Store, Swords } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, PackageOpen, PackagePlus, Repeat, Send, ShieldCheck, Store, Swords } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import { Tabs } from "radix-ui";
@@ -38,6 +38,8 @@ import { newPendingSend, pendingSend, savePendingSend, type PendingSend } from "
 import { Activity } from "./activity";
 import { AttackLab } from "./attack-lab";
 import { BreakSealSheet } from "./break-seal-sheet";
+import { ResealSheet } from "./reseal-sheet";
+import { ResealStatus } from "./reseal-status";
 import { FiveQuestions } from "./five-questions";
 import { FundSheet } from "./fund-sheet";
 import { ReceivedMoment, useJustReceived } from "./received-moment";
@@ -56,7 +58,7 @@ import { VaultStatusBadge } from "./vault-status-badge";
 import { WithdrawSheet } from "./withdraw-sheet";
 import { WithdrawalsList } from "./withdrawals-list";
 
-type SheetName = "transfer" | "link" | "break" | "withdraw" | "fund" | "list" | "buy" | "schedule" | "borrow" | "lend" | "switch" | "standing";
+type SheetName = "transfer" | "link" | "break" | "withdraw" | "reseal" | "fund" | "list" | "buy" | "schedule" | "borrow" | "lend" | "switch" | "standing";
 
 /** The page below the card, one tab at a time. Each tab has a link: /v/1#attack-lab opens that tab. */
 const TABS = [
@@ -404,6 +406,12 @@ export function VaultDetailView() {
                     <ArrowUpRight className="size-4" />
                     Withdraw
                   </Button>
+                  {!IS_SIMULATED ? (
+                    <Button onClick={() => setSheet("reseal")} disabled={!observations || !observations.some((o) => BigInt(o.confirmed) > 0n)}>
+                      <PackagePlus className="size-4" />
+                      Reseal into a new vault
+                    </Button>
+                  ) : null}
                   <Button onClick={() => setSheet("fund")}>
                     <ArrowDownLeft className="size-4" />
                     Deposit
@@ -414,6 +422,7 @@ export function VaultDetailView() {
           ) : null}
           {/* What holds the vault, then what's attached to it: one stack, evenly spaced. */}
           <div className="mt-7 flex flex-col gap-4 empty:hidden">
+            {isOwner && accountId && !sealed && !IS_SIMULATED ? <ResealStatus vault={vault} holder={accountId} /> : null}
             {inEscrow ? (
               <ListingPanel
                 listing={listing}
@@ -639,6 +648,9 @@ export function VaultDetailView() {
           observations={observations}
           signer={accountId}
         />
+      ) : null}
+      {isOwner && accountId && observations && !sealed && !IS_SIMULATED ? (
+        <ResealSheet open={sheet === "reseal"} onOpenChange={(o) => setSheet(o ? "reseal" : null)} vault={vault} observations={observations} signer={accountId} />
       ) : null}
       {isOwner && accountId && observations ? (
         <WithdrawSheet

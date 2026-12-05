@@ -1,0 +1,129 @@
+{
+  "run_at": "2026-12-05T21:07:35.787Z",
+  "contract": "bearer.testnet",
+  "holder": "bob.bearer-1108-ffb3.testnet",
+  "from": "1",
+  "to": "58",
+  "before": {
+    "signatures": 31,
+    "withdrawals": 19
+  },
+  "after": {
+    "signatures": 32,
+    "withdrawals": 20
+  },
+  "legs": [
+    {
+      "chain": "btc",
+      "from": "tb1qw0n94gekxqdqlvhtrcys0a787z5jxtzphd9va7",
+      "to": "tb1q2hd22gdswk4tl6d5qac3qukq45qjuhnn6xvytx",
+      "balance": "0",
+      "amount": "0",
+      "fee": "0",
+      "status": "empty",
+      "note": null
+    },
+    {
+      "chain": "evm",
+      "from": "0x02f7ad77c02397a941ba832a866a24bec64b81e8",
+      "to": "0x025bd2769328cf175b66b177d577bb16261b3a6b",
+      "balance": "399747999999810",
+      "amount": "399516950745342",
+      "fee": "231049254468",
+      "status": "moves",
+      "note": "The fee shown is the most it can cost, Base's L1 data fee included; what isn't used stays at the old vault's address."
+    },
+    {
+      "chain": "sol",
+      "from": "Fet45A9Y5NLAuT9vUEgsJ6KseNawHGGZzPh22BdCkmij",
+      "to": "8zgWqsY4iWqoFvJ3GcKbWjXSGmF1hDGmwi9inLi1vKj4",
+      "balance": "0",
+      "amount": "0",
+      "fee": "0",
+      "status": "empty",
+      "note": null
+    }
+  ],
+  "withdrawals": [
+    {
+      "index": 19,
+      "chain": "evm",
+      "stage": "confirmed",
+      "chainTx": "0x8db63c9d1c84463cedcbe515807cc67733adbdf8fbb12844ea8149f0f14b9e65"
+    }
+  ],
+  "near_txs": [
+    "https://testnet.nearblocks.io/txns/FpY4jnydQFR6EyoYjXyvTs7WtkDLVKzH6DvvjsEWsnms"
+  ],
+  "left_in_from": {
+    "btc": "0",
+    "evm": "105019186482",
+    "sol": "0"
+  },
+  "in_target": {
+    "btc": "0",
+    "evm": "399516950745342",
+    "sol": "0"
+  },
+  "steps": [
+    {
+      "label": "bob.bearer-1108-ffb3.testnet holds opened vault 1",
+      "pass": true,
+      "detail": "bob.bearer-1108-ffb3.testnet, opened"
+    },
+    {
+      "label": "a clean new vault, \"From No. 0001\"",
+      "pass": true,
+      "detail": "No. 0058"
+    },
+    {
+      "label": "the vault the coins leave can't be the target",
+      "pass": true,
+      "detail": "Error: That's the vault the coins are leaving."
+    },
+    {
+      "label": "an opened vault (No. 38) can't be the target",
+      "pass": true,
+      "detail": "Error: It's opened, so it isn't a new seal."
+    },
+    {
+      "label": "a vault bob.bearer-1108-ffb3.testnet doesn't hold (No. 9) can't be the target",
+      "pass": true,
+      "detail": "Error: You don't hold it."
+    },
+    {
+      "label": "the plan moves something, each leg to the new vault's own address",
+      "pass": true
+    },
+    {
+      "label": "one NEAR transaction requested 1 withdrawal(s)",
+      "pass": true,
+      "detail": "#19 evm"
+    },
+    {
+      "label": "withdrawal #19 (evm) signed, broadcast and confirmed",
+      "pass": true,
+      "detail": "confirmed https://sepolia.basescan.org/tx/0x8db63c9d1c84463cedcbe515807cc67733adbdf8fbb12844ea8149f0f14b9e65"
+    },
+    {
+      "label": "No. 0001 is still opened, its signatures up by 1",
+      "pass": true,
+      "detail": "31 → 32"
+    },
+    {
+      "label": "No. 0058 is sealed with 0 signatures",
+      "pass": true
+    },
+    {
+      "label": "No. 0058 holds the evm that moved",
+      "pass": true,
+      "detail": "399516950745342 (moved 399516950745342)"
+    },
+    {
+      "label": "findReseal reads the link back from the chain",
+      "pass": true,
+      "detail": "No. 58, 2 leg(s)"
+    }
+  ],
+  "passed": true
+}

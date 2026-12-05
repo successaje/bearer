@@ -1,3 +1,5 @@
+import type { ResealLeg } from "./testnet/reseal";
+
 /**
  * Shared Bearer v3 types. They mirror the contract's JSON views exactly
  * (contracts/bearer/src/{lib,vault,evm,withdraw_evm}.rs); change both together.
@@ -691,6 +693,10 @@ export interface BearerClient {
   trackWithdrawal(tokenId: string, index: number): Promise<WithdrawalProgress>;
   /** Live adapter only: sends a signed withdrawal to its chain. Anyone may; it pays where the owner chose. */
   broadcast?(tokenId: string, index: number): Promise<WithdrawalProgress>;
+  /** Live adapter only: what moving an opened vault's coins into a clean sealed vault would do (testnet/reseal.ts). */
+  planReseal?(fromId: string, toId: string, holder: string): Promise<{ from: VaultView; to: VaultView; legs: ResealLeg[] }>;
+  /** Live adapter only: requests every leg that moves, in one NEAR transaction. */
+  reseal?(fromId: string, legs: ResealLeg[], signer: string): Promise<Withdrawal[]>;
 
   runAttack(kind: AttackKind, tokenId: string): Promise<AttackResult>;
   accountExists(accountId: string): Promise<boolean>;

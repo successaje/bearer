@@ -57,11 +57,35 @@ export async function observeBtc(address: string, ep: TestnetEndpoints): Promise
 
 /* ---------- Base (EVM JSON-RPC) ---------- */
 
+/** Base's fees for a withdrawal: the same for a single withdrawal and for a reseal's sweep. */
+export async function evmFees(ep: TestnetEndpoints): Promise<{ maxFee: bigint; priority: bigint }> {
+  const [block, tip] = await Promise.all([
+    jsonRpc<{ baseFeePerGas: string }>(ep.evm, "eth_getBlockByNumber", ["latest", false]),
+    jsonRpc<string>(ep.evm, "eth_maxPriorityFeePerGas", []).catch(() => "0xf4240"), // 0.001 gwei
+  ]);
+  const priority = BigInt(tip);
+  // Twice the base fee leaves room for a few full blocks before the transaction is underpriced.
+  return { maxFee: BigInt(block.baseFeePerGas) * 2n + priority, priority };
+}
+
+/**
+ * Base is an OP Stack chain: besides gas, a transaction pays an L1 data fee, and a node refuses one
+ * whose sender can't cover value + gas × max fee + that fee. The chain's own GasPriceOracle
+ * predeploy gives an upper bound for a transaction this many bytes long (`getL1FeeUpperBound`).
+ * A plain transfer signed by the contract is about 110 bytes; 150 leaves room.
+ */
+export async function evmL1FeeUpperBound(ep: TestnetEndpoints, unsignedBytes = 150): Promise<bigint> {
+  const data = `0xf1c7a58b${unsignedBytes.toString(16).padStart(64, "0")}`;
+  return BigInt(await jsonRpc<string>(ep.evm, "eth_call", [{ to: "0x420000000000000000000000000000000000000F", data }, "latest"]));
+}
+
+
 export async function observeEvm(address: string, ep: TestnetEndpoints): Promise<ChainObservation> {
-  const [latest, pendingBal, gasPrice] = await Promise.all([
+  const [latest, pendingBal, fees, l1Fee] = await Promise.all([
     jsonRpc<string>(ep.evm, "eth_getBalance", [address, "latest"]),
     jsonRpc<string>(ep.evm, "eth_getBalance", [address, "pending"]),
-    jsonRpc<string>(ep.evm, "eth_gasPrice", []),
+    evmFees(ep),
+    evmL1FeeUpperBound(ep).catch(() => 0n),
   ]);
   const confirmed = BigInt(latest);
   const pending = BigInt(pendingBal) > confirmed ? BigInt(pendingBal) - confirmed : 0n;
@@ -75,7 +99,9 @@ export async function observeEvm(address: string, ep: TestnetEndpoints): Promise
     explorerUrl: EXPLORERS.address.evm(address),
     // A plain RPC has no deposit index; the explorer link lists them.
     deposits: [],
-    feeEstimate: (21_000n * BigInt(gasPrice)).toString(),
+    // The most a withdrawal can cost, as it will be signed: gas at the max fee, plus Base's L1 data fee.
+    // A smaller estimate lets "Max" ask for more than a Base node will accept.
+    feeEstimate: (21_000n * fees.maxFee + l1Fee).toString(),
     simulated: false,
   };
 }

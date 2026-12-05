@@ -38,6 +38,7 @@ import { broadcastRaw, btcParams, chainStatus, chainTxId, evmParams, solParams, 
 import { BASE_SEPOLIA_CHAIN_ID, TESTNET_ENDPOINTS, type TestnetEndpoints } from "./config";
 import { observeBtc, observeEvm, observeSol } from "./observe";
 import { NearRpc, getJson, jsonRpc } from "./rpc";
+import { planReseal, resealCalls, targetProblem, type ResealLeg } from "./reseal";
 import { custodyEvents, escrowEventsInLogs, mergeHistory, recordEvents, type LoggedOutcome } from "../activity";
 
 const TGAS = 10n ** 12n;
@@ -250,6 +251,36 @@ export class TestnetBearerClient implements BearerClient {
       call,
     ]);
     return this.requested(tokenId, vault.withdrawal_count);
+  }
+
+  /* ---------- reseal: an opened vault's coins into a new sealed vault ---------- */
+
+  /**
+   * What a reseal from opened vault `fromId` into `toId` would move on each chain, read live.
+   * Refuses unless `fromId` is opened and held by `holder`, and `toId` is a clean seal they hold.
+   */
+  async planReseal(fromId: string, toId: string, holder: string): Promise<{ from: VaultView; to: VaultView; legs: ResealLeg[] }> {
+    const [from, to, config] = await Promise.all([this.getVault(fromId), this.getVault(toId), this.getConfig()]);
+    if (!from) throw new Error(`There's no vault ${fromId}.`);
+    if (from.owner_id !== holder) throw new Error("ERR_NOT_OWNER: you don't hold the vault the coins would leave.");
+    if (from.state.kind !== "opened") throw new Error("Only an opened vault's coins can be resealed; a sealed vault already is one.");
+    const problem = targetProblem(to, holder, fromId);
+    if (problem) throw new Error(problem);
+    return { from, to: to as VaultView, legs: await planReseal(from, to as VaultView, config.max_btc_inputs, this.ep) };
+  }
+
+  /**
+   * Requests every leg that moves, in one NEAR transaction from the holder's wallet: all the
+   * withdrawals are requested, or none is. Returns their records, which live on the old vault.
+   */
+  async reseal(fromId: string, legs: ResealLeg[], signer: string): Promise<Withdrawal[]> {
+    this.signerFor(signer);
+    const [from, config] = await Promise.all([this.getVault(fromId), this.getConfig()]);
+    if (!from || from.state.kind !== "opened") throw new Error("The vault isn't opened.");
+    const calls = await resealCalls(from, legs, config, this.ep);
+    if (!calls.length) throw new Error("Nothing can move: every chain is empty or below its minimum.");
+    await this.opts.wallet.send(this.opts.contractId, calls);
+    return this.near.view<Withdrawal[]>(this.opts.contractId, "withdrawals", { token_id: fromId, from_index: from.withdrawal_count, limit: calls.length });
   }
 
   /* ---------- after signing ---------- */

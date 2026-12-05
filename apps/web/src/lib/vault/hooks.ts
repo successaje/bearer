@@ -1,6 +1,6 @@
 "use client";
 
-import type { AttackKind, ChainTag, Finish, LoanTerms, StandingTerms, VaultLoan, VaultView, WithdrawalStage, WithdrawRequest } from "@bearer/sdk";
+import type { AttackKind, ChainTag, Finish, LoanTerms, ResealLeg, StandingTerms, VaultLoan, VaultView, WithdrawalStage, WithdrawRequest } from "@bearer/sdk";
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { EARN_CONTRACT, IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, NAMES_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
@@ -198,6 +198,35 @@ export function useWithdraw() {
   return useMutation({
     mutationFn: async (v: { id: string; request: WithdrawRequest; signer: string }) =>
       (await getVaultClient()).withdraw(v.id, v.request, v.signer),
+    onSuccess: (_w, v) => refresh(v.id),
+  });
+}
+
+/* ---------- reseal: an opened vault's coins into a new sealed vault ---------- */
+
+/** The live plan for a reseal into `toId`: read again every 30 s, since fees move. */
+export function useResealPlan(fromId: string, toId: string | null, holder: string | null) {
+  return useQuery({
+    queryKey: ["reseal-plan", fromId, toId ?? "", holder ?? ""],
+    queryFn: async () => {
+      const client = await getVaultClient();
+      if (!client.planReseal) throw new Error("Reseal runs on testnet only.");
+      return client.planReseal(fromId, toId as string, holder as string);
+    },
+    enabled: Boolean(toId && holder),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+}
+
+export function useReseal() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: async (v: { id: string; legs: ResealLeg[]; signer: string }) => {
+      const client = await getVaultClient();
+      if (!client.reseal) throw new Error("Reseal runs on testnet only.");
+      return client.reseal(v.id, v.legs, v.signer);
+    },
     onSuccess: (_w, v) => refresh(v.id),
   });
 }

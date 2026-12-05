@@ -14,7 +14,8 @@
     "check:note": "node --no-warnings --env-file-if-exists=../../.env --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/sealed-note-check.mts",
     "check:send-link": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/send-link-check.mts",
     "test": "vitest run",
-    "check:private": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/private-ask-check.mts"
+    "check:private": "node --no-warnings --env-file-if-exists=../../.env --env-file-if-exists=.env.local --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/private-ask-check.mts",
+    "check:reseal": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/reseal-check.mts"
   },
   "dependencies": {
     "@bearer/sdk": "workspace:*",

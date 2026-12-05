@@ -109,6 +109,23 @@ name: keep small amounts in it.
 - **Events:** NEP-297 `bearer_names` (`named`, `naming_refused`, `withdrawn`, `withdrawal_refused`,
   `withdrawal_failed`, `payout_failed`, `refund_held`).
 
+## In a sandbox
+
+`contracts/tests/names.test.ts` runs the locked `names.wasm` and the locked Bearer contract against
+House of Stake's TLA fleet running its exact code: the registrar, registry, extension and recovery
+contracts Bearer's fleet runs, and the shared wallet `impl.hosdemo.testnet` publishes as a global
+contract, each read from testnet and checked against its pinned code hash
+(`contracts/tests/fixtures/fetch-tla.mjs`). The fleet is wired as `spike/tla-testnet.ts` wires it,
+and the wallet is published the same way, as a global contract by account. Five tests, in CI:
+
+- an opened vault is named: a real account with no keys, running House of Stake's wallet, driven only
+  by the names contract; anyone can pay it; a second naming is refused; a stranger's withdrawal is
+  refused and moves nothing; the holder takes 0.02 NEAR out (N1, N3);
+- a sealed vault's name goes with it: refused to its holder while sealed, refused to its former
+  holder after the hand-over, refused to the new holder until they open it, then theirs (N3);
+- naming a vault someone else holds is refused, and the rent comes back at once (N2, N7);
+- another vault's label and labels the registry wouldn't rent are refused (N6).
+
 ## On testnet
 
 Against the locked `bearer.testnet` (reports in `contracts/tests/spike/reports/testnet-names-*`):

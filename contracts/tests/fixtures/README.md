@@ -23,3 +23,21 @@ and run the test again.
 
 This file is third-party code, used only inside the sandbox. The repository it's built from,
 near/intents, is published under the MIT License.
+
+## `tla_*.wasm`
+
+House of Stake's Top Level Account contracts (houseofstake/tla-contracts), so `names.test.ts` can run
+vault names against their own code. Each is read from NEAR testnet and pinned by code hash, the same
+hashes `spike/tla-testnet.ts` pins:
+
+| File | Read from | Bytes | Code hash |
+|---|---|---|---|
+| `tla_registrar.wasm` | `bearer-tla.testnet` (House of Stake's `d12a84b`) | 182,008 | `FDJaArRGydBTN5XyvnViokgXE4Qn81rhupNA81xXKhuv` |
+| `tla_registry.wasm` | `registry.bearer-tla.testnet` (`d12a84b`) | 530,476 | `DYKXJSzjoAbJHfN9bpR3u3ggAaZoMA8hp1bWaswcUak6` |
+| `tla_extension.wasm` | `ext.bearer-tla.testnet` (`d12a84b`) | 228,938 | `FYqeTgwQXv6Q7y1vcF63S6QB3YqVMpJYakGB32Ln7qZt` |
+| `tla_recovery.wasm` | `rec.bearer-tla.testnet` (`7def42e`) | 264,164 | `GqFi2eCNZ3K6VZphTe9E3nJkTfKPvVQyDAunhebbiZAm` |
+| `tla_wallet.wasm` | the global contract `impl.hosdemo.testnet` publishes, which every rented name runs | 413,568 | `8gueEtsn973VMQWYENe75XgrFg3if1NSLGCz7SVQSkbH` |
+
+`node fixtures/fetch-tla.mjs` reads them again, writing each only if it matches its hash, and
+`names.test.ts` checks every file and every sandbox account against the same hashes. Third-party
+code, used only inside the sandbox.

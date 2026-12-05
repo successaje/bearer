@@ -260,11 +260,12 @@ in [docs/SPIKES.md](docs/SPIKES.md).
 **1. Local sandbox (simulated chains).** The contracts run in a real NEAR sandbox with a mock MPC
 signer. These are simulations, not transactions on Bitcoin, Base or Solana.
 
-- 118 sandbox tests (28 for the vault, 15 for the market, 13 for the schedule, 16 for lending, 13
-  for the switch, 15 for standing payments, 6 for earnings, 3 for a receiver that breaks the seal in
-  its transfer callback and asks for the vault back, and 9 for a sale through NEAR Intents against
-  the Verifier's own wasm) and 91 unit tests. The escrow contracts and Bearer run as their locked
-  builds from `contracts/res` ([contracts/tests](contracts/tests/README.md)). Each signed transaction is checked independently: viem for Base,
+- 123 sandbox tests (28 for the vault, 15 for the market, 13 for the schedule, 16 for lending, 13
+  for the switch, 15 for standing payments, 6 for earnings, 5 for vault names against House of
+  Stake's own TLA contracts, 3 for a receiver that breaks the seal in its transfer callback and asks
+  for the vault back, and 9 for a sale through NEAR Intents against the Verifier's own wasm) and 91
+  unit tests. Every Bearer contract runs as its locked build from `contracts/res`
+  ([contracts/tests](contracts/tests/README.md)). Each signed transaction is checked independently: viem for Base,
   bitcoinjs-lib and noble for Bitcoin, `@solana/web3.js` for Solana.
 - `pnpm demo:dry` runs the vault's lifecycle and the attacks against simulated ledgers that apply
   each signed transaction and refuse anything spent twice. It ends with "22/22 checks passed".

@@ -16,9 +16,9 @@ Needs Rust with the `wasm32-unknown-unknown` target for the build step.
 
 ## What runs, and against which bytes
 
-Bearer and every escrow contract run as their **locked builds** from `contracts/res`, the same bytes
-as on testnet (`contracts/res/SHA256SUMS`, checked by CI against the chain), except `vault.test.ts`,
-which builds Bearer from source. The MPC signer is a sandbox stand-in (`mock-signer`) that signs
+Bearer, every escrow contract and the names contract run as their **locked builds** from
+`contracts/res`, the same bytes as on testnet (`contracts/res/SHA256SUMS`, checked by CI against the
+chain), except `vault.test.ts`, which builds Bearer from source. The MPC signer is a sandbox stand-in (`mock-signer`) that signs
 with real keys, and the tests verify each signed transaction with independent libraries.
 
 | File | Tests | Contracts deployed | What it covers |
@@ -30,14 +30,14 @@ with real keys, and the tests verify each signed transaction with independent li
 | `switch.test.ts` | 13 | Bearer, switch | Check-ins, hand-over to a beneficiary, taking it back |
 | `standing.test.ts` | 15 | Bearer, standing payments | Payments from an opened vault, the fee cap, stopping |
 | `earn.test.ts` | 6 | Bearer, earnings | Streams that follow the holder, claims, stopping |
+| `names.test.ts` | 5 | Bearer, vault names, **House of Stake's TLA fleet and wallet** | Renting a vault a keyless NEAR account, paying it by name, and who can take the NEAR out, sealed and opened (N1–N7) ([docs/features/names.md](../../docs/features/names.md)) |
 | `transfer-call.test.ts` | 3 | Bearer, mock receiver | A receiver that breaks the seal inside `nft_on_transfer`, then asks for the vault back (T6) |
 | `intents.test.ts` | 9 | Bearer, **NEAR Intents' own Verifier**, a sandbox token | A whole vault sale through Intents: deposits, two signed `token_diff` intents, settlement, both withdrawals, and the refusals ([docs/features/intents.md](../../docs/features/intents.md)) |
 
 `intents.test.ts` runs `fixtures/intents_verifier.wasm`, the exact code deployed at `intents.near`
-on mainnet; see [fixtures/README.md](fixtures/README.md) for where it came from and how it's checked.
-
-Not here yet: the vault names contract, which needs House of Stake's TLA contracts beside it; it has
-unit tests and testnet runs (`spike/names-testnet.ts`).
+on mainnet, and `names.test.ts` runs `fixtures/tla_*.wasm`, the exact code of House of Stake's TLA
+contracts as Bearer's testnet fleet runs them; see [fixtures/README.md](fixtures/README.md) for where
+each came from and how it's checked. Every Bearer contract in this repository now has a sandbox run.
 
 ## Writing one
 

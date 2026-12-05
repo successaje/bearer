@@ -138,7 +138,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await schedule.deployContract(readFileSync(join(CONTRACTS, "out", "schedule.wasm")));
+  await schedule.deployContract(readFileSync(join(CONTRACTS, "res", "schedule.wasm")));
   await schedule.callFunction({
     contractId: schedule.accountId,
     methodName: "new",

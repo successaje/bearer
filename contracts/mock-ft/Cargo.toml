@@ -1,0 +1,13 @@
+[package]
+name = "mock-ft"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Sandbox-only NEP-141 token: what a buyer pays with in the NEAR Intents sandbox test"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+near-sdk = { workspace = true }
+near-contract-standards = { workspace = true }

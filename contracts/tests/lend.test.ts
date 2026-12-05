@@ -160,7 +160,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await lend.deployContract(readFileSync(join(CONTRACTS, "out", "lend.wasm")));
+  await lend.deployContract(readFileSync(join(CONTRACTS, "res", "lend.wasm")));
   await lend.callFunction({
     contractId: lend.accountId,
     methodName: "new",

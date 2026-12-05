@@ -153,7 +153,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await market.deployContract(readFileSync(join(CONTRACTS, "out", "market.wasm")));
+  await market.deployContract(readFileSync(join(CONTRACTS, "res", "market.wasm")));
   await market.callFunction({
     contractId: market.accountId,
     methodName: "new",

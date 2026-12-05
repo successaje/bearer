@@ -3,6 +3,7 @@ import { base58, base64, hex } from "@scure/base";
 import { describe, expect, it } from "vitest";
 import {
   buyerDebit,
+  depositFtCall,
   depositVaultCall,
   executeIntentsCall,
   ftTokenId,
@@ -151,5 +152,10 @@ describe("a vault sold for USDC", () => {
       deposit: 1n,
     });
     expect(executeIntentsCall([])).toMatchObject({ methodName: "execute_intents", args: { signed: [] }, deposit: 0n });
+  });
+
+  it("deposits into another Verifier when asked, such as a sandbox copy", () => {
+    expect(depositVaultCall("1", undefined, "intents.sandbox").args).toEqual({ receiver_id: "intents.sandbox", token_id: "1", msg: "" });
+    expect(depositFtCall(5n, "bob.sandbox", "intents.sandbox").args).toEqual({ receiver_id: "intents.sandbox", amount: "5", msg: "bob.sandbox" });
   });
 });

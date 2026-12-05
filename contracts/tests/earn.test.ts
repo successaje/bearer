@@ -129,7 +129,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await earn.deployContract(readFileSync(join(CONTRACTS, "out", "earn.wasm")));
+  await earn.deployContract(readFileSync(join(CONTRACTS, "res", "earn.wasm")));
   await earn.callFunction({ contractId: earn.accountId, methodName: "new", args: { nft_contract: bearer.accountId } });
 }, 120_000);
 

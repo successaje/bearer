@@ -184,7 +184,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await standing.deployContract(readFileSync(join(CONTRACTS, "out", "standing.wasm")));
+  await standing.deployContract(readFileSync(join(CONTRACTS, "res", "standing.wasm")));
   await standing.callFunction({
     contractId: standing.accountId,
     methodName: "new",

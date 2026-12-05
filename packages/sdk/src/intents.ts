@@ -199,22 +199,23 @@ export function signedNep413(o: {
 
 /**
  * The seller puts the vault in their Intents account: `nft_transfer_call` on the Bearer contract.
- * An empty `msg` credits the caller; Bearer refuses unless the vault is sealed.
+ * An empty `msg` credits the caller; Bearer refuses unless the vault is sealed. `verifier` is the
+ * Verifier's account: `intents.near`, or a copy in a sandbox.
  */
-export function depositVaultCall(tokenId: string, creditTo?: string): FunctionCall {
+export function depositVaultCall(tokenId: string, creditTo?: string, verifier = INTENTS_CONTRACT): FunctionCall {
   return {
     methodName: "nft_transfer_call",
-    args: { receiver_id: INTENTS_CONTRACT, token_id: tokenId, msg: creditTo ?? "" },
+    args: { receiver_id: verifier, token_id: tokenId, msg: creditTo ?? "" },
     gas: 100n * TGAS,
     deposit: ONE_YOCTO,
   };
 }
 
 /** The buyer puts the payment in their Intents account: `ft_transfer_call` on the token's contract. */
-export function depositFtCall(amount: bigint, creditTo?: string): FunctionCall {
+export function depositFtCall(amount: bigint, creditTo?: string, verifier = INTENTS_CONTRACT): FunctionCall {
   return {
     methodName: "ft_transfer_call",
-    args: { receiver_id: INTENTS_CONTRACT, amount: amount.toString(), msg: creditTo ?? "" },
+    args: { receiver_id: verifier, amount: amount.toString(), msg: creditTo ?? "" },
     gas: 100n * TGAS,
     deposit: ONE_YOCTO,
   };

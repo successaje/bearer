@@ -150,7 +150,7 @@ beforeAll(async () => {
       base_uri: null,
     },
   });
-  await sw.deployContract(readFileSync(join(CONTRACTS, "out", "switch.wasm")));
+  await sw.deployContract(readFileSync(join(CONTRACTS, "res", "switch.wasm")));
   await sw.callFunction({
     contractId: sw.accountId,
     methodName: "new",

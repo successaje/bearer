@@ -5,7 +5,7 @@
 
 /** One thing that was checked, in words, with what was found. */
 export interface Check {
-  id: "fresh" | "intel" | "debug" | "code" | "gpu" | "bound" | "key" | "signed";
+  id: "fresh" | "intel" | "debug" | "code" | "gpu" | "bound" | "key" | "e2ee-key" | "signed";
   label: string;
   ok: boolean;
   detail: string;
@@ -18,6 +18,8 @@ export interface ModelEvidence {
   nonce: string;
   /** The key every attested instance signs replies with, or null if none passed. */
   signingAddress: string | null;
+  /** The model's public key for end-to-end encryption, when it was asked for and bound to the address. */
+  encryptionKey?: string | null;
   /** How many instances of the model NEAR AI attested; each was checked. */
   instances: number;
   /** The docker composes the enclaves run, by name and sha256, as bound into their Intel quotes. */

@@ -14,10 +14,16 @@
  *    key that signs replies lives inside that attested enclave.
  * 7. Signed: the reply's signature recovers to that same address, over the hashes of the exact
  *    bytes sent and received.
+ * 8. Encryption key (when asked): the model's public key for end-to-end encryption hashes to that
+ *    same address, so a question encrypted to it can only be read inside the attested enclave.
  *
- * Server only: it fetches Intel's and NVIDIA's services and uses the API key for the signature.
+ * On the server it fetches Intel's and NVIDIA's services directly. In the browser ("Ask privately",
+ * private-ask.ts) the same checks run with two sources swapped, neither of which can forge anything:
+ * Intel's collateral comes through a PCCS proxy (it's signed by Intel and checked against Intel's
+ * root), and NVIDIA's verdict through Bearer's relay (it's a JWT checked against NVIDIA's own keys,
+ * fetched from NVIDIA, carrying our nonce).
  */
-import { getCollateralFromPcs, verify as verifyQuote } from "@phala/dcap-qvl";
+import { getCollateral, getCollateralFromPcs, verify as verifyQuote } from "@phala/dcap-qvl";
 import { p384 } from "@noble/curves/nist.js";
 import { secp256k1 } from "@noble/curves/secp256k1.js";
 import { sha256, sha384 } from "@noble/hashes/sha2.js";
@@ -57,6 +63,8 @@ type EventLogEntry = { imr: number; event_type: number; digest: string; event: s
 export type ModelAttestation = {
   model_name?: string;
   signing_address: string;
+  /** The model's public key for end-to-end encryption; for ECDSA, 64 bytes (X, Y) in hex. */
+  signing_public_key?: string;
   signing_algo: string;
   request_nonce: string;
   intel_quote: string;
@@ -67,10 +75,18 @@ export type ModelAttestation = {
 
 export async function fetchReport(model: string, nonce: string) {
   const q = new URLSearchParams({ model, provider: "near", signing_algo: "ecdsa", nonce });
-  const report = await get<{ model_attestations?: ModelAttestation[] }>(`${NEAR_AI_API}/attestation/report?${q}`, {
-    headers: { "x-no-aliasing": "true" },
-  });
-  return report.model_attestations ?? [];
+  // NEAR AI's attestation endpoint sometimes answers 503 or slowly; the same nonce can be asked again.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const report = await get<{ model_attestations?: ModelAttestation[] }>(`${NEAR_AI_API}/attestation/report?${q}`, {
+        headers: { "x-no-aliasing": "true" },
+      });
+      return report.model_attestations ?? [];
+    } catch (e) {
+      if (attempt >= 3) throw e;
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+    }
+  }
 }
 
 /** dstack's digest for a runtime event that the log leaves empty. */
@@ -121,16 +137,31 @@ async function nvidiaClaims(jwt: string): Promise<Record<string, unknown>> {
   return claims;
 }
 
-async function checkGpus(payloadText: string | undefined, nonce: string) {
+type NrasAnswer = [[string, string], Record<string, string>?];
+
+/** Where the evidence's verdicts come from: Intel's and NVIDIA's services by default. */
+export interface AttestSources {
+  /** Intel's collateral for a TDX quote. */
+  collateral?: (quote: Uint8Array) => Promise<Parameters<typeof verifyQuote>[1]>;
+  /** NVIDIA's attestation service's answer for the GPU evidence. */
+  nras?: (payload: string) => Promise<NrasAnswer>;
+  /** Also check the model's encryption key (for end-to-end encryption). */
+  encryptionKey?: boolean;
+}
+
+const nrasDirect = (payload: string) =>
+  get<NrasAnswer>(NRAS, { method: "POST", headers: { "content-type": "application/json", accept: "application/json" }, body: payload });
+
+/** NEAR AI's PCCS proxy, which browsers can reach: what it serves is Intel's, signed by Intel. */
+export const NEAR_PCCS = "https://cloud.near.ai/api/proxy/pccs";
+export const collateralVia = (pccs: string) => (quote: Uint8Array) => getCollateral(pccs, quote);
+
+async function checkGpus(payloadText: string | undefined, nonce: string, nras: (payload: string) => Promise<NrasAnswer> = nrasDirect) {
   if (!payloadText) return { ok: false, gpus: 0, detail: "no GPU evidence" };
   const payload = JSON.parse(payloadText) as { nonce?: string; arch?: string };
   if (payload.nonce?.toLowerCase() !== nonce)
     return { ok: false, gpus: 0, detail: "the GPU evidence carries another nonce" };
-  const body = await get<[[string, string], Record<string, string>?]>(NRAS, {
-    method: "POST",
-    headers: { "content-type": "application/json", accept: "application/json" },
-    body: payloadText,
-  });
+  const body = await nras(payloadText);
   const claims = await nvidiaClaims(body[0][1]);
   const gpus = Object.keys(body[1] ?? {}).length;
   const ok = claims["x-nvidia-overall-att-result"] === true && String(claims.eat_nonce).toLowerCase() === nonce;
@@ -152,10 +183,19 @@ interface InstanceResult {
   intel: { ok: boolean; status: string };
   code: { ok: boolean; sha256: string | null; name: string | null };
   gpu: { ok: boolean; gpus: number; arch?: string | null; detail: string };
+  /** The encryption key, if the report gives one, and whether it hashes to the attested address. */
+  key: { ok: boolean; publicKey: string | null };
+}
+
+/** An ECDSA encryption key is bound when keccak256 of its 64 bytes ends in the attested address. */
+export function encryptionKeyBound(publicKeyHex: string | undefined, address: string): boolean {
+  if (!publicKeyHex || !/^(04)?[0-9a-fA-F]{128}$/.test(publicKeyHex)) return false;
+  const xy = hex.decode(publicKeyHex.toLowerCase().slice(-128));
+  return `0x${hex.encode(keccak_256(xy).slice(12))}` === address.toLowerCase();
 }
 
 /** One instance's evidence, checked. Exported for tests. */
-export async function checkInstance(m: ModelAttestation, nonce: string): Promise<InstanceResult> {
+export async function checkInstance(m: ModelAttestation, nonce: string, sources: AttestSources = {}): Promise<InstanceResult> {
   const quote = hex.decode(m.intel_quote);
   const address = m.signing_address.toLowerCase();
   const reportData = quote.slice(REPORT_DATA, REPORT_DATA + 64);
@@ -182,11 +222,11 @@ export async function checkInstance(m: ModelAttestation, nonce: string): Promise
   }
 
   const [intel, gpu] = await Promise.all([
-    getCollateralFromPcs(quote)
+    (sources.collateral ?? getCollateralFromPcs)(quote)
       .then((c) => verifyQuote(quote, c, Math.floor(Date.now() / 1000)))
       .then((r) => ({ ok: r.status === "UpToDate", status: r.status }))
       .catch((e: unknown) => ({ ok: false, status: `not verified: ${String(e).slice(0, 120)}` })),
-    checkGpus(m.nvidia_payload, nonce).catch((e: unknown) => ({ ok: false, gpus: 0, detail: String(e).slice(0, 160) })),
+    checkGpus(m.nvidia_payload, nonce, sources.nras).catch((e: unknown) => ({ ok: false, gpus: 0, detail: String(e).slice(0, 160) })),
   ]);
 
   return {
@@ -197,23 +237,25 @@ export async function checkInstance(m: ModelAttestation, nonce: string): Promise
     intel,
     code: { ok: codeOk, sha256: hex.encode(composeHash), name },
     gpu,
+    key: { ok: encryptionKeyBound(m.signing_public_key, address), publicKey: m.signing_public_key?.toLowerCase() ?? null },
   };
 }
 
 /** A fresh attestation of `model`'s enclaves, every instance checked. Needs no API key. */
-export async function attestModel(model: string, nonce = newNonce()): Promise<ModelEvidence> {
+export async function attestModel(model: string, nonce = newNonce(), sources: AttestSources = {}): Promise<ModelEvidence> {
   const checkedAt = new Date().toISOString();
   let instances: InstanceResult[] = [];
   let fetchError: string | null = null;
   try {
     const reports = await fetchReport(model, nonce);
-    instances = await Promise.all(reports.map((m) => checkInstance(m, nonce)));
+    instances = await Promise.all(reports.map((m) => checkInstance(m, nonce, sources)));
   } catch (e) {
     fetchError = String(e instanceof Error ? e.message : e).slice(0, 200);
   }
   const n = instances.length;
   const all = (f: (i: InstanceResult) => boolean) => n > 0 && instances.every(f);
   const addresses = [...new Set(instances.map((i) => i.address))];
+  const keys = [...new Set(instances.map((i) => i.key.publicKey).filter((k): k is string => !!k))];
   const statuses = [...new Set(instances.map((i) => i.intel.status))];
   const gpus = instances.reduce((s, i) => s + i.gpu.gpus, 0);
   const arch = instances.find((i) => i.gpu.arch)?.gpu.arch;
@@ -281,12 +323,26 @@ export async function attestModel(model: string, nonce = newNonce()): Promise<Mo
               ? `Every instance signs as ${addresses[0]}.`
               : `Instances disagree: ${addresses.join(", ") || "none"}.`,
         },
+        ...(sources.encryptionKey
+          ? [
+              {
+                id: "e2ee-key" as const,
+                label: "Encryption key in the enclave",
+                ok: all((i) => i.key.ok) && keys.length === 1,
+                detail:
+                  all((i) => i.key.ok) && keys.length === 1
+                    ? `The model's encryption key ${short(keys[0], 10)} hashes to the attested signing address, so only the enclave can read what's encrypted to it.`
+                    : "The model's encryption key isn't tied to the attested address on every instance.",
+              },
+            ]
+          : []),
       ];
 
   return {
     model,
     nonce,
     signingAddress: addresses.length === 1 ? addresses[0] : null,
+    ...(sources.encryptionKey ? { encryptionKey: keys.length === 1 ? keys[0] : null } : {}),
     instances: n,
     composes,
     ok: checks.every((c) => c.ok),

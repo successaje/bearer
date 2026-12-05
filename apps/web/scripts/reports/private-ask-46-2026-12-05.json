@@ -1,0 +1,103 @@
+{
+  "token_id": "46",
+  "question": "The seller told me privately this vault holds about 0.5 ETH and wants 900 USDC for it. Do the facts back that up, and what should I check before paying?",
+  "evidence": {
+    "model": "z-ai/glm-5.3-flash",
+    "nonce": "b4e1742acac71eae0b8fa760627cf61ffdfeef2f9b2f01f07c6f3cc77a915ef8",
+    "signingAddress": "0x3b753b4406613c5e70ae640508632b600424fa0c",
+    "encryptionKey": "42d42e51842e50841e08b096b62cdaf52786c7ce0b04577bb476cef327d42d8db9cc9dd35c9738bf7769e2b33d51c0a2d9aa01e85da0507ddb4e875a2b5bdfd1",
+    "instances": 2,
+    "composes": [
+      {
+        "name": "dstack-nvidia-0.5.11",
+        "sha256": "d7871cce53c04f1ceae14ec277e2c33b83d275ce0ee8158bac3362113d67f19b"
+      },
+      {
+        "name": "dstack-nvidia-0.5.12",
+        "sha256": "e4b83d924284eece9b972d8e18bd88dac4dd529031b00311ef5044eaa60ba8d9"
+      }
+    ],
+    "ok": true,
+    "checks": [
+      {
+        "id": "fresh",
+        "label": "Fresh",
+        "ok": true,
+        "detail": "Our nonce b4e1742a…5ef8 came back in all 2 instances."
+      },
+      {
+        "id": "intel",
+        "label": "Intel TDX",
+        "ok": true,
+        "detail": "Each quote checked against Intel's certification service: UpToDate."
+      },
+      {
+        "id": "debug",
+        "label": "Not debuggable",
+        "ok": true,
+        "detail": "The enclave's debug bit is off, so its memory can't be read from outside."
+      },
+      {
+        "id": "code",
+        "label": "Published code",
+        "ok": true,
+        "detail": "Each quote binds the docker compose its enclave runs (dstack-nvidia-0.5.11, sha256 d7871cce…f19b; dstack-nvidia-0.5.12, sha256 e4b83d92…a8d9), and its event log replays to the quote's RTMR3. The compose pins every image by digest; NEAR AI's compose-manager in it loads the model."
+      },
+      {
+        "id": "gpu",
+        "label": "NVIDIA GPUs",
+        "ok": true,
+        "detail": "NVIDIA's attestation service passed 16 HOPPER GPUs with our nonce; its signed answer checks against NVIDIA's keys."
+      },
+      {
+        "id": "bound",
+        "label": "Key in the enclave",
+        "ok": true,
+        "detail": "Each quote's report data is the instance's signing address, then our nonce."
+      },
+      {
+        "id": "key",
+        "label": "One signing key",
+        "ok": true,
+        "detail": "Every instance signs as 0x3b753b4406613c5e70ae640508632b600424fa0c."
+      },
+      {
+        "id": "e2ee-key",
+        "label": "Encryption key in the enclave",
+        "ok": true,
+        "detail": "The model's encryption key 42d42e5184…dfd1 hashes to the attested signing address, so only the enclave can read what's encrypted to it."
+      }
+    ],
+    "checkedAt": "2026-12-05T13:02:37.567Z"
+  },
+  "answer": "No. The facts show 0.00284 ETH on Base Sepolia, not 0.5 ETH, and the coins are testnet assets (tBTC, Base Sepolia ETH, devnet SOL) with no market value — the $448.56 figure uses fixed reference prices. The seller's 900 USDC ask isn't backed by anything here, and there's no NEAR price to compare with the 5 NEAR listing. Also note: while sealed, no withdrawals can be signed (0 ever requested), so whoever holds it next gets whatever is at the addresses at that time.",
+  "points": [
+    "Facts show 0.00284 ETH, not 0.5 ETH — seller's claim contradicts chain data",
+    "All assets are testnet coins with no market value; USD estimates are reference-only",
+    "Before paying: verify vault #46 is still sealed and listed, confirm balances on-chain just before purchase, and remember pending deposits can fail"
+  ],
+  "signature": {
+    "ok": true,
+    "text": "z-ai/glm-5.3-flash:3768e5a6e9f9c157bd5c9fce3a4d40e246e8781c8d3bc89d53410c9bf6da515b:4a4edf973d0e1548b1e8696b68690ac40e77b89ac6149ba32d895de807d2e31c",
+    "signature": "0x3be05e08df3d7ebbee25ec27147e9865340c199f71edaebb377069acba83e63e7c3696c374995c1fe1ffc621c86179f7a5a16aaa9c6dfa5cb914908304ccbcce1b",
+    "signer": "0x3b753b4406613c5e70ae640508632b600424fa0c",
+    "kind": "provider_tee",
+    "detail": "Signed inside the attested enclave by 0x3b753b4406613c5e70ae640508632b600424fa0c, over the SHA-256 of the exact request and reply."
+  },
+  "wire": {
+    "requestBytes": 6910,
+    "responseBytes": 3100,
+    "requestHash": "3768e5a6e9f9c157bd5c9fce3a4d40e246e8781c8d3bc89d53410c9bf6da515b",
+    "responseHash": "4a4edf973d0e1548b1e8696b68690ac40e77b89ac6149ba32d895de807d2e31c",
+    "chatId": "chatcmpl-7db25c5f-b497-4561-b3ce-02b1994f10b1"
+  },
+  "at": "2026-12-05T13:02:55.696Z",
+  "relay_saw": {
+    "keys": [
+      "model",
+      "stream",
+      "encrypted_request"
+    ],
+    "bytes": 6910
+  }
+}

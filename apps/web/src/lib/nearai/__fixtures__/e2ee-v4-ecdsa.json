@@ -1,0 +1,159 @@
+{
+  "source": "NEAR AI's E2EE v4 protocol test vectors, ecdsa suite and Padme cases: https://github.com/nearai/inference-proxy/blob/main/tests/fixtures/e2ee-v4.json",
+  "padme_cases": [
+    {
+      "input": 0,
+      "padme": 0,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 1,
+      "padme": 1,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 2,
+      "padme": 2,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 3,
+      "padme": 3,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 15,
+      "padme": 16,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 16,
+      "padme": 16,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 17,
+      "padme": 18,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 63,
+      "padme": 64,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 64,
+      "padme": 64,
+      "req_padded": 256,
+      "resp_padded": 64
+    },
+    {
+      "input": 65,
+      "padme": 72,
+      "req_padded": 256,
+      "resp_padded": 128
+    },
+    {
+      "input": 255,
+      "padme": 256,
+      "req_padded": 256,
+      "resp_padded": 256
+    },
+    {
+      "input": 256,
+      "padme": 256,
+      "req_padded": 256,
+      "resp_padded": 256
+    },
+    {
+      "input": 257,
+      "padme": 272,
+      "req_padded": 512,
+      "resp_padded": 320
+    },
+    {
+      "input": 4096,
+      "padme": 4096,
+      "req_padded": 4096,
+      "resp_padded": 4096
+    },
+    {
+      "input": 4097,
+      "padme": 4352,
+      "req_padded": 4352,
+      "resp_padded": 4352
+    },
+    {
+      "input": 65536,
+      "padme": 65536,
+      "req_padded": 65536,
+      "resp_padded": 65536
+    }
+  ],
+  "ecdsa": {
+    "suite_id": 1,
+    "model_private_key_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+    "model_public_key_hex": "4f355bdcb7cc0af728ef3cceb9615d90684bb5b2ca5f859ab0f0b704075871aa385b6b1b8ead809ca67454d9683fcf2ba03456d6fe2c4abe2b07f0fbdbb2f1c1",
+    "client_public_key_header_hex": "466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f276728176c3c6431f8eeda4538dc37c865e2784f3a9e77d044f33e407797e1278a",
+    "canonical_reply_public_key_hex": "04466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f276728176c3c6431f8eeda4538dc37c865e2784f3a9e77d044f33e407797e1278a",
+    "endpoint_path": "/v1/chat/completions",
+    "model": "zai-org/GLM-5.1-FP8",
+    "unix_secs": 1796050000,
+    "request_nonce_hex": "00112233445566778899aabbccddeeff",
+    "response_salt_hex": "ffeeddccbbaa99887766554433221100",
+    "request": {
+      "stream": false,
+      "inner_json": {
+        "model": "zai-org/GLM-5.1-FP8",
+        "messages": [
+          {
+            "role": "user",
+            "content": "Hello E2EE v4"
+          }
+        ],
+        "stream": false,
+        "temperature": 0.2
+      },
+      "aad_hex": "6e65617261692d653265652d726571756573742d76340104466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f276728176c3c6431f8eeda4538dc37c865e2784f3a9e77d044f33e407797e1278a002f76312f636861742f636f6d706c6574696f6e73007a61692d6f72672f474c4d2d352e312d4650380000",
+      "shared_secret_hex": "6fb9be77954b3865de09320cf5f772c6b3492d575da4b656622167fb316fac22",
+      "ciphertext_hex": "043c72addb4fdf09af94f0c94d7fe92a386a7e70cf8a1d85916386bb2535c7b1b13b306b0fe085665d8fc1b28ae1676cd3ad6e08eaeda225fe38d0da4de55703e0a0a1a2a3a4a5a6a7a8a9aaab50b1e63f94a7b2f12aa8df1a6f66bada037a4779ce58e459eaf560cc5abbf07917fcd069bf22edcda714ca6f18d6d49672c923f9d92e38ff2e948e63724121d3371c1840ca9b8f710370bb5d68ce3919ea3e64681520603f489f02e46bfe26aa890297f4db0cb192c3d07bfea9bc15f819c2476dfe326ef169faad8bf2a3711ff52d95ce1131ce09535b67d34c0dcf2561498546d591bc8ff85c178e327ad79cee8abbfecc0af30cf17dbcd6a1a9dabfe774b88f8fb6bd0d1a21712253a0eaa1b86c55be4be5bca9564c5c7c937aac90cb43bcc984559b906660d28bdc917e21981cc0b432fe73fdf9435818584dec128d3b0f1463313154a57ab8a781adac5f6b79332df01c2a67a04478a21eef80fe"
+    },
+    "json_response": {
+      "frame_kind": 1,
+      "chunk_seq": 0,
+      "is_final": true,
+      "response_key_hex": "90c448d633e5014edc7aa0ee7619d6405998978ae5aab7a1d6a9963d367382e8",
+      "aad_hex": "6e65617261692d653265652d726573706f6e73652d76340104466d7fcae563e5cb09a0d1870bb580344804617879a14949cf22285f1bae3f276728176c3c6431f8eeda4538dc37c865e2784f3a9e77d044f33e407797e1278a0000112233445566778899aabbccddeeff00ffeeddccbbaa99887766554433221100002f76312f636861742f636f6d706c6574696f6e730000000100000000000000000001",
+      "plaintext": {
+        "id": "chatcmpl-v4-vec",
+        "object": "chat.completion",
+        "created": 1796050001,
+        "model": "zai-org/GLM-5.1-FP8",
+        "choices": [
+          {
+            "index": 0,
+            "message": {
+              "role": "assistant",
+              "content": "Paris"
+            },
+            "finish_reason": "stop"
+          }
+        ],
+        "usage": {
+          "prompt_tokens": 10,
+          "completion_tokens": 2,
+          "total_tokens": 12
+        }
+      },
+      "ciphertext_hex": "ffeeddccbbaa99887766554433221100c0c1c2c3c4c5c6c7c8c9cacb3e02a52cf25c1905c9708ffff2c28dfd4c38a48817f4485c83080bfbcf11d9290b77dc090734c9de672663fce8a3248e5e67a2ebe59b88091c97f9705e0e8705192d752bcbe518255c20777c5871c516a172dcf819550f8238ebf7dd7f3e3650919e57fab5c8be7f52705861d90c1a867a100648695ac080d8fe7cf80099dc85b74768ea6d1e966e46baabceeec657105a9783500da48e3494f4c752108d58edb275f45f117e8de7dc5c0e1864f9ed39b6dc98d6b9cead9c5192727c2edf00e059dec83d1cb2a80ae2ac873a53860f138a5768ec134a07bdefc5294c6d1404fbc97f0e7d15205e60a8c65add54a11d5067d0edf08804358670ec11d938a8df59d0ecfbbecc385f38251d492d0ebad0b0c73f7c02410dbdbe84e11245c3a850badf4bb036e0b5a487f6a2d04a57f7d8bb7ac85ef784180be81d9897de0659d804a5653d026e3417f69b00b8b559c7e682"
+    }
+  }
+}

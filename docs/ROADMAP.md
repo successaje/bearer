@@ -60,8 +60,9 @@ Small, self-contained steps that make Bearer easier to use. Each ships on the si
 works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real trade there.
 
 - **Sell a vault through NEAR Intents.** Built: the SDK makes the whole sale (deposit, both signed
-  intents, settlement, withdrawal), and the Verifier on mainnet accepted its signed intents in a
-  simulation ([intents](features/intents.md)). Next: the first real trade, with the one-vault
+  intents, settlement, withdrawal); it runs end to end in a sandbox against the Verifier's own code,
+  and the Verifier on mainnet accepted its signed intents in a simulation
+  ([intents](features/intents.md)). Next: the first real trade, with the one-vault
   mainnet proof, then selling from the site.
 
 - **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.

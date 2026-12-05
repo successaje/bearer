@@ -1,8 +1,10 @@
 # Selling a vault through NEAR Intents
 
 **Code:** `packages/sdk/src/intents.ts` (`@bearer/sdk/intents`), its tests, and
-`contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`) · **Status:** built and checked
-against the Verifier on mainnet; the first real trade hasn't run yet
+`contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`), and the sandbox test
+`contracts/tests/intents.test.ts` · **Status:** built; the whole sale runs in a sandbox against the
+Verifier's own code and was checked against the Verifier on mainnet; the first real trade hasn't
+run yet
 
 **For:** anyone who wants to know how a sealed vault trades on NEAR Intents, what's proven, and
 what's still to run.
@@ -67,6 +69,26 @@ formulas over 2,000 cases.
   - a named account with no registered key was refused: "public key … doesn't exist".
 
   Report: `contracts/tests/spike/reports/intents-check-2026-12-05T07-56-49.509Z.json`.
+- **The whole sale, in a sandbox, against the Verifier's own code** (`contracts/tests/intents.test.ts`,
+  run in CI with the other sandbox tests). `contracts/tests/fixtures/intents_verifier.wasm` is the
+  exact wasm deployed at `intents.near` (near/intents 0.4.5), read from mainnet; the test checks
+  that it hashes to `intents.near`'s code hash. It runs beside the locked Bearer contract, with a
+  sandbox token standing in for USDC and a fee of 100 pips, and nine tests pass:
+  - a sealed vault goes in with `nft_transfer_call` and the payment with `ft_transfer_call`; inside,
+    the Verifier holds the vault and it stays sealed with 0 signatures;
+  - two signed `token_diff` intents, sent by a third account, settle in one `execute_intents`;
+  - the buyer's `nft_withdraw` brings the vault out through Bearer's own transfer gate, sealed with
+    0 signatures, and the seller's `ft_withdraw` brings out exactly the price;
+  - the fee collector gets exactly what the SDK's `buyerDebit` says;
+  - a replayed sale, half a sale, a tampered intent, a key the account never added and a signature
+    made for another Verifier are each refused, and nothing moves;
+  - an opened vault is refused at the door (`ERR_VAULT_OPENED`), and a seller can't move or open a
+    vault while the Verifier holds it;
+  - an unsold vault withdrawn by its seller comes back sealed.
+
+  This is the step the mainnet check couldn't take: the trade itself, both withdrawals, and Bearer's
+  transfer gate called by the Verifier. What it can't show is mainnet's own state: real USDC, the
+  real fee, and Bearer deployed on mainnet.
 
 ## What's not done yet
 
@@ -90,8 +112,8 @@ formulas over 2,000 cases.
 
 ## Limits
 
-- **Mainnet only.** NEAR Intents has no testnet deployment, so there's no free rehearsal beyond the
-  simulation above.
+- **Mainnet only.** NEAR Intents has no testnet deployment. The sandbox test is the free rehearsal:
+  the Verifier's own code, but not mainnet's state.
 - **No native Bitcoin on mainnet yet.** The Bearer build locked on testnet refuses mainnet Bitcoin
   addresses (it was made for testnet4), so a mainnet vault holds ETH on Base or SOL. Native Bitcoin
   on mainnet needs a new build.

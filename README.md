@@ -129,6 +129,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
 - **74 claims anyone can re-run** against the chains with `pnpm verify`; CI runs them every day.
 - **Five real attacks on testnet, each refused** with its expected error
   ([attack lab](https://bearer-near.vercel.app/v/1#attack-lab)).
+- **The seal, fuzzed.** Random sequences of everything anyone can do to a vault run on the locked
+  contract's own source, with the seal's invariants checked after every step, and nine
+  deliberately broken copies of the contract are all caught ([fuzzing](docs/FUZZING.md)).
 - **NEAR AI in the flow.** Before buying, claiming or taking a vault, "Is it safe to accept?" has an
   open model in attested enclaves read the vault's live facts. "Ask privately" encrypts a question
   end to end in the browser, to an enclave the browser attests itself; Bearer's server only relays
@@ -261,6 +264,11 @@ signer. These are simulations, not transactions on Bitcoin, Base or Solana.
   bitcoinjs-lib and noble for Bitcoin, `@solana/web3.js` for Solana.
 - `pnpm demo:dry` runs the vault's lifecycle and the attacks against simulated ledgers that apply
   each signed transaction and refuse anything spent twice. It ends with "22/22 checks passed".
+- **The seal, fuzzed** (`contracts/bearer/tests/seal_fuzz.rs`): 2,000 random sequences of 80 steps
+  on every push, on the locked contract's source, checking the threat model's I1 to I4 after every
+  step, with callbacks arriving late, out of order and with random results. `scripts/seal-mutants.sh`
+  removes one guard at a time, nine times, and the fuzzer catches every broken copy. A longer run,
+  50,000 sequences of 100 steps (5 million steps), held too ([docs/FUZZING.md](docs/FUZZING.md)).
 
 **2. Real transactions on an earlier test contract** (`v3a.bearer-1108-ffb3.testnet`, against NEAR's
 real MPC signer). Each paid the vault's own address. So each proves the contract can sign and the
@@ -533,6 +541,9 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 - **Attacks tried for real.** The [attack lab](https://bearer-near.vercel.app/v/1#attack-lab) sends
   five real attacks to testnet, and each is refused with its expected error. The
   [threat model](docs/THREAT_MODEL.md) lists every threat with the test that covers it.
+- **The rule, fuzzed.** On every push, CI runs random sequences of everything anyone can do to a
+  vault against the locked contract's source and checks the seal after every step, and checks the
+  fuzzer still catches nine broken copies of the contract ([fuzzing](docs/FUZZING.md)).
 - **Keys stay with you.** Bearer never holds a key that can move your coins: the vault's addresses
   answer only to NEAR's MPC network, on the contract's rules. A Bearer link's key lives after the
   `#`, which browsers never send to a server. CI scans every commit for leaked secrets.

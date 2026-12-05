@@ -51,8 +51,8 @@ Each contract is reproducibly built and locked.
 - **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked
-contract and scans every commit for secrets, and the [threat model](THREAT_MODEL.md) names the
-test behind each threat.
+contract and scans every commit for secrets, the seal is [fuzzed](FUZZING.md) on every push, and
+the [threat model](THREAT_MODEL.md) names the test behind each threat.
 
 ## Next (planned, not built)
 

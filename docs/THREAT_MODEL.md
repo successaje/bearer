@@ -25,6 +25,10 @@ Status: 2026-11-09. Rows are marked ✅ once their test passes (`contracts/tests
 - **I4.** `signatures_requested == 0` whenever `state == Sealed`.
 - **I5.** Derivation paths are built only by the contract and are unique per token and chain.
 
+I1 to I4 are also fuzzed: `contracts/bearer/tests/seal_fuzz.rs` checks them after every step of
+random sequences of every action and callback, on every push, and catches each of nine broken
+copies of the contract ([FUZZING.md](FUZZING.md)).
+
 ### Why this answers "can the old owner keep the money?"
 
 The classic attack: Alice gets a withdrawal signed, keeps the signed transaction, transfers the vault to Bob, then broadcasts it. Checking ownership at transfer time can't cancel a signature that already exists.

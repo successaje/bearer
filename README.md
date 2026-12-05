@@ -17,7 +17,7 @@ NEAR Intents, where a sealed
 vault can be sold for USDC in one settlement. (The Intents sale is built and checked against the
 mainnet Verifier; its first real trade hasn't run yet.)
 
-[Try Bearer](https://bearervault.xyz) · [Verify the deployment](https://bearervault.xyz/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [For judges](docs/JUDGING.md)
+[Try Bearer](https://bearervault.xyz) · [@bearervault on X](https://x.com/bearervault) · [Verify the deployment](https://bearervault.xyz/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [For judges](docs/JUDGING.md)
 
 On NEAR testnet. Not audited. Don't use real funds.
 

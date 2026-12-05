@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { Seal } from "@/components/brand/seal";
 import { ThemeSwitch } from "@/components/theme/theme-controls";
-import { BEARER_CONTRACT, REPO_URL, SIGNER_CONTRACT, explorer } from "@/lib/config";
+import { BEARER_CONTRACT, REPO_URL, SIGNER_CONTRACT, X_HANDLE, X_URL, explorer } from "@/lib/config";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -37,6 +37,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
             { label: "Threat model", href: `${REPO_URL}/blob/main/docs/THREAT_MODEL.md`, external: true },
           ]
         : [{ label: "Threat model", href: "/how#trust" }]),
+      { label: `X ${X_HANDLE}`, href: X_URL, external: true },
       { label: "Derive it yourself", href: "/derive" },
       { label: "Bearer contract", href: explorer.nearAccount(BEARER_CONTRACT), external: true },
       { label: "MPC signer", href: explorer.nearAccount(SIGNER_CONTRACT), external: true },

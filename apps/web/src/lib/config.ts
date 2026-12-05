@@ -76,6 +76,10 @@ export const BASE_RPC = process.env.NEXT_PUBLIC_BASE_RPC || "https://sepolia.bas
 export const SOLANA_RPC = process.env.NEXT_PUBLIC_SOLANA_RPC || "https://api.devnet.solana.com";
 export const SIGNER_CONTRACT = process.env.NEXT_PUBLIC_SIGNER_CONTRACT || "v1.signer-prod.testnet";
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+/** Bearer on X. */
+export const X_HANDLE = "@bearervault";
+export const X_URL = "https://x.com/bearervault";
 export const REPO_URL = process.env.NEXT_PUBLIC_REPO_URL || null;
 
 /**

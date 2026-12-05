@@ -5,7 +5,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import { Providers } from "@/components/providers";
 import { themeScript } from "@/components/theme/theme-provider";
-import { SITE_URL } from "@/lib/config";
+import { SITE_URL, X_HANDLE } from "@/lib/config";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
     title: "Bearer · Sealed until opened",
     description,
   },
-  twitter: { card: "summary_large_image", title: "Bearer · Sealed until opened", description },
+  twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE, title: "Bearer · Sealed until opened", description },
 };
 
 export const viewport: Viewport = {

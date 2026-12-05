@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { X_HANDLE } from "@/lib/config";
 
 /**
  * A page's metadata, with its own title and description in its link preview too. Without this,
@@ -22,7 +23,7 @@ export function pageMeta(o: {
     description: o.description,
     ...(o.path ? { alternates: { canonical: o.path } } : {}),
     openGraph: { type: "website", siteName: "Bearer", title: full, description: o.description, ...(o.path ? { url: o.path } : {}) },
-    twitter: { card: "summary_large_image", title: full, description: o.description },
+    twitter: { card: "summary_large_image", site: X_HANDLE, creator: X_HANDLE, title: full, description: o.description },
     ...(o.noindex ? { robots: { index: false } } : {}),
   };
 }

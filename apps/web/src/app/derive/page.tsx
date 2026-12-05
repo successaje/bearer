@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import { Suspense } from "react";
 import { DeriveView } from "@/components/derive/derive-view";
 import { Eyebrow, Skeleton } from "@/components/ui/primitives";
 
-export const metadata: Metadata = {
-  title: "Derive it yourself",
-  description: "Recompute any vault's Bitcoin, Base and Solana addresses in your browser from NEAR's MPC root keys, then compare with the contract and the signer.",
-};
+export const metadata: Metadata = pageMeta({ title: "Derive it yourself", description: "Recompute any vault's Bitcoin, Base and Solana addresses in your browser from NEAR's MPC root keys, then compare with the contract and the signer.", path: "/derive" });
 
 export default function DerivePage() {
   return (

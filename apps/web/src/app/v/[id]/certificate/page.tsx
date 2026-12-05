@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import { Suspense } from "react";
 import { CertificateView } from "@/components/certificate/certificate-view";
 import { Skeleton } from "@/components/ui/primitives";
 
-export const metadata: Metadata = {
-  title: "Bearer certificate",
-  description: "A printable certificate for a Bearer vault: its serial, seal, addresses and endorsements, with a QR code to check it live.",
-};
+export const metadata: Metadata = pageMeta({ title: "Bearer certificate", description: "A printable certificate for a Bearer vault: its serial, seal, addresses and endorsements, with a QR code to check it live." });
 
 export default function CertificatePage() {
   return (

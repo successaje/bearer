@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowRight, Check, ChevronDown, FileLock2, Globe, Network, RotateCw, ShieldAlert, Wallet, X } from "lucide-react";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChainIcon } from "@/components/brand/chain-icon";
@@ -11,10 +12,7 @@ import { BEARER_CONTRACT, SIGNER_CONTRACT } from "@/lib/config";
 import { CHAIN_META } from "@/lib/vault/format";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "How it works",
-  description: "The one rule behind a Bearer vault, how the seal works, why retries are safe, and exactly what you're trusting.",
-};
+export const metadata: Metadata = pageMeta({ title: "How it works", description: "The one rule behind a Bearer vault, how the seal works, why retries are safe, and exactly what you're trusting.", path: "/how" });
 
 const SECTIONS = [
   { id: "overview", label: "Overview" },

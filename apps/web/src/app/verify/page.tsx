@@ -1,15 +1,13 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import Link from "next/link";
 import { Seal } from "@/components/brand/seal";
 import { VerifyForm } from "@/components/landing/verify-form";
 import { Eyebrow, SimulatedTag } from "@/components/ui/primitives";
 import { IS_SIMULATED } from "@/lib/config";
 
-export const metadata: Metadata = {
-  title: "Verify a vault",
-  description: "Check any Bearer vault: whether it's sealed, who can withdraw, what's inside and the evidence. No wallet needed.",
-};
+export const metadata: Metadata = pageMeta({ title: "Verify a vault", description: "Check any Bearer vault: whether it's sealed, who can withdraw, what's inside and the evidence. No wallet needed.", path: "/verify" });
 
 const EXAMPLES = [
   { id: "42", name: "Theo's birthday", verdict: "Sealed · 0 signatures", seal: "monogram" as const },

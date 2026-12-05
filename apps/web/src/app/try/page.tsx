@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/primitives";
 
-export const metadata: Metadata = {
-  title: "Try it in 60 seconds",
-  description: "Six steps through a real Bearer vault on testnet: what's inside, receiving it as a link, securing it, and why the previous owner can't take it.",
-};
+export const metadata: Metadata = pageMeta({ title: "Try it in 60 seconds", description: "Six steps through a real Bearer vault on testnet: what's inside, receiving it as a link, securing it, and why the previous owner can't take it.", path: "/try" });
 
 const nb = (tx: string) => `https://testnet.nearblocks.io/txns/${tx}`;
 const btc = (tx: string) => `https://blockstream.info/testnet4/tx/${tx}`;

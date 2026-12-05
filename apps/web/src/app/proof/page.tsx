@@ -1,5 +1,6 @@
 import { ArrowRight, ArrowUpRight, CheckCircle2, Clock, PenLine } from "lucide-react";
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChainIcon } from "@/components/brand/chain-icon";
@@ -14,10 +15,7 @@ import { HEADLINE_RUN, LANDED, LATENCY, MARKET_SALE, MEASURED_ON, PROOF_SIGNER, 
 import { vaultNumber } from "@/lib/vault/format";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = {
-  title: "Proof",
-  description: "Live checks against NEAR testnet, measured signing times and gas, and every threat with the tests that prove it.",
-};
+export const metadata: Metadata = pageMeta({ title: "Proof", description: "Live checks against NEAR testnet, measured signing times and gas, and every threat with the tests that prove it.", path: "/proof" });
 
 export default function ProofPage() {
   const proven = THREATS.filter((t) => t.status === "proven").length;

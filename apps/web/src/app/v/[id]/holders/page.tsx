@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/meta";
 import { Suspense } from "react";
 import { HoldersView } from "@/components/holders/holders-view";
 import { Skeleton } from "@/components/ui/primitives";
 
-export const metadata: Metadata = {
-  title: "Holders only",
-  description: "A page only a vault's current holder can open: sign a message with your wallet, and the server checks on NEAR testnet that your account holds the vault right now.",
-};
+export const metadata: Metadata = pageMeta({ title: "Holders only", description: "A page only a vault's current holder can open: sign a message with your wallet, and the server checks on NEAR testnet that your account holds the vault right now." });
 
 export default function HoldersPage() {
   return (

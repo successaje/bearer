@@ -1,0 +1,22 @@
+{
+  "name": "@bearer/mcp",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "An MCP server any AI agent can call to check a Bearer vault before accepting it. Read-only.",
+  "bin": {
+    "bearer-mcp": "./bin/bearer-mcp.mjs"
+  },
+  "scripts": {
+    "start": "node bin/bearer-mcp.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@bearer/sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "vitest": "^5.1.0"
+  }
+}

@@ -189,6 +189,23 @@ async function readContents(addresses: Record<ChainTag, string>, ep: TestnetEndp
   });
 }
 
+/** A NEAR account id: named (`alice.testnet`) or implicit (64 hex characters). */
+export function isAccountId(s: string): boolean {
+  return s.length >= 2 && s.length <= 64 && /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/.test(s);
+}
+
+/** The vaults an account holds now, newest first: at most `limit` (default 50) of them. */
+export async function vaultsHeldBy(account: string, opts: Pick<SealCheckOptions, "contractId" | "endpoints"> & { limit?: number } = {}): Promise<string[]> {
+  if (!isAccountId(account)) throw new Error(`"${account.slice(0, 64)}" isn't a NEAR account id.`);
+  const near = new NearRpc({ ...TESTNET_ENDPOINTS, ...opts.endpoints }.near);
+  const tokens = await near.view<{ token_id: string }[]>(opts.contractId ?? "bearer.testnet", "nft_tokens_for_owner", {
+    account_id: account,
+    from_index: "0",
+    limit: Math.min(Math.max(1, opts.limit ?? 50), 100),
+  });
+  return tokens.map((t) => t.token_id).sort((a, b) => (BigInt(b) > BigInt(a) ? 1 : BigInt(b) < BigInt(a) ? -1 : 0));
+}
+
 /**
  * Check a vault before accepting it. Never throws for a vault that doesn't exist or a chain that
  * doesn't answer: those come back as reasons, so the caller always gets a verdict.

@@ -133,6 +133,19 @@ importers:
         specifier: ^5.1.0
         version: 5.1.0(@types/node@20.19.43)(vite@8.3.6(@types/node@20.19.43)(jiti@2.7.0))
 
+  packages/mcp:
+    dependencies:
+      '@bearer/sdk':
+        specifier: workspace:*
+        version: link:../sdk
+    devDependencies:
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+      vitest:
+        specifier: ^5.1.0
+        version: 5.1.0(@types/node@20.19.43)(vite@8.3.6(@types/node@20.19.43)(jiti@2.7.0))
+
   packages/sdk:
     dependencies:
       '@noble/hashes':

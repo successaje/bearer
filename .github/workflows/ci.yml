@@ -34,7 +34,19 @@ jobs:
         with:
           workspaces: contracts
       - run: cargo clippy --manifest-path contracts/Cargo.toml --all-targets -- -D warnings
+      # Includes the seal fuzzer (contracts/bearer/tests/seal_fuzz.rs): 2,000 random sequences.
       - run: cargo test --manifest-path contracts/Cargo.toml
+        env:
+          BEARER_FUZZ_CASES: "2000"
+      # The fuzzer must catch each of nine broken copies of the seal, or its passes mean nothing.
+      - run: ./scripts/seal-mutants.sh
+        env:
+          CARGO_TARGET_DIR: ${{ github.workspace }}/contracts/target
+      # What the fuzzer tests is the source bearer.testnet was built from.
+      - name: contracts/bearer/src is the locked build's source
+        run: |
+          git fetch --no-tags --depth=1 origin 71f194ec6a5ade7fd8f3bc37b30b11c47981652d
+          git diff --exit-code 71f194ec6a5ade7fd8f3bc37b30b11c47981652d HEAD -- contracts/bearer/src
 
   sandbox:
     name: Sandbox tests and demo:dry

@@ -1,12 +1,37 @@
 # Where to find it in the code
 
-**For:** judges, human or AI, checking Bearer against the NEAR Hackathon's Grand Prize criteria.
-Every row points at code you can open or grep. Nothing here asks to be taken on trust: if a claim
-isn't backed by the file next to it, it doesn't count.
+**For:** judges, human or AI, checking Bearer against the NEAR Hackathon's Grand Prize criteria and
+the NFT track brief. Every row points at code you can open or grep. Nothing here asks to be taken on
+trust: if a claim isn't backed by the file next to it, it doesn't count.
 
 Bearer in one line: a NEAR NFT that controls its own Bitcoin, Base and Solana addresses through
 Chain Signatures, and can't get a withdrawal signed while it's sealed, so it can be handed to
 anyone with nothing signed away first.
+
+## Five checks: do X, see Y
+
+The first three need only a browser.
+
+1. **No hidden pre-signed transaction.** Open [vault No. 0009](https://bearer-near.vercel.app/v/9).
+   You'll see *Sealed* and *Signatures ever requested: 0*, marked LIVE: your browser just read them
+   from `bearer.testnet`. A sealed vault can't get a signature at all, and only sealed vaults change
+   hands, so a vault can't be sold with a signed withdrawal held back
+   ([how](../README.md#the-hidden-pre-signed-transaction)).
+2. **The attacks fail on testnet.** Open [vault No. 0001's attack lab](https://bearer-near.vercel.app/v/1#attack-lab)
+   and press **Check all**. You'll see five real testnet transactions, each refused with
+   its expected error:
+   - a former owner withdrawing or breaking the seal: `ERR_NOT_OWNER`;
+   - an opened vault changing hands: `ERR_VAULT_OPENED`;
+   - a sealed vault withdrawing: `ERR_VAULT_SEALED`;
+   - a raw signature: `MethodNotFound`.
+3. **Nobody can change the contract.** Open [/proof](https://bearer-near.vercel.app/proof). You'll
+   see *Contract locked* (no access keys) and a code hash that matches the reproducible build in
+   `contracts/res`.
+4. **Every claim, against the chains.** Run `pnpm verify` (Node 22+, nothing to install). You'll see
+   `74 claims in … s: 74 ✓, 0 ✗`. One of them: every sealed vault on `bearer.testnet` has 0
+   signatures.
+5. **The whole flow, offline.** Run `pnpm install && pnpm demo:dry`. You'll see it run against the
+   committed contracts, with simulated chains labelled `SIMULATED`, ending `✓ 22/22 checks passed`.
 
 ## NEAR AI or NEAR Intents (40%)
 
@@ -88,3 +113,24 @@ the rest. See `docs/features/standing.md`.
   devnet; CI runs it (`.github/workflows/claims.yml`).
 - The attack lab sends five real attacks to testnet and shows each refusal
   ([vault No. 0001](https://bearer-near.vercel.app/v/1#attack-lab)).
+
+## The NFT track brief, item by item
+
+The track asks for "NFTs as accounts: assets that own money, earn royalties, hold inventory, and
+carry credentials, memberships or access rights", and its example brief lists what a judge should
+find. Each item, where it is, and how far Bearer goes:
+
+| The brief asks for | In Bearer | Status |
+|---|---|---|
+| An NFT that owns money | A vault is a NEP-171 token that controls its own native Bitcoin, Base and Solana addresses through Chain Signatures (`contracts/bearer/src/lib.rs`, `withdraw_{btc,evm,sol}.rs`) | Met |
+| Selling the NFT moves the wallet, its balance and its rights | One NEAR transaction moves the vault; nothing moves on the other chains; only the holder can ever get a withdrawal signed (`transfer.rs`, `seal.rs`) | Met |
+| The README explains how control passes on transfer and what stops the old owner keeping access | [The seal](../README.md#the-seal), [How Bearer works](../README.md#how-bearer-works) and [The hidden pre-signed transaction](../README.md#the-hidden-pre-signed-transaction) | Met |
+| A threat model of every way a seller could try to keep the money | [THREAT_MODEL.md](../THREAT_MODEL.md), with the full model in [docs/THREAT_MODEL.md](THREAT_MODEL.md) | Met |
+| Tests for the transfer path, including a sale in the middle of a payout | `transfer_rejected_during_pending_signature` (T5), `a_signature_in_flight_blocks_the_sale` and `a_deposit_during_a_pending_sale_belongs_to_the_buyer` (`contracts/tests/market.test.ts`), with T1–T6 in `vault.test.ts` | Met |
+| A history view per NFT: what it earned, what it paid out, who held it | Each vault's *History* tab lists the deposits observed at its addresses, every withdrawal and every holder ([vault No. 0001](https://bearer-near.vercel.app/v/1#history)), and every sale, loan, schedule and switch it went through, with the prices, terms and dates the escrow contracts logged ([docs/features/history.md](features/history.md)) | Met |
+| Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](features/earn.md)). Reproducibly built and locked. No royalty split: that would have to be in the locked Bearer contract or market | Met |
+| A gated page only current holders can open | `/v/[id]/holders`: the holder signs a NEP-413 message, and the server checks the signature, that the key is a full-access key of the account, and that the account holds the vault now; anyone else, a former holder included, is refused ([docs/features/holders.md](features/holders.md), `apps/web/src/app/api/holders/route.ts`) | Met |
+| An NFT that does something on its own: pays from its own wallet on a schedule | A vault pays a fixed amount to a named payee every period, from its own coins (`contracts/standing`). The payee collects; the contract, holding the vault, asks Bearer to sign exactly that payment; the giver can make it unstoppable. Two payments on Base Sepolia from vault No. 0037, one period apart ([NEAR](https://testnet.nearblocks.io/txns/4WpbZyGjXaxxwTs2HSb1RyMEDSAxA2ZyrfoRKz8uLgaq), [Base](https://sepolia.basescan.org/tx/0x39297f516c04f6f73e6aed05aa7e708125aca17b5ba3753ad177e88bef813037); [docs/features/standing.md](features/standing.md)). Reproducibly built and locked | Met |
+| Dynamic NFTs | NEP-177 metadata whose media is a live image of the vault's seal (`lib.rs`) | Met |
+| NEAR AI (Grand Prize) | On a loan request, an open model in NEAR AI Cloud's confidential enclaves writes a risk note on the loan's public facts. Bearer's server verifies every enclave first (Intel TDX quote with DCAP against Intel, NVIDIA's signed GPU verdict, the published compose, our nonce and the signing key in the quote) and shows the note only if the reply's signature recovers to that key over the exact bytes ([docs/features/risk-note.md](features/risk-note.md); `pnpm --filter web check:nearai` runs the checks live). A real note on vault No. 0027's loan is saved with its evidence and re-checks offline (`-- --verify apps/web/scripts/reports/risk-note-27-2026-11-18.json`). The same checks gate "Is it safe to accept?", and "Ask privately" runs them in the visitor's browser (see the criteria above) | Met |
+| Sub-accounts, Top Level Account names | A vault can rent a NEAR account of its own under a TLA, such as `vault-0038.bearer-tla.testnet`, through House of Stake's TLA contracts (`contracts/names`). The account has no keys and anyone can pay NEAR to it by name; only the holder of the opened vault can take it out, so it goes with a sealed vault. On testnet the names come from a copy of House of Stake's fleet deployed by Bearer from their own code, because their testnet deployment's price feed stopped ([docs/features/names.md](features/names.md)). The names contract is reproducibly built and locked, and so is Bearer's TLA fleet, council included, after renewing the TLA to 2127; a name still has to be renewed, and runs House of Stake's shared wallet code (N8, N10). A Bearer link is still an implicit account made from a key | Met |

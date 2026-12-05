@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./intents": "./src/intents.ts",
-    "./seal": "./src/seal.ts"
+    "./seal": "./src/seal.ts",
+    "./link": "./src/link.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -15,12 +16,12 @@
     "example:accept": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/accept-a-vault.ts"
   },
   "devDependencies": {
-    "@noble/curves": "2.4.0",
     "@types/node": "^20",
     "typescript": "^5",
     "vitest": "^5.1.0"
   },
   "dependencies": {
+    "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@scure/base": "2.2.0"
   }

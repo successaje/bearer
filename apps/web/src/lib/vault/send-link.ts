@@ -1,8 +1,9 @@
 "use client";
 
+import { LINK_NEAR, holderOf as sdkHolderOf, moveVaultIntoLink as sdkMove, sendLinkTransactions as sdkSendLinkTransactions, type SendTx } from "@bearer/sdk/link";
 import { base58 } from "@scure/base";
 import { BEARER_CONTRACT, NEAR_RPC } from "@/lib/config";
-import { linkBalance, linkWallet, newLinkKey, parseLinkKey, type LinkKey, type TxAction } from "./bearer-link";
+import { linkBalance, linkWallet, newLinkKey, parseLinkKey, type LinkKey } from "./bearer-link";
 import { fetchSealedNote, noteCall, NOTE_DEPOSIT, SOCIAL_DB, sealNote } from "./sealed-note";
 
 /**
@@ -14,83 +15,39 @@ import { fetchSealedNote, noteCall, NOTE_DEPOSIT, SOCIAL_DB, sealNote } from "./
  */
 
 const NEAR = 10n ** 24n;
-const TGAS = 10n ** 12n;
 
 /**
  * NEAR that goes into the link with the vault, for its holder's fees: enough to break the seal and
- * withdraw on every chain, or to pass it on (a call's gas is taken up front; break_seal and a
- * Bitcoin withdrawal take about 0.12). The same as the links minted by spike/bearer-links.ts.
+ * withdraw on every chain, or to pass it on. The same as the links minted by spike/bearer-links.ts.
  */
-export const LINK_NEAR = (2n * NEAR) / 10n;
+export { LINK_NEAR, type SendTx };
 /** And for a sealed note: SocialDB's storage deposit, and the call's gas. */
 export const NOTE_NEAR = NOTE_DEPOSIT + NEAR / 100n;
 
 export const linkFunding = (withNote: boolean) => LINK_NEAR + (withNote ? NOTE_NEAR : 0n);
 
-export interface SendTx {
-  receiverId: string;
-  actions: TxAction[];
-}
-
 /**
  * The wallet's part, in order: fund the link's account, then hand it the vault, so the link never
- * holds the vault without NEAR for fees. Funding is left out once it has landed, so a retry after an
- * interruption only moves the vault.
+ * holds the vault without NEAR for fees. Funding is left out once it has landed.
  */
 export function sendLinkTransactions(o: { tokenId: string; link: string; funded: boolean; withNote: boolean; contract?: string }): SendTx[] {
-  const handOver: SendTx = {
-    receiverId: o.contract ?? BEARER_CONTRACT,
-    actions: [{ kind: "call", call: { methodName: "nft_transfer", args: { receiver_id: o.link, token_id: o.tokenId }, gas: 30n * TGAS, deposit: 1n } }],
-  };
-  return o.funded ? [handOver] : [{ receiverId: o.link, actions: [{ kind: "transfer", yocto: linkFunding(o.withNote) }] }, handOver];
+  return sdkSendLinkTransactions({ tokenId: o.tokenId, link: o.link, funded: o.funded, funding: linkFunding(o.withNote), contract: o.contract ?? BEARER_CONTRACT });
 }
 
 /** Who holds a vault now, read from the contract's NEP-171 view. */
-export async function holderOf(tokenId: string, contract = BEARER_CONTRACT, finality: "final" | "optimistic" = "optimistic"): Promise<string | null> {
-  const res = await fetch(NEAR_RPC, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      jsonrpc: "2.0",
-      id: 1,
-      method: "query",
-      params: {
-        request_type: "call_function",
-        finality,
-        account_id: contract,
-        method_name: "nft_token",
-        args_base64: btoa(JSON.stringify({ token_id: tokenId })),
-      },
-    }),
-  });
-  const body = await res.json();
-  if (body.error || body.result?.error) throw new Error(JSON.stringify(body.error ?? body.result.error));
-  const token = JSON.parse(new TextDecoder().decode(Uint8Array.from(body.result.result as number[]))) as { owner_id: string } | null;
-  return token?.owner_id ?? null;
-}
-
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+export const holderOf = (tokenId: string, contract = BEARER_CONTRACT, finality: "final" | "optimistic" = "optimistic") =>
+  sdkHolderOf(NEAR_RPC, contract, tokenId, finality);
 
 /**
- * Moves the vault from `from` into the link, finishing whatever an interruption left: it checks who
- * holds the vault and whether the link is funded first. `send` signs and sends the transactions
- * (the connected wallet, in the app). Resolves once the contract names the link as the holder.
+ * Moves the vault from `from` into the link, finishing whatever an interruption left. `send` signs
+ * and sends the transactions (the connected wallet, in the app). Resolves once the contract names
+ * the link as the holder.
  */
-export async function moveVaultIntoLink(
+export function moveVaultIntoLink(
   o: { tokenId: string; from: string; key: LinkKey; withNote: boolean; contract?: string },
   send: (txs: SendTx[]) => Promise<unknown>,
 ) {
-  const contract = o.contract ?? BEARER_CONTRACT;
-  const holder = await holderOf(o.tokenId, contract);
-  if (holder === o.key.accountId) return;
-  if (holder !== o.from) throw new Error(`The vault isn't held by ${o.from} any more.`);
-  const funded = (await linkBalance(o.key.accountId, "optimistic")) !== null;
-  await send(sendLinkTransactions({ tokenId: o.tokenId, link: o.key.accountId, funded, withNote: o.withNote, contract }));
-  for (let i = 0; i < 15; i++) {
-    if ((await holderOf(o.tokenId, contract)) === o.key.accountId) return;
-    await sleep(1000);
-  }
-  throw new Error("The wallet sent it, but the vault isn't in the link yet. Check again in a moment.");
+  return sdkMove({ rpcUrl: NEAR_RPC, contract: o.contract ?? BEARER_CONTRACT, tokenId: o.tokenId, from: o.from, link: o.key.accountId, funding: linkFunding(o.withNote) }, send);
 }
 
 /**

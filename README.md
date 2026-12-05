@@ -550,7 +550,7 @@ Planned, not built. Each needs something Bearer doesn't have yet, named here.
 
 | Page | What it's for |
 |---|---|
-| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab, and "Is it safe to accept?": an attested NEAR AI check of the vault's live facts. Its holder can send it as a link from here, with a sealed note. A switch or a schedule offers a calendar reminder |
+| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab, and "Is it safe to accept?": an attested NEAR AI check of the vault's live facts, with "Ask privately" for questions encrypted end to end to an enclave the browser attests itself ([private-ask.md](docs/features/private-ask.md)). Its holder can send it as a link from here, with a sealed note. A switch or a schedule offers a calendar reminder |
 | `/market` | Sealed vaults for sale, held in escrow by the market contract, sorted by newest, price or what's inside; list from a vault's page, buy at exactly the listed price, with the acceptance check in the buy sheet |
 | `/lend` | Loan requests backed by sealed vaults, and loans running; borrow from a vault's page, lend from the request's page |
 | `/account` | Your account: what you have for sale, what sold and what you were paid, payouts to claim, and everything that happened to your vaults. The bell in the header shows what others did: a sale, a vault handed or scheduled to you |

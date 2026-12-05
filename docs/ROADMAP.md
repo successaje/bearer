@@ -38,6 +38,9 @@ Each contract is reproducibly built and locked.
 - **"Is it safe to accept?":** before buying, claiming or taking a vault, an open model in NEAR AI's
   attested enclaves reads its live facts and answers accept, caution or decline, with the
   attestation and the reply's signature shown.
+- **Ask privately:** a question about a vault, encrypted end to end in the browser to a NEAR AI
+  enclave the browser attests itself; Bearer's server relays only ciphertext
+  ([ask privately](features/private-ask.md)).
 - **Sealed notes:** a message inside a Bearer link, encrypted in the sender's browser and kept by the
   link's own account in SocialDB; only the link's holder can read it ([sealed notes](features/sealed-note.md)).
 - **Calendar reminders** for a switch's check-ins and a schedule's date, made in the browser: no

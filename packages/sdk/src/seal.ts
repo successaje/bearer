@@ -36,7 +36,7 @@ export const TESTNET_HOLDING_CONTRACTS: Readonly<Record<string, HoldingContract>
   "bearer-standing.testnet": { kind: "standing", label: "the standing-payments contract, paying a schedule" },
 };
 
-export const SEAL_SITE = "https://bearer-near.vercel.app";
+export const SEAL_SITE = "https://bearervault.xyz";
 
 const CHAINS: Record<ChainTag, { asset: string; network: string; decimals: number }> = {
   btc: { asset: "BTC", network: "Bitcoin testnet4", decimals: 8 },

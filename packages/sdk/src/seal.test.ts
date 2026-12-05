@@ -91,7 +91,7 @@ describe("checkSeal", () => {
     expect(c.holder?.since).toBe("2025-11-30T10:53:20.000Z");
     expect(c.holdersSoFar).toBe(2);
     expect(c.contents?.map((x) => `${x.confirmed} ${x.asset}`)).toEqual(["0.00684666 BTC", "0.00284 ETH", "0.5 SOL"]);
-    expect(c.pageUrl).toBe("https://bearer-near.vercel.app/v/46");
+    expect(c.pageUrl).toBe("https://bearervault.xyz/v/46");
     expect(c.summary).toMatch(/nobody who held it before can take anything out/);
   });
 

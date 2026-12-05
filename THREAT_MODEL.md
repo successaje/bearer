@@ -51,9 +51,9 @@ logs it.
 
 ## Check it yourself
 
-- Open [vault No. 0009](https://bearer-near.vercel.app/v/9) and see *Signatures ever requested: 0*,
+- Open [vault No. 0009](https://bearervault.xyz/v/9) and see *Signatures ever requested: 0*,
   read live from the chain.
-- Open [vault No. 0001's attack lab](https://bearer-near.vercel.app/v/1#attack-lab) and press
+- Open [vault No. 0001's attack lab](https://bearervault.xyz/v/1#attack-lab) and press
   **Check all**. Each attack is a real testnet transaction, refused with its expected error.
 - Run `pnpm verify`. Among its 74 claims: every sealed vault on `bearer.testnet` has 0 signatures,
   and each recorded attack failed with its expected error.

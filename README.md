@@ -17,7 +17,7 @@ NEAR Intents, where a sealed
 vault can be sold for USDC in one settlement. (The Intents sale is built and checked against the
 mainnet Verifier; its first real trade hasn't run yet.)
 
-[Try Bearer](https://bearer-near.vercel.app) · [Verify the deployment](https://bearer-near.vercel.app/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [For judges](docs/JUDGING.md)
+[Try Bearer](https://bearervault.xyz) · [Verify the deployment](https://bearervault.xyz/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [For judges](docs/JUDGING.md)
 
 On NEAR testnet. Not audited. Don't use real funds.
 
@@ -128,7 +128,7 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   signed through Chain Signatures on the contract's rules.
 - **74 claims anyone can re-run** against the chains with `pnpm verify`; CI runs them every day.
 - **Five real attacks on testnet, each refused** with its expected error
-  ([attack lab](https://bearer-near.vercel.app/v/1#attack-lab)).
+  ([attack lab](https://bearervault.xyz/v/1#attack-lab)).
 - **The seal, fuzzed.** Random sequences of everything anyone can do to a vault run on the locked
   contract's own source, with the seal's invariants checked after every step, and nine
   deliberately broken copies of the contract are all caught ([fuzzing](docs/FUZZING.md)).
@@ -152,18 +152,18 @@ comes next and what we won't do.
 
 ## Links
 
-**The app** (NEAR testnet):
+**The app** (NEAR testnet), at [bearervault.xyz](https://bearervault.xyz). The same site answers at `bearer-near.vercel.app`, which must stay: the locked contract fetches every vault's NFT image from it.
 
 | | |
 |---|---|
-| [bearer-near.vercel.app](https://bearer-near.vercel.app) | The home page: the story in four short chapters |
-| [Try it](https://bearer-near.vercel.app/try) | Six steps through a real vault on testnet, in about a minute |
-| [Create a vault](https://bearer-near.vercel.app/create) | Name it, pick a finish, get its three addresses |
-| [Market](https://bearer-near.vercel.app/market) · [Lend](https://bearer-near.vercel.app/lend) | Sealed vaults for sale, and loans against them (today's are [Bearer's own demo vaults](docs/features/demo-data.md)) |
-| [Verify a vault](https://bearer-near.vercel.app/verify) | Check any vault's seal, signatures and contents |
-| [How it works](https://bearer-near.vercel.app/how) | The rules, what you're trusting, and an FAQ |
-| [Proof](https://bearer-near.vercel.app/proof) | Every contract checked live: locked, and matching its reproducible build |
-| [A vault's attack lab](https://bearer-near.vercel.app/v/1#attack-lab) | Five real attacks on testnet, each refused |
+| [bearervault.xyz](https://bearervault.xyz) | The home page: the story in four short chapters |
+| [Try it](https://bearervault.xyz/try) | Six steps through a real vault on testnet, in about a minute |
+| [Create a vault](https://bearervault.xyz/create) | Name it, pick a finish, get its three addresses |
+| [Market](https://bearervault.xyz/market) · [Lend](https://bearervault.xyz/lend) | Sealed vaults for sale, and loans against them (today's are [Bearer's own demo vaults](docs/features/demo-data.md)) |
+| [Verify a vault](https://bearervault.xyz/verify) | Check any vault's seal, signatures and contents |
+| [How it works](https://bearervault.xyz/how) | The rules, what you're trusting, and an FAQ |
+| [Proof](https://bearervault.xyz/proof) | Every contract checked live: locked, and matching its reproducible build |
+| [A vault's attack lab](https://bearervault.xyz/v/1#attack-lab) | Five real attacks on testnet, each refused |
 
 **The docs:**
 
@@ -414,9 +414,9 @@ workflow runs it daily with `--strict`, so its badge is green only when every cl
 
 ## Try it
 
-**Hosted** at [bearer-near.vercel.app](https://bearer-near.vercel.app), against `bearer.testnet`:
+**Hosted** at [bearervault.xyz](https://bearervault.xyz), against `bearer.testnet`:
 
-1. Open [/proof](https://bearer-near.vercel.app/proof). It reads, from your browser:
+1. Open [/proof](https://bearervault.xyz/proof). It reads, from your browser:
    - that the contract has no access keys;
    - that its code hash matches the reproducible build;
    - the MPC signer's version and the deployed settings;
@@ -424,13 +424,13 @@ workflow runs it daily with `--strict`, so its badge is green only when every cl
      build in `contracts/res`, and the commit each one names.
 
    Then follow the evidence, with its limits next to it.
-2. Open vault [No. 0001](https://bearer-near.vercel.app/v/1) (opened, with signatures for all three
+2. Open vault [No. 0001](https://bearervault.xyz/v/1) (opened, with signatures for all three
    chains) and press **Check all** in its attack lab.
-3. Open vault [No. 0046](https://bearer-near.vercel.app/v/46) and run "Is it safe to accept?", or
+3. Open vault [No. 0046](https://bearervault.xyz/v/46) and run "Is it safe to accept?", or
    ask it something privately: your browser checks NEAR AI's enclaves itself before anything is sent.
-4. Open the [market](https://bearer-near.vercel.app/market). Connecting a testnet wallet lets you
+4. Open the [market](https://bearervault.xyz/market). Connecting a testnet wallet lets you
    create, transfer, list and buy, and send a vault as a link from its page.
-5. Open [vault No. 0009's holders' page](https://bearer-near.vercel.app/v/9/holders) and sign with any
+5. Open [vault No. 0009's holders' page](https://bearervault.xyz/v/9/holders) and sign with any
    testnet wallet. You're refused: `finishr.testnet` holds it. Create a vault, and its holders' page
    opens for you; transfer it, and it closes for you and opens for the new holder.
 
@@ -542,14 +542,14 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
   already signed and held back ([how](#the-hidden-pre-signed-transaction)).
 - **Locked contracts.** All eight of Bearer's contracts (the vaults, market, schedule, lending,
   switch, standing payments, vault names and earnings) have no access keys, so nobody, including
-  us, can change or upgrade them. [/proof](https://bearer-near.vercel.app/proof) checks each one live.
+  us, can change or upgrade them. [/proof](https://bearervault.xyz/proof) checks each one live.
 - **Reproducible builds.** Each locked contract's code hash matches a build anyone can repeat from
   this repository, and [CI rebuilds them](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml)
   on every push.
 - **Claims you can re-run.** `pnpm verify` checks 74 claims against the chains, such as "every sealed
   vault has 0 signatures" ([details](#check-the-claims-yourself)). CI
   [runs them too](https://github.com/successaje/bearer/actions/workflows/claims.yml).
-- **Attacks tried for real.** The [attack lab](https://bearer-near.vercel.app/v/1#attack-lab) sends
+- **Attacks tried for real.** The [attack lab](https://bearervault.xyz/v/1#attack-lab) sends
   five real attacks to testnet, and each is refused with its expected error. The
   [threat model](docs/THREAT_MODEL.md) lists every threat with the test that covers it.
 - **The rule, fuzzed.** On every push, CI runs random sequences of everything anyone can do to a

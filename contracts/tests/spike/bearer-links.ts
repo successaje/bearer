@@ -7,7 +7,7 @@
  *   node spike/bearer-links.ts status                # which links still hold their vault
  *   node spike/bearer-links.ts pay <token_id> <sats> # pays a vault's Bitcoin address from the treasury
  *
- * A link is https://bearer-near.vercel.app/claim#<seed>: the seed's NEAR implicit account holds
+ * A link is https://bearervault.xyz/claim#<seed>: the seed's NEAR implicit account holds
  * the vault and LINK_NEAR for fees. The seeds are written to ~/.near-credentials/bearer-links/
  * (owner-only), never to the repo or the terminal. The parent is BEARER_TESTNET_PARENT, as in
  * testnet-sign.ts; its key is in ~/.near-credentials/testnet.
@@ -21,7 +21,7 @@ import { Account, actions } from "near-api-js";
 
 const RPC = process.env.NEAR_RPC ?? "https://test.rpc.fastnear.com";
 const ESPLORA = process.env.ESPLORA_API ?? "https://blockstream.info/testnet4/api";
-const SITE = process.env.BEARER_SITE ?? "https://bearer-near.vercel.app";
+const SITE = process.env.BEARER_SITE ?? "https://bearervault.xyz";
 const CONTRACT = "bearer.testnet";
 const PARENT = process.env.BEARER_TESTNET_PARENT;
 if (!PARENT) throw new Error("Set BEARER_TESTNET_PARENT to a faucet-created testnet account.");

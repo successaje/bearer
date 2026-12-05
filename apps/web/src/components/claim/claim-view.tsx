@@ -142,7 +142,7 @@ function OpenLink({ onOpen }: { onOpen: (key: LinkKey) => void }) {
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="https://bearer-near.vercel.app/claim#…"
+          placeholder="https://bearervault.xyz/claim#…"
           autoComplete="off"
           spellCheck={false}
           aria-label="Bearer link"

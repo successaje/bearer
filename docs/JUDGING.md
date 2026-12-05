@@ -12,19 +12,19 @@ anyone with nothing signed away first.
 
 The first three need only a browser.
 
-1. **No hidden pre-signed transaction.** Open [vault No. 0009](https://bearer-near.vercel.app/v/9).
+1. **No hidden pre-signed transaction.** Open [vault No. 0009](https://bearervault.xyz/v/9).
    You'll see *Sealed* and *Signatures ever requested: 0*, marked LIVE: your browser just read them
    from `bearer.testnet`. A sealed vault can't get a signature at all, and only sealed vaults change
    hands, so a vault can't be sold with a signed withdrawal held back
    ([how](../README.md#the-hidden-pre-signed-transaction)).
-2. **The attacks fail on testnet.** Open [vault No. 0001's attack lab](https://bearer-near.vercel.app/v/1#attack-lab)
+2. **The attacks fail on testnet.** Open [vault No. 0001's attack lab](https://bearervault.xyz/v/1#attack-lab)
    and press **Check all**. You'll see five real testnet transactions, each refused with
    its expected error:
    - a former owner withdrawing or breaking the seal: `ERR_NOT_OWNER`;
    - an opened vault changing hands: `ERR_VAULT_OPENED`;
    - a sealed vault withdrawing: `ERR_VAULT_SEALED`;
    - a raw signature: `MethodNotFound`.
-3. **Nobody can change the contract.** Open [/proof](https://bearer-near.vercel.app/proof). You'll
+3. **Nobody can change the contract.** Open [/proof](https://bearervault.xyz/proof). You'll
    see *Contract locked* (no access keys) and a code hash that matches the reproducible build in
    `contracts/res`.
 4. **Every claim, against the chains.** Run `pnpm verify` (Node 22+, nothing to install). You'll see
@@ -119,7 +119,7 @@ and can't send anything (`packages/mcp/src/protocol.ts`, 7 tests in CI).
 - `pnpm verify` checks 74 claims against NEAR testnet, Bitcoin testnet4, Base Sepolia and Solana
   devnet; CI runs it (`.github/workflows/claims.yml`).
 - The attack lab sends five real attacks to testnet and shows each refusal
-  ([vault No. 0001](https://bearer-near.vercel.app/v/1#attack-lab)).
+  ([vault No. 0001](https://bearervault.xyz/v/1#attack-lab)).
 
 ## The NFT track brief, item by item
 
@@ -134,7 +134,7 @@ find. Each item, where it is, and how far Bearer goes:
 | The README explains how control passes on transfer and what stops the old owner keeping access | [The seal](../README.md#the-seal), [How Bearer works](../README.md#how-bearer-works) and [The hidden pre-signed transaction](../README.md#the-hidden-pre-signed-transaction) | Met |
 | A threat model of every way a seller could try to keep the money | [THREAT_MODEL.md](../THREAT_MODEL.md), with the full model in [docs/THREAT_MODEL.md](THREAT_MODEL.md) | Met |
 | Tests for the transfer path, including a sale in the middle of a payout | `transfer_rejected_during_pending_signature` (T5), `a_signature_in_flight_blocks_the_sale` and `a_deposit_during_a_pending_sale_belongs_to_the_buyer` (`contracts/tests/market.test.ts`), with T1–T6 in `vault.test.ts` | Met |
-| A history view per NFT: what it earned, what it paid out, who held it | Each vault's *History* tab lists the deposits observed at its addresses, every withdrawal and every holder ([vault No. 0001](https://bearer-near.vercel.app/v/1#history)), and every sale, loan, schedule and switch it went through, with the prices, terms and dates the escrow contracts logged ([docs/features/history.md](features/history.md)) | Met |
+| A history view per NFT: what it earned, what it paid out, who held it | Each vault's *History* tab lists the deposits observed at its addresses, every withdrawal and every holder ([vault No. 0001](https://bearervault.xyz/v/1#history)), and every sale, loan, schedule and switch it went through, with the prices, terms and dates the escrow contracts logged ([docs/features/history.md](features/history.md)) | Met |
 | Earning: payments that accrue to the holder | Anyone can pay into a vault's addresses at any time, and whatever arrives belongs to whoever holds it when it's opened, so selling a sealed vault sells future payments too. `/v/[id]/pay` turns that into a shareable payment request with wallet-ready QR codes, and shows what has arrived ([docs/features/pay.md](features/pay.md)). And anyone can stream NEAR to a vault over a term (`contracts/earn`): it accrues every second, and whoever holds the vault claims it, sealed or not, like a bearer bond's coupons; hand the vault on and the stream goes with it, and the old holder's claims are refused. On testnet a 0.3 NEAR stream paid vault No. 0041's holders exactly 0.3 NEAR, alice's claim after handing it to bob was refused, and a stopped stream kept what had accrued for the vault ([docs/features/earn.md](features/earn.md)). Reproducibly built and locked. No royalty split: that would have to be in the locked Bearer contract or market | Met |
 | A gated page only current holders can open | `/v/[id]/holders`: the holder signs a NEP-413 message, and the server checks the signature, that the key is a full-access key of the account, and that the account holds the vault now; anyone else, a former holder included, is refused ([docs/features/holders.md](features/holders.md), `apps/web/src/app/api/holders/route.ts`) | Met |
 | An NFT that does something on its own: pays from its own wallet on a schedule | A vault pays a fixed amount to a named payee every period, from its own coins (`contracts/standing`). The payee collects; the contract, holding the vault, asks Bearer to sign exactly that payment; the giver can make it unstoppable. Two payments on Base Sepolia from vault No. 0037, one period apart ([NEAR](https://testnet.nearblocks.io/txns/4WpbZyGjXaxxwTs2HSb1RyMEDSAxA2ZyrfoRKz8uLgaq), [Base](https://sepolia.basescan.org/tx/0x39297f516c04f6f73e6aed05aa7e708125aca17b5ba3753ad177e88bef813037); [docs/features/standing.md](features/standing.md)). Reproducibly built and locked | Met |

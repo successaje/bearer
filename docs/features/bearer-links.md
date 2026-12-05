@@ -1,6 +1,6 @@
 # Bearer links
 
-A sealed vault sent as a link: `https://bearer-near.vercel.app/claim#<key>`. Whoever opens it holds
+A sealed vault sent as a link: `https://bearervault.xyz/claim#<key>`. Whoever opens it holds
 the vault, and whatever is at its Bitcoin, Base and Solana addresses. No wallet, no account, no
 install. It's the shortest way to hand someone a vault, and it shows Bearer's point in one move:
 passing the vault on leaves nothing behind for an old copy of the link.

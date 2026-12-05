@@ -68,7 +68,7 @@ export default async function Image() {
           <div style={{ fontSize: 26, color: "#a1a1aa", marginTop: 26, lineHeight: 1.35 }}>
             One NFT on NEAR that holds native Bitcoin, ETH and SOL. Hand it to anyone, sealed. They can check nothing was taken.
           </div>
-          <div style={{ display: "flex", marginTop: 34, fontSize: 19, color: "#71717a", letterSpacing: 0.5 }}>bearer-near.vercel.app · NEAR testnet</div>
+          <div style={{ display: "flex", marginTop: 34, fontSize: 19, color: "#71717a", letterSpacing: 0.5 }}>bearervault.xyz · NEAR testnet</div>
         </div>
         {cards.map((c) => (
           <div

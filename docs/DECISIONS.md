@@ -3,6 +3,12 @@
 **For:** anyone wondering why Bearer is built the way it is.
 Newest first. Each entry: date, decision, reason, alternatives considered.
 
+## 2026-12-05 · The site's address: bearervault.xyz
+
+- **Decision:** the site's main address is `https://bearervault.xyz`, on the same Vercel project. `www.bearervault.xyz` redirects to it (308), and the production `NEXT_PUBLIC_SITE_URL` names it, so link previews, the sitemap, calendar reminders and the seal check's page links use it. `https://bearer-near.vercel.app` stays attached and serves the same site.
+- **Reason:** a short address people can type and remember, for the X account and anything printed. The old address can't go: the locked `bearer.testnet` contract's `base_uri` is `https://bearer-near.vercel.app/nft`, so every vault's NFT image is fetched from it, and that can never change.
+- **Alternatives:** moving the domain's DNS to Vercel's name servers (simpler later, but it would move the domain's other records too); keeping only the `.vercel.app` address.
+
 ## 2026-11-29 · Vault earnings: NEAR streamed to a vault, claimed by whoever holds it
 
 - **Decision:** `contracts/earn` (`bearer-earn.testnet`) lets anyone stream NEAR to a vault over a term, accruing every second; whoever holds the vault when they claim takes what has accrued and not yet been claimed, sealed or not, like clipping a bearer bond's coupons. A funder chooses whether the stream can be stopped; stopping keeps what accrued for the vault and returns the rest. Streams need at least 0.1 NEAR, a vault takes at most 32, and each holds 0.01 NEAR for its record until it's finished and claimed.

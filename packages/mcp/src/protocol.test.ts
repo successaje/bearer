@@ -24,7 +24,7 @@ function check(id: string, over: Partial<SealCheck> = {}): SealCheck {
     ],
     checkedAt: "2026-12-05T00:00:00.000Z",
     sources: { near: "" },
-    pageUrl: `https://bearer-near.vercel.app/v/${id}`,
+    pageUrl: `https://bearervault.xyz/v/${id}`,
     ...over,
   };
 }

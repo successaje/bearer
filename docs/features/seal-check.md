@@ -56,7 +56,7 @@ if (check.verdict === "fail") throw new Error(check.reasons.join(" "));
 Or with no SDK at all:
 
 ```ts
-const check = await fetch("https://bearer-near.vercel.app/api/seal/46").then((r) => r.json());
+const check = await fetch("https://bearervault.xyz/api/seal/46").then((r) => r.json());
 ```
 
 The runnable example is `packages/sdk/examples/accept-a-vault.ts`

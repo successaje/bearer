@@ -69,8 +69,11 @@ to check:
 The trade-off: a vault is a container you pass on, not a wallet you spend from. A design that keeps
 a record of signatures can let a wallet be used day to day and sold later; a Bearer vault can't be
 used and then passed on, because opening it is final. To use the coins and hand them on again, the
-holder opens the vault and withdraws into a fresh sealed vault, which starts at 0 signatures, for
-one network fee on each chain. That's how vault No. 0009 was filled, from vault No. 0006.
+holder presses **Reseal into a new vault**: everything left moves into a fresh sealed vault, which
+starts at 0 signatures, for one network fee on each chain. The old vault stays opened; nothing seals
+it again. It doesn't hide anything on-chain either: anyone can follow the coins, and the new seal
+proves no withdrawal was signed for the new vault, not that the coins have no past
+([reseal](docs/features/reseal.md)). Vault No. 0009 was filled from No. 0006 that way, by hand.
 
 Bitcoin changes hands without a Bitcoin transaction. On testnet, a sealed vault holding 684,666
 sats moved to a new holder in one NEAR transaction, and the coins stayed at the vault's address
@@ -112,6 +115,8 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   listing, or an MCP server any agent can call ([seal check](docs/features/seal-check.md)).
 - **Collateral.** Borrow NEAR against a sealed vault without selling it; repay to get it back, or
   the lender takes it ([lending](docs/features/lend.md)).
+- **Spend some, pass on the rest.** Reseal what's left in an opened vault into a new sealed vault,
+  ready to hand on ([reseal](docs/features/reseal.md)).
 - **Vaults that pay.** An allowance or a salary paid from a vault's own coins, a fixed amount every
   period ([standing payments](docs/features/standing.md)). NEAR streamed to a vault and paid to
   whoever holds it, like a bond's coupons ([earnings](docs/features/earn.md)). A NEAR name anyone can
@@ -351,6 +356,10 @@ other chain accepts it, not a payout to a separate person.
   attestation evidence. "Ask privately" on vault No. 0046: Bearer's relay saw 6,910 bytes of
   ciphertext, the answer was decrypted on the asker's side, and the enclave's signature over the
   encrypted bytes verified ([reports](apps/web/scripts/reports/)).
+- **Reseal.** Bob's opened vault No. 0001 resealed its remaining Base ETH into a new vault, No. 0058:
+  one NEAR transaction, [confirmed on Base](https://sepolia.basescan.org/tx/0x8db63c9d1c84463cedcbe515807cc67733adbdf8fbb12844ea8149f0f14b9e65);
+  No. 0058 is sealed with 0 signatures and holds exactly what moved; No. 0001 is still opened
+  ([report](apps/web/scripts/reports/reseal-1-2026-12-05.json)).
 - **Send as a link from a wallet.** Test vault No. 0057 went into a fresh link with a sealed note,
   and the link handed it back, sealed with 0 signatures
   ([report](apps/web/scripts/reports/send-link-57-2026-12-05.json)).
@@ -493,7 +502,7 @@ deployed on NEAR testnet, reproducibly built and locked; a link needs no contrac
 
 | Page | What it's for |
 |---|---|
-| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab, and "Is it safe to accept?": an attested NEAR AI check of the vault's live facts, with "Ask privately" for questions encrypted end to end to an enclave the browser attests itself ([private-ask.md](docs/features/private-ask.md)). Its holder can send it as a link from here, with a sealed note. A switch or a schedule offers a calendar reminder |
+| `/v/[id]` | A vault's public page: seal, observed balances, custody, signatures, the attack lab, and for an opened vault's holder, "Reseal into a new vault", and "Is it safe to accept?": an attested NEAR AI check of the vault's live facts, with "Ask privately" for questions encrypted end to end to an enclave the browser attests itself ([private-ask.md](docs/features/private-ask.md)). Its holder can send it as a link from here, with a sealed note. A switch or a schedule offers a calendar reminder |
 | `/market` | Sealed vaults for sale, held in escrow by the market contract, sorted by newest, price or what's inside; list from a vault's page, buy at exactly the listed price, with the acceptance check in the buy sheet |
 | `/lend` | Loan requests backed by sealed vaults, and loans running; borrow from a vault's page, lend from the request's page |
 | `/account` | Your account: what you have for sale, what sold and what you were paid, payouts to claim, and everything that happened to your vaults. The bell in the header shows what others did: a sale, a vault handed or scheduled to you |

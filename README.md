@@ -173,6 +173,8 @@ comes next and what we won't do.
 **The docs:**
 
 - [For judges: five checks, and where each criterion is in the code](docs/JUDGING.md)
+- [The spec: Sealed Transferable Token](docs/SPEC.md), the rules, the view, the events and the
+  receiver's check, for anyone integrating (a draft NEP)
 - [Use cases](docs/USE_CASES.md) · [Roadmap](docs/ROADMAP.md) · [Threat model](docs/THREAT_MODEL.md) ·
   [Every way a seller could keep the money](THREAT_MODEL.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Spikes and measurements](docs/SPIKES.md) ·

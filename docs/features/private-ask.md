@@ -65,8 +65,14 @@ The relay keeps nothing and logs nothing.
   them; the relay saw 6,910 bytes of hex and three fields; the answer decrypted ("The facts show
   0.00284 ETH on Base Sepolia, not 0.5 ETH…"); the enclave's signature over the encrypted bytes
   verified. Report: `apps/web/scripts/reports/private-ask-46-2026-12-05.json`.
-- **The browser build** compiles with the quote verifier in the page's bundle, loaded only when
-  someone asks.
+- **In a browser,** on a local build of the site against testnet (vault No. 0046). The page read
+  the attestation straight from `cloud-api.near.ai`, Intel's collateral for both instances through
+  NEAR AI's PCCS proxy (certificate revocation lists, the quoting enclave's identity, TCB info) and
+  NVIDIA's keys straight from NVIDIA, sent the GPU evidence through `/api/nras`, and then called
+  `/api/private-ask`, which the page does only once every enclave check, the encryption key's among
+  them, has passed and the question is encrypted. That local build has no NEAR AI key, so the relay
+  answered 503 there; the whole round trip with the key is the live run above. The quote verifier is
+  in the page's bundle, loaded only when someone asks.
 
 ## Limits
 

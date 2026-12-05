@@ -14,3 +14,8 @@ adfc12a501a6b1b6fbd920b9eb9f46dd9df40382:docs/DECISIONS.md:generic-api-key:8
 2b92624c70e8070e1ef65f9cb5e2f2b2b9275523:docs/DECISIONS.md:generic-api-key:8
 # the first wording of the comment above quoted that sentence, so it fit the rule too
 cb19be5944c198d0d4d7a209b3c016882e8e7c3f:.gitleaksignore:generic-api-key:10
+# NEAR AI's model encryption key: a secp256k1 public key, published in every attestation report
+4aea9b02064aa4c655c8547a793ba3dc4cc782e8:apps/web/scripts/reports/private-ask-46-2026-12-05.json:generic-api-key:8
+# NEAR AI's published E2EE v4 test vectors, derived from fixed public test keys (0x11…, 0x22…)
+4aea9b02064aa4c655c8547a793ba3dc4cc782e8:apps/web/src/lib/nearai/__fixtures__/e2ee-v4-ecdsa.json:generic-api-key:126
+4aea9b02064aa4c655c8547a793ba3dc4cc782e8:apps/web/src/lib/nearai/__fixtures__/e2ee-v4-ecdsa.json:generic-api-key:133

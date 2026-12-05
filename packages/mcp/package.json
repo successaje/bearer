@@ -16,6 +16,7 @@
     "@bearer/sdk": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^20",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

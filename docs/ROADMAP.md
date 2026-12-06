@@ -85,7 +85,7 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 ## Later (planned, not built)
 
 - **An independent security audit,** funded by a NEAR ecosystem grant. It's the gate to everything
-  below.
+  below. Scoped in [AUDIT_SCOPE.md](AUDIT_SCOPE.md): the core contract first, then the modules.
 - **Mainnet.** First one small proof with real ETH through one vault (the tooling exists:
   [features/mainnet.md](features/mainnet.md)), then a public launch on audited contracts. The mainnet
   market would be a new contract taking 0.5% of each sale.

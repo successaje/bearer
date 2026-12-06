@@ -663,6 +663,10 @@ TanStack Query, Radix, near-connect (@hot-labs), qrcode.react, viem, bitcoinjs-l
 code, tests and documentation. Bearer shares no code with **Bakeoff**, another project by the same
 team lead.
 
+Built for the NEAR Hackathon, whose development window closed on 14 Nov 2026. What existed at that
+deadline, and every addition since with its date, is in
+[docs/JUDGING.md](docs/JUDGING.md#before-and-after-the-deadline).
+
 ## License
 
 [MIT](LICENSE), © 2026 Success Aje.

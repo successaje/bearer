@@ -8,6 +8,60 @@ Bearer in one line: a NEAR NFT that controls its own Bitcoin, Base and Solana ad
 Chain Signatures, and can't get a withdrawal signed while it's sealed, so it can be handed to
 anyone with nothing signed away first.
 
+## Before and after the deadline
+
+The development window closed on 14 Nov 2026 at 23:59 UTC. Bearer's last commit inside it is
+`7d6a0a7e58daee9b29ec2afffbd213d719f59bb7` (13 Nov, 21:11 UTC); `git checkout 7d6a0a7` shows the code
+as it was.
+
+**At the deadline:**
+
+- **Five contracts**, each deployed and locked on testnet:
+  - `bearer.testnet` (the vaults; locked 9 Nov);
+  - `bearer-market.testnet` (9 Nov);
+  - `bearer-schedule.testnet` (9 Nov);
+  - `bearer-lend.testnet` (11 Nov);
+  - `bearer-switch.testnet` (12 Nov).
+- **Tests:** 89 unit tests in those contracts, and 88 sandbox tests in 6 files.
+- **Attacks on testnet:**
+  - five run against `bearer.testnet` on 9 Nov, each refused: a former owner withdrawing, a former
+    owner breaking the seal, an opened vault changing hands, a sealed vault withdrawing, and a raw
+    signature;
+  - two signed Base withdrawals for one nonce, of which Base confirmed one (T10).
+- **The site:** create, vault pages, Bearer links, the market, lending, scheduled handover, the dead
+  man's switch, the holders page, printable certificates and live NFT images. It opened in a
+  simulated mode by default; testnet was opt-in.
+
+**Added after the deadline, by date:**
+
+| Date | Added | Commits |
+|---|---|---|
+| 17 Nov | Payment links with QR codes; each vault's history of sales, loans, schedules and switches | `9eaf404`, `88c9cf8` |
+| 18 Nov | Testnet became the site's default; the simulated demo became opt-in | `a79bd7f` |
+| 18 Nov | Contract 6: standing payments, `bearer-standing.testnet`, built from `f4420f1` and locked | `853211f`, `e02a104` |
+| 18 Nov | The attested NEAR AI risk note on loan requests | `d305ef8` |
+| 18 Nov | Contract 7: vault names on House of Stake's TLA contracts; `bearer-names.testnet` and Bearer's TLA fleet locked | `d4d63f3`, `2b92624` |
+| 18 Nov | The mainnet script (not run) | `44a568f` |
+| 24 Nov | `/proof` checks every contract live | `239eab2` |
+| 29 Nov | Contract 8: vault earnings, `bearer-earn.testnet`, built from `b96ec26` and locked | `6d44b50`, `d28b3cd` |
+| 29 Nov | Two more attacks on testnet: the return path (T6), and two spends of one Bitcoin coin (T10) | `8e166d7`, `cf9c7f0` |
+| 1–2 Dec | Demo vaults No. 0042 to 0056, Bearer's own, seeded and filled with faucet coins | `666e3ad`, `fb38b23` |
+| 2 Dec | Cards drawn from each vault's keys | `a2477d0` |
+| 2–5 Dec | README rewrites; this page (4 Dec) | `5fba381`, `e4968cd`, `332b7aa` |
+| 4 Dec | "Is it safe to accept?" (attested NEAR AI), sealed notes, card portraits, calendar reminders, market sorting | `bf26154`, `9e1fa9b`, `996954b`, `ff6294b`, `2614a91` |
+| 5 Dec | Send as a link from a wallet; the NEAR Intents sale in the SDK; Ask privately (end-to-end encrypted) | `0e29c50`, `c5e7c10`, `4aea9b0` |
+| 5 Dec | The seal check: SDK, `/api/seal`, badge, MCP server | `e5bf770`, `92cb5fc` |
+| 5 Dec | The seal fuzzer and planted bugs; the Intents sale and vault names in sandboxes | `d3949ff`, `6952002`, `6c1fb5f` |
+| 5 Dec | `bearervault.xyz`, a link preview per page, `@bearervault` on X | `cce780d`, `6d3b55f`, `c984d15` |
+| 5 Dec | Reseal into a new vault | `6196b28` |
+| 5 Dec | The spec (a draft NEP), `@bearervault/sdk/link`, MCP write tools | `2d9d846`, `6cb0bff`, `42f8f68` |
+| 6 Dec | The npm scope `@bearervault`; the wallet image reads the signature count; the audit scope | `6bdd9ec`, `eabd76b`, `59fafa2` |
+
+Up to `59fafa2`, that's 87 commits after `7d6a0a7` and three more contracts. The tests now:
+- 180 unit tests in eight contracts;
+- 123 sandbox tests in 10 files;
+- 96 unit tests for the web app, SDK and MCP server.
+
 ## Five checks: do X, see Y
 
 The first three need only a browser.

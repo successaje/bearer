@@ -27,7 +27,8 @@ Each contract is reproducibly built and locked.
 - **Standing payments:** a vault that pays a fixed amount every period.
 - **Vault names** on House of Stake's TLA contracts.
 - **An attested NEAR AI risk note** on loan requests.
-- **The tooling for one vault on mainnet.**
+- **One vault on mainnet:** `bearervault.near`, locked before its first vault, and a sealed handover with real
+  ETH on Base, withdrawn through NEAR's MPC network ([the run](features/mainnet.md#the-run)).
 - **`/proof` checks every contract live.**
 - **Earnings:** NEAR streamed to a vault, claimed by whoever holds it.
 - **Demo vaults** on the market and lending pages ([ours](features/demo-data.md)), funded with faucet
@@ -86,11 +87,10 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 
 - **An independent security audit,** funded by a NEAR ecosystem grant. It's the gate to everything
   below. Scoped in [AUDIT_SCOPE.md](AUDIT_SCOPE.md): the core contract first, then the modules.
-- **Mainnet.** First one small proof with real ETH on Base and SOL on Solana through one vault, on
-  the locked testnet build, which wasn't made for mainnet Bitcoin (the tooling exists:
-  [features/mainnet.md](features/mainnet.md)). Then a public launch on a new, audited build, with
-  mainnet Bitcoin ([the design](NEXT_BUILD.md), a draft). Fees stay out of the token contract: the mainnet market would be a new contract
-  taking 0.5% of each sale.
+- **Mainnet.** The one-vault proof ran on Base ([features/mainnet.md](features/mainnet.md)); Solana's leg
+  and the first NEAR Intents trade are next, on `bearervault.near`. Then a public launch on a new,
+  audited build, with mainnet Bitcoin. Fees stay out of the token contract: the mainnet market would
+  be a new contract taking 0.5% of each sale.
 - **Stablecoins and tokens inside a vault.** Today a vault signs only plain transfers of Bitcoin, ETH
   and SOL. Holding USDC needs token transfers the contract builds itself from typed fields, as it
   does every payload, so it comes with the new build.

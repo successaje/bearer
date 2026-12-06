@@ -1,0 +1,27 @@
+{
+  "measured_at": "2026-12-06T22:53:04.169Z",
+  "contract": "bearervault.near",
+  "by": "agent.bakeoff.near",
+  "tx": "https://nearblocks.io/txns/2Gupz4nb6jf4RVt5vP9zbZyxqzspHnX2siaBN4CZMWRj",
+  "chain": "base",
+  "index": 0,
+  "params": {
+    "chain_id": "8453",
+    "nonce": "0",
+    "to": "0xEF869BB780a5163E6D39E83817cD29af6DEaA784",
+    "amount_wei": "499765771964578",
+    "gas_limit": "21000",
+    "max_fee_per_gas": "11000000",
+    "max_priority_fee_per_gas": "1000000"
+  },
+  "payload_hashes": [
+    "ab707ada0ba83eda27c9a2ae9fb9d6f1ec783a9cfe6d9d8c006974dc5f86141d"
+  ],
+  "raw_tx": "0x02f87182210580830f424083a7d8c082520894ef869bb780a5163e6d39e83817cd29af6deaa7848701c688c94f10a280c001a08e220e24817b1fbb32d1a76b5498bd2087b4492b580e01b71a98df0d5290d2dba063820d9e5bbe9d559ead66cd5cb0504abfd5949f5daf78840482fa192a76f51a",
+  "checks": {
+    "from_vault": true,
+    "chain": true,
+    "to": true,
+    "value": true
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "measured_at": "2026-12-06T21:47:16.191Z",
+  "contract": "bearervault.near",
+  "code_hash": "PEsHBVDKpZ3fdpmfsJekrt52amLARnwRLWNXLQDVq1S",
+  "deleted_keys": [
+    "ed25519:Esy71DPPWVtr5UGasA17xzjVpvvgFKXivaWYZynUrTt5"
+  ],
+  "tx": "https://nearblocks.io/txns/4WcLWqPcGpy87rk5bNwXiRDvZeNQCHmT4TfnStcQcphi",
+  "keys_after": 0
+}

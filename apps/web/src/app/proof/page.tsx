@@ -57,11 +57,21 @@ export default function ProofPage() {
       >
         <LockedContracts />
         <div className="mt-4 rounded-panel border border-line bg-surface p-5">
-          <p className="text-[14.5px] font-semibold">On mainnet: Base and Solana, not Bitcoin</p>
+          <p className="text-[14.5px] font-semibold">On mainnet: one vault, real ETH on Base</p>
           <p className="mt-1.5 max-w-[72ch] text-[13.5px] leading-relaxed text-fg-2">
-            Next, not run yet: one vault on NEAR mainnet, running the same locked bytes as bearer.testnet (code hash PEsHBVDK…Vq1S),
-            with real ETH on Base and real SOL on Solana, handed over sealed and then withdrawn by its new holder. Bitcoin is left out:
-            that build shows and accepts only testnet4 addresses and wasn&apos;t made for mainnet Bitcoin. Bitcoin on mainnet waits for a new, audited build.
+            bearervault.near runs the same locked bytes as bearer.testnet (code hash PEsHBVDK…Vq1S), and was locked before its first
+            vault existed. Vault No. 1 was handed over sealed holding real ETH on Base; its new holder opened it, NEAR&apos;s MPC network
+            signed, and Base{" "}
+            <a
+              className="text-accent hover:underline"
+              href="https://basescan.org/tx/0xfe00287b7a078e2260d0c764ff17c418e1f3daa02142a3fa6b91ec5c66396ee8"
+              target="_blank"
+              rel="noreferrer"
+            >
+              confirmed the withdrawal
+            </a>
+            . Solana&apos;s leg isn&apos;t run yet. Bitcoin is left out: that build shows and accepts only testnet4 addresses and wasn&apos;t made
+            for mainnet Bitcoin, which waits for a new, audited build.
           </p>
         </div>
       </Section>

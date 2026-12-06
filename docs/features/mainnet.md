@@ -2,19 +2,46 @@
 
 **Branch:** `main`, built on `next` · **Where:** `contracts/tests/spike/mainnet.ts` (`pnpm spike:mainnet`) and the
 token images at `/nft/mainnet/{id}.svg` · **Contract:** `contracts/res/bearer.wasm`, the build
-locked on `bearer.testnet`, at `bearervault.near` on mainnet · **Status:** tooling
-built; not run on mainnet yet
+locked on `bearer.testnet`, at `bearervault.near` on mainnet · **Status:** run on mainnet on
+Base (see "The run"); Solana's leg not run yet
 
 **For:** whoever checks that Bearer works with real money, not only testnet coins, and whoever runs
 the steps. What it proves, what it costs, and the commands.
 
 ## What it proves
 
-One vault on NEAR mainnet, holding real ETH on Base and real SOL on Solana, handed from one account
-to another while sealed. The new holder opens it, and NEAR's MPC network signs a real transfer out
-of it on each chain. It's
-the same claim as on testnet (whoever held a vault before can't take what's inside) with real
-money behind it.
+One vault on NEAR mainnet, holding real coins, handed from one account to another while sealed. The
+new holder opens it, and NEAR's MPC network signs a real transfer out of it. It's the same claim as on
+testnet (whoever held a vault before can't take what's inside) with real money behind it.
+
+## The run
+
+Run on 6 Dec 2026 by the owner of the accounts, from their own machine, each step checked on chain
+before the next. The parent and first holder was `bakeoff.near`; the second holder was
+`agent.bakeoff.near`.
+
+| Step | What happened | NEAR or Base transaction |
+|---|---|---|
+| deploy | `bakeoff.near` paid NEAR's registrar 3.6 NEAR for `bearervault.near`. The locked build was deployed (code hash `PEsHBVDK…Vq1S`, the same bytes as `bearer.testnet`) and initialised for `v1.signer` 3.19.0 and Base (8453) | [DSvRBh4x…](https://nearblocks.io/txns/DSvRBh4xvH67R6kL1FnqssioeTvsvyYmJPC53PhSnrZH), [FNk2dm2L…](https://nearblocks.io/txns/FNk2dm2L7bbKmpLTo4oBYcKhdh8MwRkAKskVsyi5kh9o), [ecyhYpvx…](https://nearblocks.io/txns/ecyhYpvx5WJQuBjU8bmLeN5HNUf29YXTdKmedQNABmj) |
+| lock | Its only key deleted **before any vault existed**: 0 keys since | [4WcLWqPc…](https://nearblocks.io/txns/4WcLWqPcGpy87rk5bNwXiRDvZeNQCHmT4TfnStcQcphi) |
+| create | Vault No. 1, "The first mainnet vault", for `bakeoff.near`, sealed. Its Base and Solana addresses match the keys `v1.signer` derives for the contract's paths | [9QaWJSvS…](https://nearblocks.io/txns/9QaWJSvSZQVCL3ARoi3aumiEReqC7B7vrUpZodtm2WeE) |
+| deposit | 0.0005 ETH on Base to the vault's address `0x68e8…f3c6`, from the owner's wallet | |
+| handover | Vault No. 1 to `agent.bakeoff.near`, sealed, 0 signatures. Nothing moved on Base: the vault's address had still never sent a transaction | [676Jm8aH…](https://nearblocks.io/txns/676Jm8aHvPyGqEyFUsKGvBJ2XBCXzxRYakoY9cJX8Wn7) |
+| withdraw | `agent.bakeoff.near` broke the seal and asked for everything but the fees; NEAR's MPC network signed. The signed transaction recovered to the vault's address, on chain 8453, to the recipient, for 0.000499765771964578 ETH | [2Gupz4nb…](https://nearblocks.io/txns/2Gupz4nb6jf4RVt5vP9zbZyxqzspHnX2siaBN4CZMWRj) |
+| broadcast | Base block 67,036,418, success. Fee: 0.000000127 ETH (21,000 gas, and Base's L1 data fee) | [0xfe00…6ee8](https://basescan.org/tx/0xfe00287b7a078e2260d0c764ff17c418e1f3daa02142a3fa6b91ec5c66396ee8) |
+
+After it: `bearervault.near` has 0 keys; vault No. 1 is held by `agent.bakeoff.near`, opened by it,
+with 1 signature ever requested; its live image at `/nft/mainnet/1.svg` says so. About 0.0000001 ETH
+of the fee reserve is left at the vault's address. The reports are in
+`contracts/tests/spike/reports/mainnet-*-2026-12-06*.json`.
+
+**Not in this run:**
+- **Solana.** The SOL deposit (0.00016 SOL) was refused by Solana, because a new address needs at
+  least 0.00065 SOL, and it reverted. The vault is opened now, so a later deposit can be withdrawn
+  by its holder, which would show NEAR's MPC network signing on Solana mainnet. That SOL would
+  arrive after the handover, not travel with it.
+- **The NEAR Intents sale.** It needs a sealed vault, and vault No. 1 is opened; it would use a new
+  vault on `bearervault.near`.
 
 ## Same code as testnet
 
@@ -101,8 +128,8 @@ the contract's name doesn't depend on it.
 8. `CONFIRM_LOCK=bearervault.near pnpm spike:mainnet lock`: deletes the contract's key, only if it
    runs exactly `contracts/res/bearer.wasm`.
 
-Locking before step 3 would be a stronger proof, since the vault would never have lived under a
-contract with a key. The cost: if mainnet behaved differently, fixing it would mean a new contract
-account and another 3.6 NEAR.
+Locking before step 3 is a stronger proof, since the vault never lives under a contract with a key,
+and the run did that. The cost: had mainnet behaved differently, fixing it would have meant a new
+contract account and another 3.6 NEAR.
 
 Each step saves a report in `contracts/tests/spike/reports/mainnet-*.json`.

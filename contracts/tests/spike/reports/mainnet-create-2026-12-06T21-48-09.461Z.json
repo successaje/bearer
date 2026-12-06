@@ -1,0 +1,37 @@
+{
+  "measured_at": "2026-12-06T21:48:09.453Z",
+  "contract": "bearervault.near",
+  "holder": "bakeoff.near",
+  "tx": "https://nearblocks.io/txns/9QaWJSvSZQVCL3ARoi3aumiEReqC7B7vrUpZodtm2WeE",
+  "vault": {
+    "token_id": "1",
+    "owner_id": "bakeoff.near",
+    "state": {
+      "kind": "sealed"
+    },
+    "signatures_requested": 0,
+    "withdrawal_count": 0,
+    "keys": {
+      "btc": "secp256k1:4cDQ421poZbZNQ9fzCJLHgo9G8QBLwejw7zqs1keEm4CpENWcmsFQ2RksQsVnQcjLodNxrcr6uhYdCWbXSLVnMKF",
+      "evm": "secp256k1:2wwNo9cBbDgdm6k66ZGQguovgB7dr4NaaaU1AxkpwqLuqCc1rRMCQLycVMZ3WBhtLVKMwnT1jospgx4reGFt3ndV",
+      "sol": "ed25519:AVWU4SAb1npDSepuvkMY1SEwEJpB9LTwHm1G8m6LvqSZ"
+    },
+    "btc_address": "tb1q43zpj8myh6fydsgaa2x3zyq7l4smf4rkud36xd",
+    "evm_address": "0x68e8648f29a6445ee3e72d351250bbb48c7ef3c6",
+    "sol_address": "AVWU4SAb1npDSepuvkMY1SEwEJpB9LTwHm1G8m6LvqSZ",
+    "paths": {
+      "btc": "bearer:v3:1:btc",
+      "evm": "bearer:v3:1:evm",
+      "sol": "bearer:v3:1:sol"
+    },
+    "custody": [
+      {
+        "account_id": "bakeoff.near",
+        "since_ns": "1796593685971506432"
+      }
+    ],
+    "created_at_ns": "1796593685971506432",
+    "name": "The first mainnet vault",
+    "finish": "champagne"
+  }
+}

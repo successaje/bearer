@@ -608,12 +608,12 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 
 - **An independent security audit comes before any public mainnet launch.** We'd fund it with a NEAR
   ecosystem grant.
-- **One small proof on mainnet first.** The tooling to move a little real ETH on Base and SOL on
-  Solana through one vault is built ([docs/features/mainnet.md](docs/features/mainnet.md)) and hasn't
-  been run yet. It's a proof that the same locked code works with real coins, not a launch, and it
-  leaves Bitcoin out: that build shows and accepts only testnet4 addresses and wasn't made for
-  mainnet Bitcoin. The first NEAR Intents trade
-  would go with it.
+- **One small proof on mainnet, done on Base.** `bearervault.near` runs the same locked bytes as
+  `bearer.testnet` and was locked before its first vault existed. Vault No. 1 changed hands sealed
+  holding real ETH, and its new holder withdrew it through NEAR's MPC network
+  ([the run](docs/features/mainnet.md#the-run)). It's a proof, not a launch. Solana's leg and the
+  first NEAR Intents trade come next; Bitcoin is left out, since that build wasn't made for mainnet
+  Bitcoin.
 - **The canonical mainnet contract is a new, audited build,** not the proof's copy of the testnet
   bytes. It's where mainnet Bitcoin comes in. Fees stay out of it: they belong in the contracts built
   on top, such as the market and lending, so no operator sits in the custody path.

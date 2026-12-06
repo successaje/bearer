@@ -1,0 +1,12 @@
+{
+  "measured_at": "2026-12-06T22:54:22.676Z",
+  "contract": "bearervault.near",
+  "index": 0,
+  "base_tx": "https://basescan.org/tx/0xfe00287b7a078e2260d0c764ff17c418e1f3daa02142a3fa6b91ec5c66396ee8",
+  "hash": "0xfe00287b7a078e2260d0c764ff17c418e1f3daa02142a3fa6b91ec5c66396ee8",
+  "block": 67036418,
+  "status": "0x1",
+  "gas_used": 21000,
+  "effective_gas_price_wei": "6000000",
+  "l1_fee_wei": "978146739"
+}

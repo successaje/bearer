@@ -112,7 +112,7 @@ export function cardSvg(vault: VaultView, { text = true, contents = null }: { te
       : `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">${stops(look.stops)}</linearGradient>`;
   const pillW = opened ? 272 : state.length < 24 ? 214 : 348;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Bearer vault ${serial}, ${name}: ${opened ? "opened" : "sealed"}, ${vault.signatures_requested} signatures requested`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Bearer vault ${serial}, ${name}: ${opened ? "opened" : "sealed"}, ${vault.signatures_requested} signature${vault.signatures_requested === 1 ? "" : "s"} requested`)}">
   <defs>
     ${fill}
     <clipPath id="card"><rect width="${W}" height="${H}" rx="31"/></clipPath>

@@ -1,0 +1,29 @@
+{
+  "measured_at": "2026-12-06T21:41:05.135Z",
+  "contract": "bearervault.near",
+  "code_hash": "PEsHBVDKpZ3fdpmfsJekrt52amLARnwRLWNXLQDVq1S",
+  "same_as_testnet_build": true,
+  "signer": "v1.signer",
+  "signer_version": "3.19.0",
+  "config": {
+    "evm_chain_ids": [
+      8453
+    ],
+    "max_btc_inputs": 4,
+    "create_deposit": "50000000000000000000000",
+    "withdraw_deposit": "10000000000000000000000",
+    "mpc_sign_deposit": "1"
+  },
+  "metadata": {
+    "spec": "nft-1.0.0",
+    "name": "Bearer vaults",
+    "symbol": "BEARER",
+    "icon": null,
+    "base_uri": "https://bearer-near.vercel.app/nft/mainnet",
+    "reference": null,
+    "reference_hash": null
+  },
+  "balance": "3.597122 NEAR",
+  "storage_bytes": 345375,
+  "keys": 1
+}

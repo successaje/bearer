@@ -17,7 +17,7 @@
  * Then the buyer can open it like any vault: `spike:mainnet withdraw` and `broadcast`, with
  * MAINNET_RECIPIENT set to the buyer.
  *
- * Accounts: MAINNET_PARENT (the contract is bearer.<parent>, as in mainnet.ts), MAINNET_SELLER
+ * Accounts: MAINNET_CONTRACT (default bearervault.near, as in mainnet.ts), MAINNET_SELLER
  * (default the parent, who minted vault 1), MAINNET_BUYER (default MAINNET_RECIPIENT).
  * PRICE_USDC is what the seller receives (default 1). In real use the seller and buyer sign on
  * their own devices; here both accounts are the operator's, so the script signs both. Keys come
@@ -51,7 +51,7 @@ import { Account, actions } from "near-api-js";
 const RPC = process.env.NEAR_MAINNET_RPC ?? "https://rpc.mainnet.fastnear.com";
 const CREDS = join(homedir(), ".near-credentials", "mainnet");
 const PARENT = process.env.MAINNET_PARENT;
-const CONTRACT = process.env.MAINNET_CONTRACT ?? (PARENT ? `bearer.${PARENT}` : undefined);
+const CONTRACT = process.env.MAINNET_CONTRACT ?? "bearervault.near";
 const SELLER = process.env.MAINNET_SELLER ?? process.env.MAINNET_HOLDER ?? PARENT;
 const BUYER = process.env.MAINNET_BUYER ?? process.env.MAINNET_RECIPIENT;
 const TOKEN_ID = process.env.MAINNET_TOKEN_ID ?? "1";
@@ -191,7 +191,7 @@ function toBase58(bytes: Uint8Array) {
 }
 
 function parties() {
-  const contract = need(CONTRACT, "MAINNET_PARENT (or MAINNET_CONTRACT)");
+  const contract = need(CONTRACT, "MAINNET_CONTRACT");
   const seller = need(SELLER, "MAINNET_PARENT or MAINNET_SELLER");
   const buyer = need(BUYER, "MAINNET_BUYER (or MAINNET_RECIPIENT)");
   if (seller === buyer) throw new Error("The seller and the buyer must be different accounts.");
@@ -301,7 +301,7 @@ async function list() {
 async function fund() {
   confirm("fund");
   const { buyer, payToken } = parties();
-  const sale = vaultSaleIntents({ vaultContract: need(CONTRACT, "MAINNET_PARENT"), tokenId: TOKEN_ID, payToken: USDC_MAINNET, price: PRICE, feePips: await feePips() });
+  const sale = vaultSaleIntents({ vaultContract: need(CONTRACT, "MAINNET_CONTRACT"), tokenId: TOKEN_ID, payToken: USDC_MAINNET, price: PRICE, feePips: await feePips() });
   const have = await insideBalance(buyer, payToken);
   if (have >= sale.buyerPays) return console.log(`The buyer already has ${usdc(have)} inside Intents.`);
   const r = await send(account(buyer), USDC_MAINNET, [depositFtCall(sale.buyerPays - have)], `buyer deposits ${usdc(sale.buyerPays - have)} into intents.near`);

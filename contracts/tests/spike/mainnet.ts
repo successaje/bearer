@@ -10,7 +10,7 @@
  * run unless CONFIRM_MAINNET names that step. Read-only steps need no confirmation.
  *
  *   MAINNET_PARENT=you.near node spike/mainnet.ts plan                              # read-only
- *   CONFIRM_MAINNET=deploy    … node spike/mainnet.ts deploy     # parent creates bearer.<parent>, ~3.6 NEAR
+ *   CONFIRM_MAINNET=deploy    … node spike/mainnet.ts deploy     # parent pays ~3.6 NEAR for bearervault.near
  *   CONFIRM_MAINNET=create    … node spike/mainnet.ts create     # holder mints vault 1, 0.05 NEAR
  *   (the holder sends a little ETH on Base and SOL on Solana to the vault's addresses, from their own wallets)
  *   node spike/mainnet.ts status                                                    # read-only
@@ -20,10 +20,11 @@
  *                             # MPC signs; the Solana one is checked and sent at once (its blockhash
  *                             # lasts about a minute)
  *   CONFIRM_MAINNET=broadcast … node spike/mainnet.ts broadcast  # the signed Base transfer, sent to Base
- *   CONFIRM_LOCK=bearer.<parent> node spike/mainnet.ts lock      # delete the contract's key
+ *   CONFIRM_LOCK=bearervault.near node spike/mainnet.ts lock     # delete the contract's key
  *
- * Accounts: MAINNET_PARENT (creates the contract account), MAINNET_CONTRACT (default
- * bearer.<parent>), MAINNET_HOLDER (default the parent), MAINNET_RECIPIENT (a second account).
+ * Accounts: MAINNET_PARENT (pays for the contract account), MAINNET_CONTRACT (default
+ * bearervault.near, created through the `near` registrar; a sub-account of the parent works too),
+ * MAINNET_HOLDER (default the parent), MAINNET_RECIPIENT (a second account).
  * Keys come from ~/.near-credentials/mainnet, never the repo, and are never printed.
  */
 import { createHash } from "node:crypto";
@@ -49,7 +50,11 @@ const WASM = join(import.meta.dirname, "..", "..", "res", "bearer.wasm");
 const BASE_URI = "https://bearer-near.vercel.app/nft/mainnet";
 
 const PARENT = process.env.MAINNET_PARENT;
-const CONTRACT = process.env.MAINNET_CONTRACT ?? (PARENT ? `bearer.${PARENT}` : undefined);
+const CONTRACT = process.env.MAINNET_CONTRACT ?? "bearervault.near";
+/** Creates `<name>.near` accounts: `create_account({ new_account_id, new_public_key })`, the attached NEAR as their balance. */
+const REGISTRAR = "near";
+/** What the parent needs before deploy: the contract's NEAR, the first vault's 0.05, and gas. */
+const PARENT_NEEDS = (contractNear: bigint) => contractNear + 150n * MILLI;
 const HOLDER = process.env.MAINNET_HOLDER ?? PARENT;
 const RECIPIENT = process.env.MAINNET_RECIPIENT;
 const TOKEN_ID = process.env.MAINNET_TOKEN_ID ?? "1";
@@ -208,15 +213,28 @@ async function plan() {
     const balance = there ? near(BigInt((await viewAccount(id)).amount)) : "";
     console.log(`${role}: ${id} · ${there ? `exists, ${balance}` : "doesn't exist yet"} · key on this machine: ${keyFile(id) ? "yes" : "no"}`);
   }
+  if (CONTRACT && PARENT) console.log(`the contract account is ${CONTRACT}, ${createdBy(CONTRACT, PARENT)}`);
+  if (PARENT && (await exists(PARENT)) && !(await exists(CONTRACT))) {
+    const has = BigInt((await viewAccount(PARENT)).amount);
+    const needs = PARENT_NEEDS(CONTRACT_NEAR);
+    console.log(has >= needs ? `${PARENT} has enough for deploy and the first vault` : `${PARENT} is short: it has ${near(has)} and needs about ${near(needs)}, so ${near(needs - has)} more`);
+  }
   console.log(`
 Costs, all real:
-  deploy     the parent sends ${near(CONTRACT_NEAR)} to ${CONTRACT ?? "bearer.<parent>"}: ~3.45 NEAR of it pays for the code's storage
+  deploy     the parent sends ${near(CONTRACT_NEAR)} to ${CONTRACT}: ~3.45 NEAR of it pays for the code's storage
              and stays there; after the lock nobody can take any of it out
   create     the holder attaches 0.05 NEAR (the vault's storage) and ~0.01 NEAR of gas
   deposit    the holder sends a little ETH on Base and SOL on Solana to the vault's addresses, from their own wallets
   handover   1 yoctoNEAR and ~0.001 NEAR of gas
   withdraw   the recipient attaches 0.01 NEAR + 1 yoctoNEAR per chain (each record) and ~0.03 NEAR of gas
   broadcast  Base gas and its L1 fee, paid from the vault's ETH; Solana's 5,000-lamport fee, from its SOL`);
+}
+
+/** How the contract account comes to exist: the parent's own sub-account, or a `.near` name from the registrar. */
+function createdBy(id: string, parent: string) {
+  if (id.endsWith(`.${parent}`)) return `a sub-account ${parent} creates`;
+  if (/^[a-z0-9_-]+\.near$/.test(id)) return `created through the registrar \`${REGISTRAR}\`, paid by ${parent}`;
+  throw new Error(`${id} is neither a sub-account of ${parent} nor a <name>.near account`);
 }
 
 async function deploy() {
@@ -227,12 +245,27 @@ async function deploy() {
   const hash = codeHashOf(wasm);
 
   if (!(await exists(id))) {
-    const kp = KeyPair.fromRandom("ed25519");
-    mkdirSync(CREDS, { recursive: true });
-    // Saved before the account exists, so the key can't be lost if the script stops halfway.
-    writeFileSync(join(CREDS, `${id}.json`), JSON.stringify({ account_id: id, public_key: kp.getPublicKey().toString(), private_key: kp.toString() }), { mode: 0o600 });
-    const r = (await account(parent).createSubAccount({ accountOrPrefix: id, publicKey: kp.getPublicKey(), nearToTransfer: CONTRACT_NEAR })) as unknown as Outcome;
-    console.log(`${id}: created by ${parent} with ${near(CONTRACT_NEAR)} · ${explorer(r.transaction.hash)}`);
+    const how = createdBy(id, parent);
+    const has = BigInt((await viewAccount(parent)).amount);
+    if (has < PARENT_NEEDS(CONTRACT_NEAR)) throw new Error(`${parent} has ${near(has)}; deploy and the first vault need about ${near(PARENT_NEEDS(CONTRACT_NEAR))}. Nothing was sent.`);
+    // Saved before the account exists, so the key can't be lost if the script stops halfway. A rerun
+    // reuses it: a creation still in flight from an earlier run then lands with a key we hold.
+    const saved = keyFile(id);
+    const kp = saved ? KeyPair.fromString(JSON.parse(readFileSync(saved, "utf8")).private_key) : KeyPair.fromRandom("ed25519");
+    if (!saved) {
+      mkdirSync(CREDS, { recursive: true });
+      writeFileSync(join(CREDS, `${id}.json`), JSON.stringify({ account_id: id, public_key: kp.getPublicKey().toString(), private_key: kp.toString() }), { mode: 0o600 });
+    }
+    let r: Outcome;
+    if (id.endsWith(`.${parent}`)) {
+      r = (await account(parent).createSubAccount({ accountOrPrefix: id, publicKey: kp.getPublicKey(), nearToTransfer: CONTRACT_NEAR })) as unknown as Outcome;
+    } else {
+      // The registrar answers false, and returns the NEAR, if it couldn't create the account.
+      r = await send(account(parent), REGISTRAR, [actions.functionCall("create_account", { new_account_id: id, new_public_key: kp.getPublicKey().toString() }, 100n * TGAS, CONTRACT_NEAR)], `${parent} pays the registrar for ${id}`);
+      const created = Buffer.from(r.status.SuccessValue ?? "", "base64").toString();
+      if (created !== "true" || !(await exists(id))) throw new Error(`the registrar didn't create ${id} (it answered ${created || "nothing"}); its NEAR goes back to ${parent}`);
+    }
+    console.log(`${id}: ${how}, with ${near(CONTRACT_NEAR)} · ${explorer(r.transaction.hash)}`);
   }
   if ((await viewAccount(id)).code_hash !== hash) {
     const r = (await account(id).deployContract(wasm)) as unknown as Outcome;

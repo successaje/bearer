@@ -4,12 +4,13 @@ import { BEARER_CONTRACT, IS_SIMULATED } from "@/lib/config";
 const NEAR_RPC = process.env.NEXT_PUBLIC_NEAR_RPC || "https://test.rpc.fastnear.com";
 
 /**
- * The mainnet deployment: the same locked build as bearer.testnet, on a sub-account named at deploy
- * time (docs/features/mainnet.md). Its token media is `{base_uri}/{id}.svg` with base_uri
+ * The mainnet deployment: the same locked build as bearer.testnet, at bearervault.near unless
+ * MAINNET_BEARER_CONTRACT names another account (docs/features/mainnet.md). Until it exists, every
+ * mainnet image answers 404. Its token media is `{base_uri}/{id}.svg` with base_uri
  * `https://bearer-near.vercel.app/nft/mainnet`, served by app/nft/mainnet/[file].
  */
 export const MAINNET = {
-  contract: process.env.MAINNET_BEARER_CONTRACT || null,
+  contract: process.env.MAINNET_BEARER_CONTRACT || "bearervault.near",
   rpc: process.env.NEAR_MAINNET_RPC || "https://rpc.mainnet.fastnear.com",
 };
 

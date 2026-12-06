@@ -61,8 +61,9 @@ as it was.
 | 6 Dec | New standing payments no longer pay in Bitcoin (the audit's C1); `/claim` and the holders pages can't be framed by other sites | `79a523a`, `e7b2ce7` |
 | 6 Dec | A design draft for the next build, from the audit's findings; Bearer's own funnel count, a step name and a day and nothing else; stablecoins and tokens in a vault on the roadmap | `7584fb4`, `655b088`, `3f05ffd` |
 | 6 Dec | The one-vault mainnet proof, run on Base: `bearervault.near` locked before its first vault, vault No. 1 handed over sealed with real ETH, and withdrawn through NEAR's MPC network | `d522cee` |
+| 6 Dec | The first NEAR Intents trade of a Bearer vault, on mainnet: sealed vault No. 2 sold for 0.10 USDC in one `execute_intents`, withdrawn by the buyer still sealed | `7d240df` |
 
-Up to `d522cee`, that's 103 commits after `7d6a0a7` and three more contracts. The tests now:
+Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;
 - 126 sandbox tests in 10 files;
 - 112 unit tests for the web app, SDK and MCP server.

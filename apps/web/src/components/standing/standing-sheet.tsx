@@ -21,7 +21,12 @@ import { validateAddress, validateNearAccount } from "@/lib/validation";
 import { coins, DEFAULT_MAX_FEE, PERIODS, periodText, StandingLock } from "./standing-bits";
 
 type Step = "form" | "review" | "done";
-const CHAINS: ChainTag[] = ["btc", "evm", "sol"];
+/**
+ * No Bitcoin: segwit v0 signatures commit only to their own coin's value, so a payee could combine
+ * several collects' signatures into a transaction whose fee far exceeds the plan's cap, and the
+ * locked contracts can't stop it (internal audit C1). Base and Solana sign the whole transaction.
+ */
+const CHAINS: ChainTag[] = ["evm", "sol"];
 const COUNTS = [3, 12, 52, null] as const;
 
 function useDebounced<T>(value: T, ms: number) {
@@ -157,18 +162,6 @@ export function StandingSheet({
               <li>Who you pay, how much and where are public on NEAR</li>
             </ReviewBlock>
 
-            {terms.chain === "btc" ? (
-              // Internal audit C1: segwit v0 signatures commit only to their own input's value, so the
-              // per-payment fee cap can't hold against a payee who collects several payments at once.
-              <ReviewBlock title="Pay in Bitcoin only someone you trust" tone="danger">
-                <li>
-                  A payee who collects several payments at once over the same coins can combine their signatures into one Bitcoin
-                  transaction whose fee far exceeds your cap, burning the vault&apos;s Bitcoin to miners. Bearer&apos;s locked
-                  contracts can&apos;t stop this; a future build will
-                </li>
-              </ReviewBlock>
-            ) : null}
-
             <div className="border-line bg-bg rounded-[14px] border px-3.5 py-3">
               <StandingLock />
             </div>
@@ -228,9 +221,9 @@ function StandingForm({
   onNext: (t: StandingTerms, later: boolean) => void;
 }) {
   const id = useId();
-  const funded = observations?.find((o) => BigInt(o.confirmed) > 0n)?.chain ?? "btc";
+  const funded = observations?.find((o) => CHAINS.includes(o.chain) && BigInt(o.confirmed) > 0n)?.chain ?? "evm";
   const [payee, setPayee] = useState(initial?.payee ?? "");
-  const [chain, setChain] = useState<ChainTag>(initial?.chain ?? funded);
+  const [chain, setChain] = useState<ChainTag>(initial && CHAINS.includes(initial.chain) ? initial.chain : funded);
   const [to, setTo] = useState(initial?.to ?? "");
   const [amount, setAmount] = useState("");
   const [period, setPeriod] = useState(initial?.intervalMs ?? PERIODS[2]);
@@ -319,7 +312,7 @@ function StandingForm({
           }}
           className="mt-2"
         >
-          <SegmentedList aria-label="Chain" className="grid grid-cols-3">
+          <SegmentedList aria-label="Chain" className="grid grid-cols-2">
             {CHAINS.map((c) => {
               const o = observations?.find((x) => x.chain === c);
               return (
@@ -334,6 +327,10 @@ function StandingForm({
             })}
           </SegmentedList>
         </SegmentedRoot>
+        <p className="text-fg-3 mt-2 text-[12.5px] leading-relaxed">
+          Not Bitcoin, for now: a payee could make a Bitcoin payment&apos;s fee burn far more than the plan allows, and the locked
+          contract can&apos;t stop it. Base and Solana can&apos;t be abused that way.
+        </p>
       </div>
 
       <div>
@@ -342,7 +339,7 @@ function StandingForm({
           id={`${id}-to`}
           value={to}
           onChange={(e) => setTo(e.target.value)}
-          placeholder={chain === "btc" ? "tb1q…" : chain === "evm" ? "0x…" : "Solana address"}
+          placeholder={chain === "evm" ? "0x…" : "Solana address"}
           autoComplete="off"
           spellCheck={false}
           aria-invalid={touched && toError ? true : undefined}

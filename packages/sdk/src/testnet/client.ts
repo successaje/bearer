@@ -643,6 +643,10 @@ export class TestnetBearerClient implements BearerClient {
 
   async planPayments(tokenId: string, terms: StandingTerms, signer: string) {
     this.signerFor(signer);
+    // A payee can beat a Bitcoin plan's fee cap by combining several collects' signatures (segwit v0
+    // commits each signature to its own coin's value only), and the locked contracts can't stop it.
+    // Existing Bitcoin plans still pay; new ones aren't made (internal audit C1).
+    if (terms.chain === "btc") throw new Error("Standing payments in Bitcoin aren't offered: a payee could make the fees burn far more than the plan allows. Pay in Base ETH or SOL.");
     const sp = this.stander();
     const [{ plan_deposit }, balance] = await Promise.all([this.standingConfig(), this.near.view<string>(sp, "deposit_of", { account_id: signer })]);
     const msg = {

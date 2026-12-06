@@ -26,7 +26,7 @@ What doesn't hold, in short:
 
 - **Standing payments' Bitcoin fee cap can be beaten (C1).** Segwit v0 signatures commit only to
   their own input's value, so a payee can splice signatures from several collects into one
-  transaction with a far larger fee.
+  transaction with a far larger fee. New plans no longer pay in Bitcoin.
 - **A loan request can outlive its vault (D1).** A race can leave a request whose vault the lending
   contract no longer holds, and a lender who funds it pays for nothing.
 - **An unregistered schedule recipient can be claimed by anyone (E1).** Whoever registers the name
@@ -90,7 +90,7 @@ Severity is the team's call after checking. Status:
 
 | ID | Severity | Area | Finding | Status | Done about it |
 |---|---|---|---|---|---|
-| C1 | High | Standing | A payee can beat the Bitcoin fee cap and burn the vault's Bitcoin | Proven | Bitcoin plans now warn the giver on the site; next build |
+| C1 | High | Standing | A payee can beat the Bitcoin fee cap and burn the vault's Bitcoin | Proven | The site and SDK no longer make Bitcoin plans; existing ones still pay; next build |
 | D1 | High | Lending | A stale return can leave a loan request without its vault; a lender who funds it loses the principal | Likely | Site and SDK refuse to fund unless the contract holds the vault; none affected on testnet |
 | E1 | High | Schedule | An unregistered recipient's name goes to whoever registers it | Confirmed | Site and SDK refuse recipients that don't exist; S5 corrected; none affected |
 | A1 | Medium | Core | During `nft_transfer_call` the receiver shows as holder for a block or two, even if the vault goes back | Confirmed | Spec's receiver's check corrected; seal API cache cut to 5 s |
@@ -154,6 +154,8 @@ anyone can mine, so the payee can keep it.
   bitcoinjs-lib and noble against the true values, and pays 250,000 sats in fees.
 - **Not affected:** a holder's own withdrawals, where only the holder pays; Base and Solana, whose
   signatures commit to everything.
+- **Done:** the site and SDK no longer make standing plans that pay in Bitcoin. Plans already paying
+  in Bitcoin still pay; none existed on testnet when this was decided.
 - **The core contract's comment is wrong** (`bitcoin.rs`, `BtcWithdrawParams.inputs`: "Their values
   are committed to by every signature"). It can't be edited: the source is pinned to the locked build.
 - **Next build:** one input per standing payment, or pin each coin's first stated value, or Taproot
@@ -303,8 +305,6 @@ these same bytes. It's meant for small amounts, and this is one more reason to k
 
 ## Decisions left to the team
 
-- **Bitcoin standing payments (C1):** keep offering them, with the warning, or stop until a fixed
-  build.
 - **Framing (G3):** `frame-ancestors 'none'` protects `/claim` from being framed, but would break any
   wallet that opens the site in an embedded browser. It needs a decision on which embedders to
   allow.

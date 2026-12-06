@@ -13,8 +13,8 @@ A vault can pay someone a fixed amount every period, from its own coins: an allo
 rent, a subscription. The giver sets it up once on the vault's page:
 
 - **who collects:** a NEAR account, the payee;
-- **what and where:** Bitcoin testnet4, ETH on Base Sepolia or SOL on devnet, and the payee's address
-  on that chain;
+- **what and where:** ETH on Base Sepolia or SOL on devnet, and the payee's address on that chain.
+  Not Bitcoin, for now (see below);
 - **how much and how often:** an amount per payment, and a period (a minute, to try it; a day; a
   week; 30 days);
 - **for how long:** 3, 12 or 52 payments, or until the giver stops it;
@@ -51,7 +51,14 @@ methods only check that the caller owns the vault, and the standing-payments con
   Bearer as two actions in one receipt. If Bearer refuses the withdrawal, the seal stays unbroken.
 - **The payee chooses only what they must.** The coins to spend (Bitcoin), the nonce and gas price
   (Base) or a recent blockhash (Solana). The address, the amount and the EVM chain come from the
-  plan; the fee is capped by it.
+  plan; the fee is capped by it, on Base and Solana.
+- **Why new plans don't pay in Bitcoin.** The contract accepts Bitcoin plans, but the cap doesn't hold
+  there ([internal audit](../AUDIT_INTERNAL.md), C1). The vault's Bitcoin signatures commit only to
+  their own coin's value, so a payee who collects several payments over the same coins, misstating
+  their values, can combine the signatures into one valid transaction whose fee far exceeds the cap,
+  burning the vault's Bitcoin to miners. The locked contract can't stop it, so the site and the SDK
+  no longer make Bitcoin plans. Plans already paying in Bitcoin still pay. A new build can fix it:
+  one coin per payment, or Taproot, whose signatures commit to every input's value.
 - **Nothing counts until Bearer says so.** After each request the contract reads Bearer's own
   withdrawal record at the index it expected. Signed: the payment counts. Recorded but not signed (the
   signer failed): it counts nothing, and the payee can try again. No record: Bearer refused it, and the

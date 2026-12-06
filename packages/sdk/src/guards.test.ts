@@ -90,6 +90,16 @@ describe("funding a loan (D1)", () => {
   });
 });
 
+describe("standing payments (C1)", () => {
+  it("makes no new plan that pays in Bitcoin, before anything is signed", async () => {
+    chain({ exists: [ME], holder: ME });
+    const { c, sent } = client();
+    const terms = { payee: "bob.testnet", chain: "btc", to: "tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx", amount: "10000", maxFee: "1000", intervalMs: 86_400_000, firstDueMs: Date.now(), maxPayments: 3, cancellable: true } as never;
+    await expect(c.planPayments("7", terms, ME)).rejects.toThrow(/in Bitcoin aren't offered/);
+    expect(sent).toEqual([]);
+  });
+});
+
 describe("a vault's name as shown (A4)", () => {
   it("loses control characters and direction overrides, keeps emoji joiners", async () => {
     const { cleanName } = await import("./text");

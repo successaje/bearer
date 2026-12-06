@@ -4,6 +4,7 @@ import type { AttackKind, ChainTag, Finish, LoanTerms, ResealLeg, StandingTerms,
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { EARN_CONTRACT, IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, NAMES_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
+import { track } from "@/lib/usage/track";
 import { getVaultClient } from "./client";
 import { fetchContractFacts } from "./contract-facts";
 
@@ -171,7 +172,10 @@ export function useCreateVault() {
   return useMutation({
     mutationFn: async (v: { name?: string; finish: Finish; signer: string }) =>
       (await getVaultClient()).createVault({ name: v.name, finish: v.finish }, v.signer),
-    onSuccess: (vault) => refresh(vault.token_id),
+    onSuccess: (vault) => {
+      track("vault_created");
+      refresh(vault.token_id);
+    },
   });
 }
 
@@ -180,7 +184,10 @@ export function useTransfer() {
   return useMutation({
     mutationFn: async (v: { id: string; receiver: string; signer: string }) =>
       (await getVaultClient()).transfer(v.id, v.receiver, v.signer),
-    onSuccess: (vault) => refresh(vault.token_id),
+    onSuccess: (vault) => {
+      track("vault_transferred");
+      refresh(vault.token_id);
+    },
   });
 }
 
@@ -189,7 +196,10 @@ export function useBreakSealAndWithdraw() {
   return useMutation({
     mutationFn: async (v: { id: string; request: WithdrawRequest; signer: string }) =>
       (await getVaultClient()).breakSealAndWithdraw(v.id, v.request, v.signer),
-    onSuccess: (_w, v) => refresh(v.id),
+    onSuccess: (_w, v) => {
+      track("seal_broken");
+      refresh(v.id);
+    },
   });
 }
 
@@ -368,7 +378,10 @@ export function useRequestLoan() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (v: { id: string; terms: LoanTerms; signer: string }) => (await getVaultClient()).requestLoan(v.id, v.terms, v.signer),
-    onSuccess: (_l, v) => refresh(v.id),
+    onSuccess: (_l, v) => {
+      track("loan_requested");
+      refresh(v.id);
+    },
   });
 }
 
@@ -376,6 +389,7 @@ export function useFundLoan() {
   const refresh = useRefresh();
   return useMutation({
     mutationFn: async (v: { loan: VaultLoan; signer: string }) => (await getVaultClient()).fundLoan(v.loan, v.signer),
+    onSuccess: () => track("loan_funded"),
     onSettled: (_l, _e, v) => refresh(v.loan.token_id),
   });
 }
@@ -678,7 +692,10 @@ export function useListVault() {
   return useMutation({
     mutationFn: async (v: { id: string; priceYocto: string; signer: string }) =>
       (await getVaultClient()).listVault(v.id, v.priceYocto, v.signer),
-    onSuccess: (_l, v) => refresh(v.id),
+    onSuccess: (_l, v) => {
+      track("vault_listed");
+      refresh(v.id);
+    },
   });
 }
 
@@ -687,7 +704,10 @@ export function useBuyVault() {
   return useMutation({
     mutationFn: async (v: { id: string; priceYocto: string; signer: string }) =>
       (await getVaultClient()).buyVault(v.id, v.priceYocto, v.signer),
-    onSuccess: (_v, v) => refresh(v.id),
+    onSuccess: (_v, v) => {
+      track("vault_bought");
+      refresh(v.id);
+    },
   });
 }
 

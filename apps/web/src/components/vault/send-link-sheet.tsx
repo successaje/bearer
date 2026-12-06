@@ -24,6 +24,7 @@ import {
   writeLinkNote,
   type PendingSend,
 } from "@/lib/vault/send-link";
+import { track } from "@/lib/usage/track";
 import { sendWithWallet } from "@/lib/vault/wallet-bridge";
 import { ReviewBlock } from "./transfer-sheet";
 import { VaultCard } from "./vault-card";
@@ -89,6 +90,7 @@ export function SendLinkSheet({
     setBusy("send");
     try {
       await moveVaultIntoLink({ tokenId: vault.token_id, from: signer, key, withNote: !!p.note }, sendWithWallet);
+      track("link_sent");
       refresh();
       if (p.note) await sealInto(p.note);
     } catch (e) {

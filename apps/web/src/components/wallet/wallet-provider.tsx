@@ -9,6 +9,7 @@ import { DEMO_ACCOUNTS } from "@/lib/vault/mock-data";
 import { linkWallet, storeLinkKey, storedLinkKey, type LinkKey } from "@/lib/vault/bearer-link";
 import { getConnector, setConnectedAccount, setLinkWallet } from "@/lib/vault/wallet-bridge";
 import { IS_SIMULATED } from "@/lib/config";
+import { track } from "@/lib/usage/track";
 import { cn } from "@/lib/utils";
 
 const STORAGE_KEY = "bearer:wallet";
@@ -84,6 +85,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } catch {}
     setDialog({ open: false });
     toast.success(`Signed in as ${id}`);
+    track("wallet_connected");
   }, []);
 
   const openLink = useCallback((key: LinkKey) => {

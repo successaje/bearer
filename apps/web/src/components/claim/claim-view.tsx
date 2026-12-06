@@ -36,6 +36,7 @@ import { useObservation, useVault, useVaults } from "@/lib/vault/hooks";
 import { cn } from "@/lib/utils";
 import { isSealed, observedUsd } from "@/lib/vault/report";
 import { fetchSealedNote, MAX_NOTE, noteCall, NOTE_DEPOSIT, openNote, SOCIAL_DB, sealNote } from "@/lib/vault/sealed-note";
+import { track, trackOnce } from "@/lib/usage/track";
 import { stillWith } from "@/lib/vault/send-link";
 
 const NEAR = 10n ** 24n;
@@ -68,7 +69,10 @@ export function ClaimView() {
     if (!hash || IS_SIMULATED) return;
     history.replaceState(null, "", window.location.pathname);
     const key = parseLinkKey(hash);
-    if (key) openLink(key);
+    if (key) {
+      trackOnce("link_opened");
+      openLink(key);
+    }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     else setProblem("This address doesn't hold a Bearer link's key. Check that the whole link was copied.");
   }, [openLink]);
@@ -403,6 +407,7 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
           await linkWallet(from).transfer(key.accountId, spendable - keep);
         }
         await client.transfer(pending.tokenId, key.accountId, pending.from);
+        track("link_passed_on");
       }
       // Sweep what the transfer didn't use, once its gas refund has landed (a block or two);
       // the old link keeps only its storage.

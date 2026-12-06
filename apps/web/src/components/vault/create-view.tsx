@@ -3,7 +3,7 @@
 import type { Finish } from "@bearervault/sdk";
 import { Check, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useId, useState, type FormEvent } from "react";
+import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { ChainStack } from "@/components/brand/chain-icon";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import { useWallet } from "@/components/wallet/wallet-provider";
 import { BearerCard, FINISHES, FINISH_ORDER } from "@/components/card/bearer-card";
 import { CREATE_DEPOSIT_NEAR } from "@/lib/config";
 import { CATEGORIES, nameBytes, nameWith, type Category } from "@/lib/vault/category";
+import { trackOnce } from "@/lib/usage/track";
 import { useCreateVault } from "@/lib/vault/hooks";
 import { cn } from "@/lib/utils";
 
@@ -29,6 +30,7 @@ export function CreateView() {
   const fullName = nameWith(category, name.trim() || (category ? category.label : ""));
   const fits = (title: string, c: Category | null) => nameBytes(nameWith(c, title)) <= MAX_NAME;
   const create = useCreateVault();
+  useEffect(() => trackOnce("create_opened"), []);
 
   function submit(e: FormEvent) {
     e.preventDefault();

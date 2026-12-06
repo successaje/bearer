@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Toaster } from "sonner";
 import { ThemeProvider, useTheme } from "@/components/theme/theme-provider";
+import { VisitBeacon } from "@/components/usage/visit-beacon";
 import { WalletProvider } from "@/components/wallet/wallet-provider";
 
 function ThemedToaster() {
@@ -38,6 +39,7 @@ export function Providers({ children }: { children: ReactNode }) {
         <WalletProvider>
           {children}
           <ThemedToaster />
+          <VisitBeacon />
         </WalletProvider>
       </QueryClientProvider>
     </ThemeProvider>

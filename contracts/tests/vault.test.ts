@@ -742,3 +742,64 @@ describe("custody and privileges", () => {
     expect(meta.standards.map((s) => s.standard).sort()).toEqual(["nep171", "nep177", "nep181", "nep297", "nep330"]);
   });
 });
+
+/**
+ * The internal audit (docs/AUDIT_INTERNAL.md): weaknesses of the locked build, each proven here as it
+ * behaves today. They can't be patched into a locked contract; a new build's tests should flip them.
+ */
+describe("internal audit: known weaknesses of the locked build", () => {
+  it("C1: a Bitcoin signature commits only to its own input's value, so two requests with swapped misstatements splice into one valid transaction with a far larger fee", async () => {
+    const id = await createVault(alice);
+    await breakSeal(alice, id);
+    const pubkey = compressedKey((await vault(id)).keys!.btc);
+    // Two real coins of 250,000 sats. Each request states one truthfully and the other at 1,000, so
+    // both claim 251,000 in all: the same inputs, outputs and fee, as far as the contract can tell.
+    const TRUE = 250_000;
+    const LIE = 1_000;
+    const PAY = 10_000;
+    const FEE = 1_000;
+    const first = btcParams([[TRUE, 0], [LIE, 1]], PAY, FEE);
+    const second = btcParams([[LIE, 0], [TRUE, 1]], PAY, FEE);
+    await withdrawBtc(alice, id, first);
+    await withdrawBtc(alice, id, second);
+    const [w1, w2] = await withdrawals(id);
+    expect([w1.status, w2.status]).toEqual(["signed", "signed"]);
+    const t1 = bitcoin.Transaction.fromHex(w1.signed_raw_tx as string);
+    const t2 = bitcoin.Transaction.fromHex(w2.signed_raw_tx as string);
+    // The same outputs in both: 10,000 out and 240,000 of change, so hashOutputs is the same.
+    expect(t2.outs.map((o) => [o.value, Buffer.from(o.script).toString("hex")])).toEqual(t1.outs.map((o) => [o.value, Buffer.from(o.script).toString("hex")]));
+
+    // Input 0's witness from the first request, input 1's from the second: each was signed over its
+    // coin's true value.
+    const spliced = t1.clone();
+    spliced.ins[1].witness = t2.ins[1].witness;
+    const pkh = bitcoin.payments.p2wpkh({ pubkey, network: bitcoin.networks.testnet });
+    const scriptCode = bitcoin.payments.p2pkh({ hash: pkh.hash }).output as Uint8Array;
+    for (const i of [0, 1]) {
+      const hash = spliced.hashForWitnessV0(i, scriptCode, BigInt(TRUE), bitcoin.Transaction.SIGHASH_ALL);
+      const [sig] = spliced.ins[i].witness;
+      expect(secp256k1.verify(sig.subarray(0, -1), hash, pubkey, { prehash: false, format: "der", lowS: true })).toBe(true);
+    }
+    // Valid on Bitcoin, and its real fee is 250,000 sats, though each request stated 1,000.
+    const out = spliced.outs.reduce((sum, o) => sum + o.value, 0n);
+    expect(BigInt(2 * TRUE) - out).toBe(250_000n);
+  });
+
+  it("B3: the tb1 check is about address format, not the network: a spend to a tb1 address pays the exact script of its bc1 twin", async () => {
+    const id = await createVault(alice);
+    await breakSeal(alice, id);
+    const params = btcParams([[60_000, 0]], 50_000, 1_000);
+    await withdrawBtc(alice, id, params);
+    const [w] = await withdrawals(id);
+    const tx = bitcoin.Transaction.fromHex(w.signed_raw_tx as string);
+    const { data, version } = bitcoin.address.fromBech32(BTC_TO);
+    const mainnetTwin = bitcoin.address.toBech32(data, version, "bc");
+    expect(mainnetTwin.startsWith("bc1q")).toBe(true);
+    // The same output script, so the same signed bytes would pay the bc1 address on Bitcoin mainnet.
+    expect(Buffer.from(tx.outs[0].script).equals(Buffer.from(bitcoin.address.toOutputScript(mainnetTwin, bitcoin.networks.bitcoin)))).toBe(true);
+    // And the change goes to the vault's own script, which is also its mainnet bc1 address.
+    const pubkey = compressedKey((await vault(id)).keys!.btc);
+    const mainnetVault = bitcoin.payments.p2wpkh({ pubkey, network: bitcoin.networks.bitcoin });
+    expect(Buffer.from(tx.outs[1].script).equals(Buffer.from(mainnetVault.output as Uint8Array))).toBe(true);
+  });
+});

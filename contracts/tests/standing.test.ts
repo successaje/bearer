@@ -402,3 +402,37 @@ describe("the next period (P2)", () => {
     expect([p?.payments, p?.withdrawals]).toEqual([2, 2]);
   });
 });
+
+/** The internal audit (docs/AUDIT_INTERNAL.md): weaknesses of the locked build, proven as they behave today. */
+describe("internal audit: known weaknesses of the locked build", () => {
+  it("C2: an irrevocable plan stops binding the giver the moment its last payment is signed, so the giver can sign a replacement for it before it confirms", async () => {
+    const id = await planned({ ...BTC_PLAN, max_payments: 1, cancellable: false });
+    await expectPanic(call(alice, standing.accountId, "take_back", { token_id: id }, ONE_YOCTO), "ERR_PLAN_BINDING");
+
+    // Bob collects the one payment: 10,000 sats out of a 50,000-sat coin, with a 500-sat fee.
+    const coin = btcCollect(500, 50_000);
+    await collect(bob, id, coin);
+    expect((await settledPlan(id))?.payments).toBe(1);
+
+    // In the same moment, with Bob's transaction not yet on Bitcoin, Alice is free to withdraw the
+    // same coin to herself with a higher fee.
+    const ALICE_BTC = "tb1qrp33g0q5c5txsp9arysrx4k6zdkfs4nce4xj0gdcccefvpysxf3q0sl5k7";
+    const params = { chain: "btc", inputs: coin.inputs, to_address: ALICE_BTC, amount_sat: "40000", fee_sat: "5000" };
+    await call(alice, standing.accountId, "withdraw", { token_id: id, params }, WITHDRAW_DEPOSIT + 1n, 300n * TGAS);
+    await settledPlan(id);
+
+    const [paid, clawback] = await withdrawals(id);
+    expect([paid.status, clawback.status]).toEqual(["signed", "signed"]);
+    const t1 = bitcoin.Transaction.fromHex(paid.signed_raw_tx as string);
+    const t2 = bitcoin.Transaction.fromHex(clawback.signed_raw_tx as string);
+    // Both spend the same coin, so only one can confirm; both signal replace-by-fee, and Alice's pays
+    // ten times the fee, so miners prefer it over Bob's payment.
+    expect(Buffer.from(t2.ins[0].hash).equals(Buffer.from(t1.ins[0].hash))).toBe(true);
+    expect(t2.ins[0].index).toBe(t1.ins[0].index);
+    expect([t1.ins[0].sequence, t2.ins[0].sequence]).toEqual([0xfffffffd, 0xfffffffd]);
+    const fee = (t: bitcoin.Transaction) => 50_000n - t.outs.reduce((sum, o) => sum + o.value, 0n);
+    expect([fee(t1), fee(t2)]).toEqual([500n, 5000n]);
+    // The plan still counts Bob's payment as made.
+    expect((await planOf(id))?.payments).toBe(1);
+  });
+});

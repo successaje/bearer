@@ -265,6 +265,20 @@ keep emitting `bearer`, so indexers should accept both.
   Bitcoin on mainnet needs a new build, and with it a new version.
 - **More chains.** Rules 6 and 7 apply per chain: each new chain needs a typed withdrawal method
   whose payload the contract builds.
+- **A link to the live check in every token's metadata.** Then any wallet or marketplace that reads
+  NEP-177 metadata could link to a live verification, with no integration. NEP-177 requires a
+  `reference_hash` with any `reference`, so `reference` can't point at the live check itself, whose
+  answer changes. The next build SHOULD instead:
+  - point `reference` at a fixed JSON document per token, `{base_uri}/{token_id}.json`, naming the
+    live check (`https://bearervault.xyz/api/seal/{token_id}`), the contract and this spec's version;
+  - build those bytes itself at mint and store their sha256 as `reference_hash`, so the document
+    can't change and anyone can check it;
+  - set the contract-level `reference` the same way, to a document describing this standard.
+
+  The locked build can't do any of this. It mints every token with no `reference`, and `new` takes
+  no argument for one, so it needs a new build, and with it a new version. Until then, wallets get
+  the live check through `media`: the drawing reads the seal and the signature count from the chain
+  on every request.
 
 ## Copyright
 

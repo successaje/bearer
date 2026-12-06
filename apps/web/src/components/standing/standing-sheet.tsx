@@ -157,6 +157,18 @@ export function StandingSheet({
               <li>Who you pay, how much and where are public on NEAR</li>
             </ReviewBlock>
 
+            {terms.chain === "btc" ? (
+              // Internal audit C1: segwit v0 signatures commit only to their own input's value, so the
+              // per-payment fee cap can't hold against a payee who collects several payments at once.
+              <ReviewBlock title="Pay in Bitcoin only someone you trust" tone="danger">
+                <li>
+                  A payee who collects several payments at once over the same coins can combine their signatures into one Bitcoin
+                  transaction whose fee far exceeds your cap, burning the vault&apos;s Bitcoin to miners. Bearer&apos;s locked
+                  contracts can&apos;t stop this; a future build will
+                </li>
+              </ReviewBlock>
+            ) : null}
+
             <div className="border-line bg-bg rounded-[14px] border px-3.5 py-3">
               <StandingLock />
             </div>

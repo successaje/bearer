@@ -191,10 +191,11 @@ function FormStep({
         : exists.isFetching || debounced !== r
           ? { tone: "muted" as const, text: "Checking account…" }
           : exists.data === false
-            ? { tone: "muted" as const, text: `${r} doesn't exist yet. That's fine: the vault waits for it on the date.` }
+            ? { tone: "error" as const, text: `${r} doesn't exist yet. Whoever registered that name first would get the vault, so create the account before scheduling.` }
             : { tone: "ok" as const, text: "Account found on NEAR testnet." };
   const dateError = !when ? "Pick a date and time." : Number.isNaN(at) ? "That isn't a date." : now && at < now + 2 * 60_000 ? "Pick a time at least two minutes from now." : null;
-  const ok = !formatError && r !== signer && !dateError;
+  // A recipient that doesn't exist yet would let whoever registers the name take the vault (internal audit E1).
+  const ok = !formatError && r !== signer && !dateError && exists.data === true && debounced === r;
 
   function submit(e: FormEvent) {
     e.preventDefault();

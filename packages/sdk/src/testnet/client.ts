@@ -1,3 +1,4 @@
+import { cleanName } from "../text";
 import type {
   AccountActivity,
   AccountEvent,
@@ -137,6 +138,25 @@ export class TestnetBearerClient implements BearerClient {
     return this.config;
   }
 
+  /** Bearer's own contracts. A vault handed to one outside its own flow never reaches a person (internal audit E3, A7). */
+  private bearerContracts() {
+    const o = this.opts;
+    return new Set([o.contractId, o.marketId, o.scheduleId, o.lendId, o.switchId, o.standingId, o.namesId, o.earnId].filter((x): x is string => !!x));
+  }
+
+  /**
+   * Refuses an account a vault can't safely be handed to: one of Bearer's contracts, or a named
+   * account nobody has registered, since whoever registered that name later would get the vault
+   * (internal audit E1, E2, E3, A7). An implicit account (64 hex characters) is fine unregistered:
+   * only its key's holder can ever use it.
+   */
+  private async assertReceiver(account: string, role: string) {
+    if (this.bearerContracts().has(account)) throw new Error(`${account} is one of Bearer's own contracts: a vault ${role} it would never reach a person.`);
+    if (!/^[0-9a-f]{64}$/.test(account) && !(await this.accountExists(account))) {
+      throw new Error(`${account} doesn't exist on NEAR. Whoever registered that name later would get the vault, so it has to exist first.`);
+    }
+  }
+
   private signerFor(signer: string) {
     const connected = this.opts.wallet.accountId();
     if (!connected) throw new Error("Connect a NEAR wallet first.");
@@ -155,8 +175,10 @@ export class TestnetBearerClient implements BearerClient {
     return vaults.filter((v): v is VaultView => !!v).sort((a, b) => Number(BigInt(b.created_at_ns) - BigInt(a.created_at_ns)));
   }
 
-  getVault(tokenId: string) {
-    return this.near.view<VaultView | null>(this.opts.contractId, "vault", { token_id: tokenId });
+  async getVault(tokenId: string) {
+    const v = await this.near.view<VaultView | null>(this.opts.contractId, "vault", { token_id: tokenId });
+    // Names are the creator's text, shown to everyone after: hidden and direction-changing characters go (internal audit A4).
+    return v ? { ...v, name: cleanName(v.name) } : v;
   }
 
   getWithdrawals(tokenId: string) {
@@ -198,6 +220,7 @@ export class TestnetBearerClient implements BearerClient {
 
   async transfer(tokenId: string, receiver: string, signer: string) {
     this.signerFor(signer);
+    await this.assertReceiver(receiver, "sent to");
     await this.opts.wallet.send(this.opts.contractId, [
       { methodName: "nft_transfer", args: { receiver_id: receiver, token_id: tokenId }, gas: 30n * TGAS, deposit: ONE_YOCTO },
     ]);
@@ -336,6 +359,7 @@ export class TestnetBearerClient implements BearerClient {
 
   async scheduleHandover(tokenId: string, recipient: string, releaseAtMs: number, cancellable: boolean, signer: string) {
     this.signerFor(signer);
+    await this.assertReceiver(recipient, "scheduled for");
     const scheduler = this.scheduler();
     this.scheduleDeposit ??= this.near.view<{ schedule_deposit: string }>(scheduler, "get_config").then((c) => c.schedule_deposit);
     const [deposit, balance] = await Promise.all([this.scheduleDeposit, this.near.view<string>(scheduler, "deposit_of", { account_id: signer })]);
@@ -449,6 +473,11 @@ export class TestnetBearerClient implements BearerClient {
 
   async fundLoan(loan: VaultLoan, signer: string) {
     this.signerFor(signer);
+    // The lending contract pays the borrower without checking it still holds the vault, and a
+    // request can outlive its vault (internal audit D1), so the lender's client checks first.
+    const v = await this.getVault(loan.token_id);
+    if (v?.owner_id !== this.lender()) throw new Error("The lending contract doesn't hold this vault any more, so this request can't be funded safely.");
+    if (v.state.kind !== "sealed" || v.signatures_requested !== 0) throw new Error("This vault isn't a clean seal, so it can't back a loan.");
     await this.opts.wallet.send(this.lender(), [
       {
         methodName: "fund",
@@ -520,6 +549,7 @@ export class TestnetBearerClient implements BearerClient {
 
   async armSwitch(tokenId: string, beneficiary: string, intervalMs: number, signer: string) {
     this.signerFor(signer);
+    await this.assertReceiver(beneficiary, "left to");
     const sw = this.switcher();
     const [{ switch_deposit }, balance] = await Promise.all([this.switchConfig(), this.near.view<string>(sw, "deposit_of", { account_id: signer })]);
     const msg = { beneficiary, interval_ns: (BigInt(Math.floor(intervalMs)) * 1_000_000n).toString() };
@@ -551,6 +581,7 @@ export class TestnetBearerClient implements BearerClient {
 
   async updateSwitch(tokenId: string, changes: { beneficiary?: string; intervalMs?: number }, signer: string) {
     this.signerFor(signer);
+    if (changes.beneficiary) await this.assertReceiver(changes.beneficiary, "left to");
     const args = {
       token_id: tokenId,
       beneficiary: changes.beneficiary ?? null,
@@ -851,6 +882,12 @@ export class TestnetBearerClient implements BearerClient {
     const earnId = this.earner();
     const amount = BigInt(amountYocto);
     if (amount < EARN_RULES.minStream) throw new Error("ERR_DEPOSIT: a stream carries at least 0.1 NEAR.");
+    // Only the vault's holder can claim, and standing payments never claims for a vault it holds
+    // opened, so NEAR streamed to one would be locked for good (internal audit F1).
+    const held = await this.getVault(tokenId);
+    if (held && held.owner_id === this.opts.standingId && held.state.kind === "opened") {
+      throw new Error("This vault is opened inside standing payments, so nobody could ever claim a stream to it.");
+    }
     const note = memo?.trim() || null;
     if (note && !earn.validMemo(note)) throw new Error("ERR_MEMO: a note is at most 80 characters, with no control characters.");
     const before = new Set((await this.streamsOf(tokenId)).map((s) => s.id));
@@ -881,7 +918,9 @@ export class TestnetBearerClient implements BearerClient {
     if (!before.length) throw new Error("ERR_NO_STREAMS: nothing is streaming to this vault.");
     // Bearer is asked again when the claim runs; this only saves a transaction that would be refused.
     if (vault && vault.owner_id !== signer) throw new Error(`ERR_CLAIM_REFUSED: only the vault's holder can claim, and ${vault.owner_id} holds it.`);
-    const { txHash } = await this.opts.wallet.send(earnId, [{ methodName: "claim", args: { token_id: tokenId }, gas: 100n * TGAS, deposit: ONE_YOCTO }]);
+    // 300 Tgas, not 100: a claim that closes many finished streams pays each funder's deposit back in
+    // its callback, which runs out of gas at 100 once about ten funders close at once (internal audit F3).
+    const { txHash } = await this.opts.wallet.send(earnId, [{ methodName: "claim", args: { token_id: tokenId }, gas: 300n * TGAS, deposit: ONE_YOCTO }]);
     // A refused claim doesn't fail: the contract logs why and pays nothing.
     const events = await this.earnEvents(txHash, signer);
     const refused = events?.find((e) => e.event === "claim_refused");

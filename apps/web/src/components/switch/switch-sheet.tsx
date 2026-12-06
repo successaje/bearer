@@ -103,7 +103,7 @@ export function SwitchSheet({
 
             <ReviewBlock title="Worth knowing" tone="danger">
               <li>Nobody can withdraw from it while it&apos;s in the switch, you included. Take it back first</li>
-              <li>If {plan.beneficiary} doesn&apos;t exist on NEAR when it&apos;s due, it stays in the switch until you name someone who does</li>
+              <li>If {plan.beneficiary}&apos;s account were deleted and the name registered again by someone else, they could receive it. Check in and name someone else if that ever happens</li>
               <li>Who you named and when you last checked in are public on NEAR</li>
             </ReviewBlock>
 
@@ -196,7 +196,8 @@ export function SwitchForm({
           : exists.data === false
             ? { tone: "error" as const, text: `${b} doesn't exist on NEAR yet. The vault can't go to them until it does.` }
             : { tone: "ok" as const, text: "Account found on NEAR testnet." };
-  const ok = !formatError && b !== signer && exists.data !== false;
+  // Only an account that exists now: an unregistered name could be taken by whoever registers it (internal audit E2).
+  const ok = !formatError && b !== signer && exists.data === true && debounced === b;
 
   function submit(e: FormEvent) {
     e.preventDefault();

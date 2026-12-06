@@ -50,6 +50,22 @@ export function moveVaultIntoLink(
   return sdkMove({ rpcUrl: NEAR_RPC, contract: o.contract ?? BEARER_CONTRACT, tokenId: o.tokenId, from: o.from, link: o.key.accountId, funding: linkFunding(o.withNote) }, send);
 }
 
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Whether a send or a pass-on can be forgotten: the vault is still with `from` at the newest block
+ * and at the final one, read twice a few seconds apart, so no transfer into the link is landing.
+ * Forgetting the link's key while one is would lose the vault (internal audit G1).
+ */
+export async function stillWith(tokenId: string, from: string) {
+  for (let i = 0; i < 2; i++) {
+    if (i) await sleep(3000);
+    const [newest, final] = await Promise.all([holderOf(tokenId, BEARER_CONTRACT, "optimistic"), holderOf(tokenId, BEARER_CONTRACT, "final")]);
+    if (newest !== from || final !== from) return false;
+  }
+  return true;
+}
+
 /**
  * The sealed note: encrypted here with the link's key, and written to SocialDB by the link's own
  * account, which pays for it from the NEAR that went with the vault. Skipped if the link already

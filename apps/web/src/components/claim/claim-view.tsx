@@ -36,6 +36,7 @@ import { useObservation, useVault, useVaults } from "@/lib/vault/hooks";
 import { cn } from "@/lib/utils";
 import { isSealed, observedUsd } from "@/lib/vault/report";
 import { fetchSealedNote, MAX_NOTE, noteCall, NOTE_DEPOSIT, openNote, SOCIAL_DB, sealNote } from "@/lib/vault/sealed-note";
+import { stillWith } from "@/lib/vault/send-link";
 
 const NEAR = 10n ** 24n;
 /**
@@ -155,7 +156,8 @@ function OpenLink({ onOpen }: { onOpen: (key: LinkKey) => void }) {
       {bad ? <p className="mt-2 text-[13px] text-danger">That doesn&apos;t read as a Bearer link.</p> : null}
       <p className="mt-6 text-[13px] leading-relaxed text-fg-3">
         The key is the part after <span className="font-mono">#</span>. Browsers never send that part to a server, and this page keeps
-        it only in this tab, until you close it.
+        it only in this tab. Your browser&apos;s history keeps the whole link, though, and syncs it if history sync is on, so move the vault
+        to a new link if anyone else can see this browser.
       </p>
     </div>
   );
@@ -283,7 +285,7 @@ function VaultInLink({
                 </Button>
               </div>
               <p className="mt-3 text-[12.5px] leading-relaxed text-fg-3">
-                Either way, every copy of this link is left empty, and nothing moves on Bitcoin, Base or Solana: same addresses, same
+                Either way, no copy of this link can take this vault any more, and nothing moves on Bitcoin, Base or Solana: same addresses, same
                 coins, a new holder.
               </p>
             </div>
@@ -389,13 +391,16 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
     try {
       const client = await getVaultClient();
       const now = await client.getVault(pending.tokenId);
+      // Other vaults staying in the old link keep NEAR to be moved on later (internal audit G6).
+      const staying = (await client.listVaults(pending.from)).filter((v) => v.token_id !== pending.tokenId).length;
+      const keep = KEEP_FOR_TRANSFER * BigInt(1 + staying);
       if (now?.owner_id !== key.accountId) {
         if (now?.owner_id !== pending.from) throw new Error("The vault isn't in the old link any more.");
         // Fund the new link first, so it never holds the vault without NEAR for fees.
         if (!(await linkBalance(key.accountId))) {
           const spendable = (await linkBalance(pending.from))?.spendable ?? 0n;
-          if (spendable - KEEP_FOR_TRANSFER < MIN_FORWARD) throw new Error("The old link doesn't have enough NEAR left to fund a new one.");
-          await linkWallet(from).transfer(key.accountId, spendable - KEEP_FOR_TRANSFER);
+          if (spendable - keep < MIN_FORWARD) throw new Error("The old link doesn't have enough NEAR left to fund a new one.");
+          await linkWallet(from).transfer(key.accountId, spendable - keep);
         }
         await client.transfer(pending.tokenId, key.accountId, pending.from);
       }
@@ -408,7 +413,8 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
         if (n === left) break;
         left = n;
       }
-      if (left > SWEEP_MARGIN) await linkWallet(from).transfer(key.accountId, left - SWEEP_MARGIN).catch(() => undefined);
+      const reserve = SWEEP_MARGIN + KEEP_FOR_TRANSFER * BigInt(staying);
+      if (left > reserve) await linkWallet(from).transfer(key.accountId, left - reserve).catch(() => undefined);
       if (note.trim()) await writeNote();
     } catch (e) {
       toast.error("It didn't pass on", { description: errorCopy(e) });
@@ -441,6 +447,11 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
   async function cancel() {
     setBusy("cancel");
     try {
+      // Read the chain, not this page: a pass-on that reported an error may still be landing (internal audit G1).
+      if (!(await stillWith(pending.tokenId, pending.from))) {
+        refresh();
+        return toast.error("The vault may be moving into the new link", { description: "Its key is kept here. Check again in a moment." });
+      }
       const funded = await linkBalance(key.accountId);
       if (funded && funded.spendable > SWEEP_MARGIN) await linkWallet(key).transfer(pending.from, funded.spendable - SWEEP_MARGIN);
       clearPendingPass(pending.from);
@@ -472,7 +483,7 @@ function PassOnPanel({ pending, onClose }: { pending: PendingPass; onClose: () =
           </h2>
           <p className="mt-2 text-[14.5px] leading-relaxed text-fg-2">
             {moved
-              ? "Keep this link to hold the vault yourself, or send it to give the vault to someone. The link you opened is empty now: anyone holding a copy of it gets nothing."
+              ? "Keep this link to hold the vault yourself, or send it to give the vault to someone. The link you opened no longer holds this vault: a copy of it can't take it."
               : "Copy it, or scan the QR code, and keep it somewhere only you can open. Nothing has moved yet. Once it's saved, move the vault into it."}
           </p>
           {moved && vault?.btc_address ? (

@@ -1,3 +1,4 @@
+import { cleanName } from "@bearervault/sdk";
 /**
  * What a vault is for, shown as the art on its card. The locked contract stores only a name and a
  * finish, so the category is read from the name: a leading emoji picks it (the create form puts
@@ -33,7 +34,7 @@ const BY_EMOJI = new Map(CATEGORIES.map((c) => [c.emoji, c]));
 
 /** The category a name picks, and the name to show without its emoji. */
 export function readName(name: string | null | undefined): { category: Category | null; title: string } {
-  const text = (name ?? "").trim();
+  const text = cleanName(name) ?? "";
   const first = Array.from(text)[0] ?? "";
   const byEmoji = BY_EMOJI.get(first);
   if (byEmoji) return { category: byEmoji, title: text.slice(first.length).trim() };

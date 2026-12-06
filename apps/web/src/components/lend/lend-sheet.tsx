@@ -111,7 +111,9 @@ export function LendSheet({
           <Button
             variant="primary"
             size="lg"
-            disabled={fund.isPending}
+            // A loan request can outlive its vault (internal audit D1): never lend against a vault the
+            // lending contract doesn't hold, or that isn't a clean seal.
+            disabled={fund.isPending || vault.owner_id !== LEND_CONTRACT || !isSealed(vault) || vault.signatures_requested !== 0}
             onClick={() =>
               fund.mutate(
                 { loan, signer },

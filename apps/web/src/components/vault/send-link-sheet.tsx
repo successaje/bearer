@@ -20,6 +20,7 @@ import {
   moveVaultIntoLink,
   NOTE_NEAR,
   savePendingSend,
+  stillWith,
   writeLinkNote,
   type PendingSend,
 } from "@/lib/vault/send-link";
@@ -114,6 +115,11 @@ export function SendLinkSheet({
   async function cancel() {
     setBusy("cancel");
     try {
+      // Read the chain, not this page: a send that reported an error may still be landing (internal audit G1).
+      if (!(await stillWith(vault.token_id, pending.from))) {
+        refresh();
+        return toast.error("The vault may be moving into the link", { description: "Its key is kept here. Check again in a moment." });
+      }
       const b = await linkBalance(key.accountId, "optimistic");
       if (b && b.spendable > SWEEP_MARGIN) await linkWallet(key).transfer(pending.from, b.spendable - SWEEP_MARGIN);
       clearPendingSend(vault.token_id);
@@ -128,10 +134,16 @@ export function SendLinkSheet({
 
   function close(o: boolean) {
     if (busy) return;
-    // Nothing has moved and nothing was sent to the link: there's nothing to keep.
+    // Nothing has moved and nothing was sent to the link: there's nothing to keep, once the chain
+    // agrees that the vault is still with the sender (internal audit G1).
     if (!o && !moved && !funded && !balance.isPending) {
-      clearPendingSend(vault.token_id);
-      return onDone();
+      onOpenChange(o);
+      void stillWith(vault.token_id, pending.from).then((still) => {
+        if (!still) return;
+        clearPendingSend(vault.token_id);
+        onDone();
+      });
+      return;
     }
     onOpenChange(o);
   }

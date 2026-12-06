@@ -56,11 +56,13 @@ as it was.
 | 5 Dec | Reseal into a new vault | `6196b28` |
 | 5 Dec | The spec (a draft NEP), `@bearervault/sdk/link`, MCP write tools | `2d9d846`, `6cb0bff`, `42f8f68` |
 | 6 Dec | The npm scope `@bearervault`; the wallet image reads the signature count; the audit scope | `6bdd9ec`, `eabd76b`, `59fafa2` |
+| 6 Dec | This table; the mainnet proof's Solana leg and its contract at `bearervault.near` (not run); the spec's link from each token to its live check, for the next build | `9f2feb9`, `733d739`, `ddb4edf`, `301de7b` |
+| 6 Dec | The internal audit ([AUDIT_INTERNAL.md](AUDIT_INTERNAL.md)): 39 findings, three proven by tests against the locked code, the site, SDK and MCP fixes it led to, and the claims it corrected | `0ce0c6e`, `5e51e29`, `b6e1e2d`, `054f92b`, `79ebf3e` |
 
-Up to `59fafa2`, that's 87 commits after `7d6a0a7` and three more contracts. The tests now:
+Up to `79ebf3e`, that's 96 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;
-- 123 sandbox tests in 10 files;
-- 96 unit tests for the web app, SDK and MCP server.
+- 126 sandbox tests in 10 files;
+- 102 unit tests for the web app, SDK and MCP server.
 
 ## Five checks: do X, see Y
 

@@ -1,0 +1,17 @@
+{
+  "tx": "DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC",
+  "fee_pips": "1",
+  "price": "100000",
+  "buyer_paid": "100001",
+  "after": {
+    "sellerVault": "0",
+    "buyerVault": "1",
+    "sellerUsdc": "100000",
+    "buyerUsdc": "0"
+  },
+  "signed_intents": [
+    "{\"signer_id\":\"bakeoff.near\",\"deadline\":\"2026-12-06T23:54:00Z\",\"intents\":[{\"intent\":\"token_diff\",\"diff\":{\"nep171:bearervault.near:2\":\"-1\",\"nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1\":\"100000\"}}]}",
+    "{\"signer_id\":\"agent.bakeoff.near\",\"deadline\":\"2026-12-06T23:54:00Z\",\"intents\":[{\"intent\":\"token_diff\",\"diff\":{\"nep171:bearervault.near:2\":\"1\",\"nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1\":\"-100001\"}}]}"
+  ],
+  "passed": true
+}

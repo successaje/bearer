@@ -40,8 +40,8 @@ of the fee reserve is left at the vault's address. The reports are in
   least 0.00065 SOL, and it reverted. The vault is opened now, so a later deposit can be withdrawn
   by its holder, which would show NEAR's MPC network signing on Solana mainnet. That SOL would
   arrive after the handover, not travel with it.
-- **The NEAR Intents sale.** It needs a sealed vault, and vault No. 1 is opened; it would use a new
-  vault on `bearervault.near`.
+- **The NEAR Intents sale.** It needs a sealed vault, and vault No. 1 is opened, so it ran next on
+  vault No. 2: sold sealed for 0.10 USDC ([intents](intents.md#whats-proven)).
 
 ## Same code as testnet
 

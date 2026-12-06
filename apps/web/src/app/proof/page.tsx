@@ -70,6 +70,10 @@ export default function ProofPage() {
             >
               confirmed the withdrawal
             </a>
+            . Vault No. 2 was then sold, sealed, for 0.10 USDC through NEAR Intents,{" "}
+            <a className="text-accent hover:underline" href="https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC" target="_blank" rel="noreferrer">
+              in one settlement
+            </a>
             . Solana&apos;s leg isn&apos;t run yet. Bitcoin is left out: that build shows and accepts only testnet4 addresses and wasn&apos;t made
             for mainnet Bitcoin, which waits for a new, audited build.
           </p>

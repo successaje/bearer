@@ -14,8 +14,8 @@ anything away first. When they break the seal, the coins are theirs.
 Each vault is a NEAR NFT, and that's why it fits everywhere: anything that can hold an NFT can hold
 a vault. A wallet, Bearer's market, a loan, a switch that passes it on if its owner goes quiet, or
 NEAR Intents, where a sealed
-vault can be sold for USDC in one settlement. (The Intents sale is built and checked against the
-mainnet Verifier; its first real trade hasn't run yet.)
+vault can be sold for USDC in one settlement. (The first real trade ran on mainnet: a sealed vault
+for 0.10 USDC, [in one settlement](https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC).)
 
 [Try Bearer](https://bearervault.xyz) · [@bearervault on X](https://x.com/bearervault) · [Verify the deployment](https://bearervault.xyz/proof) · [Check the claims: `pnpm verify`](#check-the-claims-yourself) · [Every way a seller could keep the money](THREAT_MODEL.md) · [For judges](docs/JUDGING.md)
 
@@ -108,8 +108,8 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   ([hand-over](docs/features/handover.md)).
 - **Trades with no custodian.** Sell a bundle of native coins as one object: the buyer gets the
   vault before the seller is paid ([market](docs/features/market.md)). Through NEAR Intents, sell it
-  for USDC in one settlement, with no bridge ([intents](docs/features/intents.md); built, first
-  mainnet trade not run).
+  for USDC in one settlement, with no bridge ([intents](docs/features/intents.md); the first trade
+  ran on mainnet).
 - **Software that accepts vaults.** An app or an AI agent receiving a vault from someone it doesn't
   know runs the same check a person does: one SDK call, a JSON endpoint, a live badge for any
   listing, or an MCP server any agent can call ([seal check](docs/features/seal-check.md)). Given a
@@ -152,8 +152,8 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   the sender's browser.
 - **NEAR Intents.** The whole sale is in the SDK, and it runs end to end in a sandbox against the
   Verifier's own code, `intents.near`'s exact wasm: deposit, two signed intents, settlement, both
-  withdrawals. It's also checked against `intents.near` on mainnet with no funds. The first real
-  trade on mainnet hasn't run.
+  withdrawals. The first real trade ran on mainnet: sealed vault No. 2 for 0.10 USDC, settled in one
+  `execute_intents` and withdrawn by the buyer still sealed.
 
 Not yet: an independent audit, mainnet, and people outside the team. Every vault on the market
 today is ours ([demo data](docs/features/demo-data.md)). The [roadmap](docs/ROADMAP.md) says what
@@ -249,7 +249,7 @@ remove network, contract or key-management risk.
 | NEP-297 events | `events.rs` | Indexable history: created, transferred, opened, withdrawals requested, signed or failed |
 | Yield/resume (through the signer) | the `on_*_signed` callbacks | Asynchronous signatures inside one user action; Bitcoin joins one request per input into one callback |
 | Cross-contract calls | `create_vault`, `contracts/market` | Keys fetched at creation; the market settles a sale by moving the vault, then the money |
-| NEAR Intents (`intents.near`) | `packages/sdk/src/intents.ts` | A sealed vault sold for USDC in one atomic settlement: deposited with `nft_transfer_call`, traded with two signed `token_diff` intents. Runs end to end in a sandbox against `intents.near`'s own wasm (`contracts/tests/intents.test.ts`) and was checked against the mainnet Verifier; the first real trade hasn't run yet ([intents.md](docs/features/intents.md)) |
+| NEAR Intents (`intents.near`) | `packages/sdk/src/intents.ts` | A sealed vault sold for USDC in one atomic settlement: deposited with `nft_transfer_call`, traded with two signed `token_diff` intents. Runs end to end in a sandbox against `intents.near`'s own wasm (`contracts/tests/intents.test.ts`) was checked against the mainnet Verifier, and the first real trade ran on mainnet: a sealed vault for 0.10 USDC ([intents.md](docs/features/intents.md)) |
 | NEAR AI Cloud (attested enclaves, E2EE v4) | `apps/web/src/lib/nearai/` | "Is it safe to accept?" and loan risk notes, shown only after the enclaves' Intel TDX and NVIDIA attestation and the reply's signature verify; "Ask privately", encrypted in the browser to an attested enclave key ([risk note](docs/features/risk-note.md), [private ask](docs/features/private-ask.md)) |
 | NEP-413 signed messages | `apps/web/src/app/api/holders/route.ts` | A holder proves they hold a vault, to open its holders-only page, without moving it |
 
@@ -390,8 +390,11 @@ Details are in docs/SPIKES.md.
 
 **On mainnet, with no funds.** The NEAR Intents sale was checked against `intents.near`: a signed
 sale passed every check up to the balances, and a tampered signature and an unregistered key were
-refused ([report](contracts/tests/spike/reports/intents-check-2026-12-05T07-56-49.509Z.json)). The
-first real trade hasn't run.
+refused ([report](contracts/tests/spike/reports/intents-check-2026-12-05T07-56-49.509Z.json)).
+
+**On mainnet, with real USDC.** Then the first real trade: sealed vault No. 2 on `bearervault.near`
+went from one account to another for 0.10 USDC in [one `execute_intents`](https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC), and the buyer
+withdrew it still sealed, with 0 signatures ([intents](docs/features/intents.md#whats-proven)).
 
 **In a sandbox, against the Verifier's own code.** `contracts/tests/fixtures/intents_verifier.wasm`
 is `intents.near`'s deployed wasm, checked against its code hash. Beside the locked Bearer contract
@@ -507,7 +510,7 @@ deployed on NEAR testnet, reproducibly built and locked; a link needs no contrac
 | **Sell** | `bearer-market.testnet` holds a listed vault in escrow; the buyer pays the exact price, gets the vault, then the seller is paid | Vault No. 0004 sold for 0.1 NEAR ([purchase](https://testnet.nearblocks.io/txns/GCuy9zAFHGeN8ZsjgvUyaF8Uzz4xvW4UvNessKMMYv6F)); it arrived sealed with 0 signatures |
 | **Schedule** | `bearer-schedule.testnet` holds it until a date; on or after it, anyone can hand it over, only to the chosen recipient | Vault No. 0007 handed to bob on its date by a third account ([tx](https://testnet.nearblocks.io/txns/76eGYPzRDspJi3YXLXVGU1zDnj8wcNF14kSz8Vu2HUpt)) |
 | **Send as a link** | `/claim#<key>`: the key's NEAR account holds the vault. A holder with a wallet sends it from the vault's page, in one approval that funds the link and moves the vault in, with an optional sealed note. Whoever opens the link holds it, with no wallet, and can pass it on as a new link, which empties the old one ([docs/features/bearer-links.md](docs/features/bearer-links.md)) | Vault No. 0010 passed through three links and on to an account, sealed with 0 signatures; each earlier link then read empty. Link 2, with no wallet, broke vault No. 0012's seal and withdrew 9,718 sats in one NEAR transaction signed by its own key ([NEAR](https://testnet.nearblocks.io/txns/HDeV3xPnpxn24NbcA3ja45hZyqty8wVbrPBmo3DZrZA), [Bitcoin](https://blockstream.info/testnet4/tx/4c3191e9c2c9177654dab2a7b43459ed5800040e41fa0279eae0e81f6a3d3519), block 160,397). Sent from a wallet: a test vault, No. 0057, went into a fresh link with a sealed note, and the link handed it back, sealed with 0 signatures ([report](apps/web/scripts/reports/send-link-57-2026-12-05.json)) |
-| **Sell through NEAR Intents** | The seller deposits the vault in `intents.near` with `nft_transfer_call`; seller and buyer each sign a `token_diff` (the vault for USDC); one `execute_intents` settles both, and the buyer withdraws the vault with `nft_withdraw` ([docs/features/intents.md](docs/features/intents.md)) | Mainnet only: Intents has no testnet. In a sandbox, against `intents.near`'s own wasm, the whole sale runs: in sealed, settled, out to the buyer sealed with 0 signatures. Checked against `intents.near` with no funds; the first real trade on mainnet hasn't run |
+| **Sell through NEAR Intents** | The seller deposits the vault in `intents.near` with `nft_transfer_call`; seller and buyer each sign a `token_diff` (the vault for USDC); one `execute_intents` settles both, and the buyer withdraws the vault with `nft_withdraw` ([docs/features/intents.md](docs/features/intents.md)) | Mainnet only: Intents has no testnet. In a sandbox, against `intents.near`'s own wasm, the whole sale runs: in sealed, settled, out to the buyer sealed with 0 signatures. Checked against `intents.near` with no funds, then run for real on mainnet: a sealed vault for 0.10 USDC |
 
 ## The web app
 
@@ -611,9 +614,9 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 - **One small proof on mainnet, done on Base.** `bearervault.near` runs the same locked bytes as
   `bearer.testnet` and was locked before its first vault existed. Vault No. 1 changed hands sealed
   holding real ETH, and its new holder withdrew it through NEAR's MPC network
-  ([the run](docs/features/mainnet.md#the-run)). It's a proof, not a launch. Solana's leg and the
-  first NEAR Intents trade come next; Bitcoin is left out, since that build wasn't made for mainnet
-  Bitcoin.
+  ([the run](docs/features/mainnet.md#the-run)). It's a proof, not a launch. The first NEAR Intents
+  trade followed on a second vault ([intents](docs/features/intents.md)); Solana's leg comes next.
+  Bitcoin is left out, since that build wasn't made for mainnet Bitcoin.
 - **The canonical mainnet contract is a new, audited build,** not the proof's copy of the testnet
   bytes. It's where mainnet Bitcoin comes in. Fees stay out of it: they belong in the contracts built
   on top, such as the market and lending, so no operator sits in the custody path.

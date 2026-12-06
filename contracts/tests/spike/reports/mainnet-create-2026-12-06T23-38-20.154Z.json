@@ -1,0 +1,37 @@
+{
+  "measured_at": "2026-12-06T23:38:20.149Z",
+  "contract": "bearervault.near",
+  "holder": "bakeoff.near",
+  "tx": "https://nearblocks.io/txns/GkWZhFgAjUre5m5hAUZ4hejkRWGpFt7kGRZqdSV8exnE",
+  "vault": {
+    "token_id": "2",
+    "owner_id": "bakeoff.near",
+    "state": {
+      "kind": "sealed"
+    },
+    "signatures_requested": 0,
+    "withdrawal_count": 0,
+    "keys": {
+      "btc": "secp256k1:4R39zKquWGpLAo89TpAr9mzosvSCieTG25xLqjqNHjGyoHn7ZH3cdtDWPjf6x3vqqRQde5xcFqy4RUz7avtc2K9F",
+      "evm": "secp256k1:3JNziCSnXhW2jh1CHTF2115Kj62EANwC3uEAsii5WAbcZ2PChYSeMsNQkUtNJtxwei7RpthPq8CpkpquRE4e7PKJ",
+      "sol": "ed25519:4DWaBMnJkWBCBmeAXvRuNVBEGqTvincYCX711hAmz4oh"
+    },
+    "btc_address": "tb1qm94lrnq5az4nvgr56vncplgt0str7clrwcf93h",
+    "evm_address": "0xd5aac30de999a61e3dd68abd8a5392fb7eac5d7e",
+    "sol_address": "4DWaBMnJkWBCBmeAXvRuNVBEGqTvincYCX711hAmz4oh",
+    "paths": {
+      "btc": "bearer:v3:2:btc",
+      "evm": "bearer:v3:2:evm",
+      "sol": "bearer:v3:2:sol"
+    },
+    "custody": [
+      {
+        "account_id": "bakeoff.near",
+        "since_ns": "1796600296352560083"
+      }
+    ],
+    "created_at_ns": "1796600296352560083",
+    "name": "Sold through NEAR Intents",
+    "finish": "champagne"
+  }
+}

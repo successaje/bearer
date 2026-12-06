@@ -104,7 +104,8 @@ signer, and every withdrawal is a signature the Bearer contract asks it for.
 | Real execution, not a demo: confirmed withdrawals on all three chains, from the locked contract | README, "What has been demonstrated"; transaction links in `docs/SPIKES.md`; re-checked by `pnpm verify` (`scripts/verify.mjs`) |
 
 **NEAR Intents: a sealed vault sold for USDC through `intents.near`.** Built in the SDK and
-checked against the mainnet Verifier; the first real trade on mainnet hasn't run yet.
+checked against the mainnet Verifier, and the first real trade ran on mainnet: a sealed vault for 0.10
+USDC in [one settlement](https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC).
 
 | What | Where |
 |---|---|

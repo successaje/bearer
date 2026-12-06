@@ -2,9 +2,9 @@
 
 **Code:** `packages/sdk/src/intents.ts` (`@bearervault/sdk/intents`), its tests, and
 `contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`), and the sandbox test
-`contracts/tests/intents.test.ts` · **Status:** built; the whole sale runs in a sandbox against the
-Verifier's own code and was checked against the Verifier on mainnet; the first real trade hasn't
-run yet
+`contracts/tests/intents.test.ts` · **Status:** the first real trade ran on mainnet: a sealed vault
+sold for 0.10 USDC through `intents.near` (see "A real trade on mainnet"); selling from the site isn't
+built yet
 
 **For:** anyone who wants to know how a sealed vault trades on NEAR Intents, what's proven, and
 what's still to run.
@@ -90,12 +90,28 @@ formulas over 2,000 cases.
   transfer gate called by the Verifier. What it can't show is mainnet's own state: real USDC, the
   real fee, and Bearer deployed on mainnet.
 
-## What's not done yet
+- **A real trade on mainnet** (6 Dec 2026, UTC). Vault No. 2 on `bearervault.near`, the locked
+  build's exact bytes, locked before its first vault ([mainnet.md](mainnet.md#the-run)), was sold by
+  `bakeoff.near` to `agent.bakeoff.near` for 0.10 USDC. Both accounts are the project owner's, and
+  the owner ran every step:
 
-- **A real trade on mainnet.** It needs a Bearer contract on mainnet (the tooling exists:
-  [mainnet.md](mainnet.md)), a vault with a little ETH on Base, a few USDC on NEAR, and two
-  accounts. Every paid step is run by the accounts' owner and refuses to run unless `CONFIRM_MAINNET`
-  names it:
+  | Step | What happened | NEAR transaction |
+  |---|---|---|
+  | create | Vault No. 2, "Sold through NEAR Intents", for the seller, sealed; its keys checked against `v1.signer` | [GkWZhFgA…](https://nearblocks.io/txns/GkWZhFgAjUre5m5hAUZ4hejkRWGpFt7kGRZqdSV8exnE) |
+  | register | Both accounts' keys added to `intents.near` | [CVAzaQt5…](https://nearblocks.io/txns/CVAzaQt5t7dMTohvC1v1P6yXYR8fQHnWZf9kGCnYMq7t), [3h1jSGsm…](https://nearblocks.io/txns/3h1jSGsmhTyFZQEujzx5wv2K2XEknpg3LxGJg1uJGcNz) |
+  | list | The seller's `nft_transfer_call`: Bearer named `intents.near` as the holder, sealed, 0 signatures | [5PA16W3e…](https://nearblocks.io/txns/5PA16W3ex6JWrU2PgQPJXiJPsQUyddbjquGFKNfzhGcH) |
+  | fund | The buyer deposited 0.100001 USDC (the price and the 1-pip fee) | [ArBKopcU…](https://nearblocks.io/txns/ArBKopcUZGtBJm4T544LWgG7JDEjSaC14E7jMrfEA1Bo) |
+  | swap | Both intents signed, simulated by `intents.near`, then settled in one `execute_intents`. Its `token_diff` events: the seller vault −1, USDC +0.100000; the buyer USDC −0.100001, vault +1 | [DAxnSqp5…](https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC) |
+  | take | The buyer's `nft_withdraw`: Bearer names `agent.bakeoff.near` as the holder, still sealed, 0 signatures | [ipfg9udj…](https://nearblocks.io/txns/ipfg9udjXy53NXL65GZ1p8JmYTbVc8RhE4eMptiMVnA) |
+  | cashout | The seller's `ft_withdraw`: 0.10 USDC back on NEAR | [6XNjRgLy…](https://nearblocks.io/txns/6XNjRgLyzFTcGxcRSY341ppLPjKbaJCQbXbVVhjDpABE) |
+
+  Afterwards the vault's custody log reads `bakeoff.near → intents.near → agent.bakeoff.near`: it
+  never left Bearer's transfer gate and was never opened. The seller's USDC went up by exactly
+  0.100000 and the buyer's down by 0.100001, and nothing was left inside `intents.near`. The vault was
+  empty: this trade proves the settlement, not a price. Reports:
+  `contracts/tests/spike/reports/intents-*-2026-12-06T23-*.json`.
+
+  The steps, each refusing to run unless `CONFIRM_MAINNET` names it:
 
   ```bash
   pnpm spike:intents plan                           # read-only: the vault, keys and balances
@@ -107,8 +123,10 @@ formulas over 2,000 cases.
   CONFIRM_MAINNET=cashout  pnpm spike:intents cashout
   ```
 
+## What's not done yet
+
 - **Selling from the site.** The hosted site runs on testnet, and NEAR Intents runs only on
-  mainnet. The site's part comes after the first real trade, so it shows that trade's live state.
+  mainnet. The SDK's sale has now run on mainnet; the site's part can show that trade's live state.
 
 ## Limits
 
@@ -118,8 +136,9 @@ formulas over 2,000 cases.
   testnet4 addresses (it was made for testnet4), so a mainnet vault holds ETH on Base or SOL. Native
   Bitcoin on mainnet needs a new build.
 - **First of its kind.** The Verifier's code allows an NFT in a `token_diff`, with no fee, but its
-  own tests run only fungible tokens through a swap end to end. The first real trade is the test.
+  own tests run only fungible tokens through a swap end to end. The first real trade on mainnet
+  confirmed it: the vault moved in a `token_diff`, with the fee taken from the payment.
 - **Withdrawing is a second step.** The buyer owns the vault inside Intents as soon as the trade
   settles; taking it out to their account is a separate transaction.
-- **Unaudited.** Bearer's contracts haven't had an independent audit, so the mainnet trade uses a
-  few dollars.
+- **Unaudited.** Bearer's contracts haven't had an independent audit, so the mainnet trade used 0.10
+  USDC and an empty vault.

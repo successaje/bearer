@@ -68,8 +68,8 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 - **Sell a vault through NEAR Intents.** Built: the SDK makes the whole sale (deposit, both signed
   intents, settlement, withdrawal); it runs end to end in a sandbox against the Verifier's own code,
   and the Verifier on mainnet accepted its signed intents in a simulation
-  ([intents](features/intents.md)). Next: the first real trade, with the one-vault
-  mainnet proof, then selling from the site.
+  ([intents](features/intents.md)). The first real trade ran on mainnet: a sealed vault for 0.10
+  USDC in one settlement. Next: selling from the site.
 
 - **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.
 - **Email alerts.** The bell, browser alerts and calendar reminders cover most of it; email needs a
@@ -87,8 +87,8 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 
 - **An independent security audit,** funded by a NEAR ecosystem grant. It's the gate to everything
   below. Scoped in [AUDIT_SCOPE.md](AUDIT_SCOPE.md): the core contract first, then the modules.
-- **Mainnet.** The one-vault proof ran on Base ([features/mainnet.md](features/mainnet.md)); Solana's leg
-  and the first NEAR Intents trade are next, on `bearervault.near`. Then a public launch on a new,
+- **Mainnet.** The one-vault proof ran on Base ([features/mainnet.md](features/mainnet.md)), and the
+  first NEAR Intents trade on a second vault; Solana's leg is next, on `bearervault.near`. Then a public launch on a new,
   audited build, with mainnet Bitcoin. Fees stay out of the token contract: the mainnet market would
   be a new contract taking 0.5% of each sale.
 - **Stablecoins and tokens inside a vault.** Today a vault signs only plain transfers of Bitcoin, ETH

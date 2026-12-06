@@ -1,0 +1,27 @@
+{
+  "verifier": "intents.near",
+  "fee_pips": "1",
+  "pay_token": {
+    "id": "17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1",
+    "symbol": "USDC",
+    "decimals": 6
+  },
+  "sale": {
+    "price": "0.100000 USDC",
+    "buyer_pays": "0.100001 USDC",
+    "seller_diff": {
+      "nep171:bearer-intents-check.near:1": "-1",
+      "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1": "100000"
+    },
+    "buyer_diff": {
+      "nep171:bearer-intents-check.near:1": "1",
+      "nep141:17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1": "-100001"
+    }
+  },
+  "results": {
+    "signed_sale": "insufficient balance or overflow",
+    "tampered_signature": "invalid signature",
+    "unregistered_named_account": "public key 'ed25519:6Jw3BnGCY3z2vqGtpMsEaa3CtAU7t3sUC9pw8Jitt1Jm' doesn't exist for account 'near'"
+  },
+  "passed": true
+}

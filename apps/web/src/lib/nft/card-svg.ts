@@ -61,6 +61,9 @@ export function sealSvg(opened: boolean, x: number, y: number, size: number, idP
 export function cardText(vault: VaultView) {
   const look = LOOKS[vault.finish] ?? LOOKS.obsidian;
   const opened = vault.state.kind === "opened";
+  // Read from the contract, never assumed: a sealed vault's is 0 by the contract's own rule (I4).
+  const sigs = vault.signatures_requested;
+  const count = `${sigs} SIGNATURE${sigs === 1 ? "" : "S"}`;
   // The title without its leading emoji: the preview image is drawn with no emoji font.
   const name = readName(vault.name).title || `Vault ${vault.token_id}`;
   return {
@@ -75,7 +78,9 @@ export function cardText(vault: VaultView) {
       return escrow ? ESCROW_BAND[escrow].toUpperCase() : null;
     })(),
     // Shorter beside a paper band, which crosses the card where the long pill would end.
-    state: opened ? "OPENED · CAN'T CHANGE HANDS" : escrowOf(vault.owner_id) ? "SEALED · 0 SIGNATURES" : "SEALED · 0 SIGNATURES EVER REQUESTED",
+    state: opened ? "OPENED · CAN'T CHANGE HANDS" : escrowOf(vault.owner_id) ? `SEALED · ${count}` : `SEALED · ${count} EVER REQUESTED`,
+    /** An opened vault's history, under its number: how many withdrawal signatures its holder requested. */
+    history: opened ? `${sigs} signature${sigs === 1 ? "" : "s"} requested` : null,
     text: look.text,
     muted: look.muted,
     /** The state pill: its tint as "r,g,b", and its text colour. */
@@ -94,7 +99,8 @@ export function cardSvg(vault: VaultView, { text = true, contents = null }: { te
   const name = esc(words.name);
   const lines = words.lines.map(esc);
   const nameY = H * 0.55 - (lines.length - 1) * 18;
-  const { serial, state, pill } = words;
+  const { serial, state, pill, history } = words;
+  const serialY = nameY + (lines.length - 1) * 36 + 30;
   // The same rosette and band as the web card (its 158.6 × 100 box, scaled to this one).
   const s = W / 158.6;
   const escrow = escrowOf(vault.owner_id);
@@ -106,7 +112,7 @@ export function cardSvg(vault: VaultView, { text = true, contents = null }: { te
       : `<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">${stops(look.stops)}</linearGradient>`;
   const pillW = opened ? 272 : state.length < 24 ? 214 : 348;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Bearer vault ${serial}, ${name}: ${opened ? "opened" : "sealed"}`)}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(`Bearer vault ${serial}, ${name}: ${opened ? "opened" : "sealed"}, ${vault.signatures_requested} signatures requested`)}">
   <defs>
     ${fill}
     <clipPath id="card"><rect width="${W}" height="${H}" rx="31"/></clipPath>
@@ -121,7 +127,8 @@ export function cardSvg(vault: VaultView, { text = true, contents = null }: { te
   ${
     text
       ? `${lines.map((l, i) => `<text x="37" y="${nameY + i * 36}" font-family="${SANS}" font-size="${lines.length > 1 ? 29 : 32}" font-weight="500" fill="${look.text}">${l}</text>`).join("")}
-  <text x="37" y="${nameY + (lines.length - 1) * 36 + 30}" font-family="${MONO}" font-size="18" fill="${look.muted}">${serial}</text>
+  <text x="37" y="${serialY}" font-family="${MONO}" font-size="18" fill="${look.muted}">${serial}</text>
+  ${history ? `<text x="37" y="${serialY + 26}" font-family="${MONO}" font-size="14" fill="${look.muted}">${esc(history)}</text>` : ""}
   <g transform="translate(37 ${H - 70})">
     <rect width="${pillW}" height="34" rx="17" fill="rgb(${pill.rgb})" fill-opacity="0.18" stroke="rgb(${pill.rgb})" stroke-opacity="0.55"/>
     <text x="16" y="22" font-family="${MONO}" font-size="12.5" font-weight="600" letter-spacing="1.2" fill="${pill.color}">${state}</text>

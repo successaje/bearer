@@ -113,7 +113,7 @@ Severity is the team's call after checking. Status:
 | F5 | Low | Names | An overpayment to `name_vault` stays in the contract | Confirmed | Documented |
 | F6 | Low | Names | `vault-NNNN` labels are reserved only inside Bearer | Confirmed | Documented |
 | G2 | Low | Site | The paid NEAR AI routes had no rate limit, and junk requests used up the relay's | Confirmed | Fixed |
-| G3 | Low | Site | No CSP, `nosniff` or framing policy on an origin that keeps keys in web storage | Confirmed | `nosniff`, Referrer-Policy and a sandbox CSP on SVGs added; framing open (see decisions) |
+| G3 | Low | Site | No CSP, `nosniff` or framing policy on an origin that keeps keys in web storage | Confirmed | `nosniff`, Referrer-Policy and a sandbox CSP on SVGs added; `/claim` and the holders pages can't be framed; the rest waits on wallets (see decisions) |
 | G4 | Low | Site | A link's key outlives the tab, despite the copy | Confirmed | Copy and doc corrected |
 | G5 | Low | MCP | `send_as_link` put the link in its result three times | Confirmed | Fixed: once |
 | G6 | Low | Site | Passing a vault on swept the NEAR other vaults in the same link needed | Confirmed | Fixed |
@@ -305,9 +305,11 @@ these same bytes. It's meant for small amounts, and this is one more reason to k
 
 ## Decisions left to the team
 
-- **Framing (G3):** `frame-ancestors 'none'` protects `/claim` from being framed, but would break any
-  wallet that opens the site in an embedded browser. It needs a decision on which embedders to
-  allow.
+- **Framing the rest of the site (G3):** `/claim` and `/v/<id>/holders`, where link keys are used,
+  now refuse to be framed (`frame-ancestors 'none'` and `X-Frame-Options: DENY`). They never need a
+  wallet. The rest of the site stays embeddable, because some wallets open apps in a built-in
+  browser inside a frame. Which wallets do so for bearervault.xyz decides whether to block it
+  everywhere or allow a list.
 - **Publishing:** publish this report as is, or wait for the independent audit to cover the same
   ground.
 

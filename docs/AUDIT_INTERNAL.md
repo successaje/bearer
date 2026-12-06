@@ -315,7 +315,8 @@ these same bytes. It's meant for small amounts, and this is one more reason to k
 
 ## For the next build
 
-Each finding above points here. The contract changes, by contract:
+Each finding above points here. [NEXT_BUILD.md](NEXT_BUILD.md) designs these changes; it's a draft,
+and nothing in it is built. The contract changes, by contract:
 
 - **Core:**
   - a pending-return field in the view (A1);

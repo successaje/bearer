@@ -181,7 +181,8 @@ comes next and what we won't do.
   receiver's check, for anyone integrating (a draft NEP)
 - [Audit scope](docs/AUDIT_SCOPE.md): the core contract first, then the seven modules, and what an
   auditor gets · [Internal audit](docs/AUDIT_INTERNAL.md): what Bearer's own review found, what's
-  proven, what's fixed, and what waits for the next build
+  proven, what's fixed, and what waits for the next build ·
+  [The next build](docs/NEXT_BUILD.md): a design draft, not built
 - [Use cases](docs/USE_CASES.md) · [Roadmap](docs/ROADMAP.md) · [Threat model](docs/THREAT_MODEL.md) ·
   [Every way a seller could keep the money](THREAT_MODEL.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Spikes and measurements](docs/SPIKES.md) ·

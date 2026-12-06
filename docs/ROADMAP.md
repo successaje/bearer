@@ -89,7 +89,7 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 - **Mainnet.** First one small proof with real ETH on Base and SOL on Solana through one vault, on
   the locked testnet build, which wasn't made for mainnet Bitcoin (the tooling exists:
   [features/mainnet.md](features/mainnet.md)). Then a public launch on a new, audited build, with
-  mainnet Bitcoin. Fees stay out of the token contract: the mainnet market would be a new contract
+  mainnet Bitcoin ([the design](NEXT_BUILD.md), a draft). Fees stay out of the token contract: the mainnet market would be a new contract
   taking 0.5% of each sale.
 - **Fund a vault from any token,** through NEAR Intents' 1Click: pay in USDC on one chain and it lands
   as Bitcoin, ETH or SOL at the vault's address. 1Click runs on mainnet, so this follows the mainnet

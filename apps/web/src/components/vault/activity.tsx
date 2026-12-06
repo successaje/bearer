@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, ChainTag, EscrowEvent, EscrowName, VaultView, Withdrawal } from "@bearer/sdk";
+import type { ChainObservation, ChainTag, EscrowEvent, EscrowName, VaultView, Withdrawal } from "@bearervault/sdk";
 import {
   ArrowDownLeft,
   CalendarClock,

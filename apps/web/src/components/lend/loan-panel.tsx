@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultLoan, VaultView } from "@bearer/sdk";
+import type { VaultLoan, VaultView } from "@bearervault/sdk";
 import { Gavel, HandCoins, Landmark, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

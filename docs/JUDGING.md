@@ -50,7 +50,7 @@ checked against the mainnet Verifier; the first real trade on mainnet hasn't run
 | What | Where |
 |---|---|
 | The whole sale: deposit (`nft_transfer_call`), the seller's and buyer's `token_diff` intents, NEP-413 payloads, the Verifier's fee closure, `execute_intents`, `nft_withdraw` | `packages/sdk/src/intents.ts` (`vaultSaleIntents`, `buyerDebit`, `nep413Hash`, `signedNep413`, `depositVaultCall`, `executeIntentsCall`, `withdrawVaultCall`) |
-| Tested against the Verifier's own NEP-413 test vector and fee formulas | `packages/sdk/src/intents.test.ts` (`pnpm --filter @bearer/sdk test`, run in CI) |
+| Tested against the Verifier's own NEP-413 test vector and fee formulas | `packages/sdk/src/intents.test.ts` (`pnpm --filter @bearervault/sdk test`, run in CI) |
 | Checked against `intents.near` on mainnet with no funds: a signed sale passes every check up to the balances; a tampered signature and an unregistered key are refused | `contracts/tests/spike/intents-mainnet.ts` (`check`), report in `contracts/tests/spike/reports/intents-check-*.json` |
 | The whole sale in a sandbox against the Verifier's own code: `intents.near`'s exact wasm (hash-checked), the locked Bearer contract, deposits, two signed intents, `execute_intents`, `nft_withdraw` through Bearer's transfer gate, `ft_withdraw`, and the refusals (replay, half a sale, tampering, unknown key, wrong Verifier, opened vault) | `contracts/tests/intents.test.ts` (9 tests, in CI), `contracts/tests/fixtures/` (the wasm, where it came from, `fetch-intents.mjs`) |
 | The mainnet trade, each paid step behind `CONFIRM_MAINNET` | `contracts/tests/spike/intents-mainnet.ts` (`register`, `list`, `fund`, `swap`, `take`, `cashout`) |

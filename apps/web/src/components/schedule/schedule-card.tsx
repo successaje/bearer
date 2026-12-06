@@ -1,6 +1,6 @@
 "use client";
 
-import type { HandoverSchedule } from "@bearer/sdk";
+import type { HandoverSchedule } from "@bearervault/sdk";
 import Link from "next/link";
 import { BearerCard } from "@/components/card/bearer-card";
 import { Skeleton } from "@/components/ui/primitives";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { LoanTerms, VaultView } from "@bearer/sdk";
+import type { LoanTerms, VaultView } from "@bearervault/sdk";
 import { ArrowLeft, HandCoins, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";

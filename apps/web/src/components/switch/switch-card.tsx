@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultSwitch } from "@bearer/sdk";
+import type { VaultSwitch } from "@bearervault/sdk";
 import Link from "next/link";
 import { BearerCard } from "@/components/card/bearer-card";
 import { formatWhen, untilText } from "@/components/schedule/when";

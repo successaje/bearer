@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountEvent } from "@bearer/sdk";
+import type { AccountEvent } from "@bearervault/sdk";
 import { useSyncExternalStore } from "react";
 import { formatWhen } from "@/components/schedule/when";
 import { formatNear, vaultNumber } from "./format";

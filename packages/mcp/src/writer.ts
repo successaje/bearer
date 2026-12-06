@@ -10,8 +10,8 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { TestnetBearerClient, type Finish } from "@bearer/sdk";
-import { accountBalance, holderOf, keyWallet, linkUrl, moveVaultIntoLink, nearPublicKey, nearSecretKey, newLinkKey, parseLinkKey, type LinkKey } from "@bearer/sdk/link";
+import { TestnetBearerClient, type Finish } from "@bearervault/sdk";
+import { accountBalance, holderOf, keyWallet, linkUrl, moveVaultIntoLink, nearPublicKey, nearSecretKey, newLinkKey, parseLinkKey, type LinkKey } from "@bearervault/sdk/link";
 import type { Writer } from "./protocol";
 
 export interface SignerConfig {

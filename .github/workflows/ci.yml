@@ -68,7 +68,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Builds contracts/out/ with contracts/build.sh, then runs every file against near-sandbox.
-      - run: pnpm --filter @bearer/contract-tests test
+      - run: pnpm --filter @bearervault/contract-tests test
       # The README's first command for judges: the committed wasm and simulated ledgers.
       - run: pnpm demo:dry
 
@@ -86,12 +86,12 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm lint
-      - run: pnpm --filter @bearer/sdk typecheck
-      - run: pnpm --filter @bearer/sdk test
+      - run: pnpm --filter @bearervault/sdk typecheck
+      - run: pnpm --filter @bearervault/sdk test
       - run: pnpm --filter web test
-      - run: pnpm --filter @bearer/mcp typecheck
-      - run: pnpm --filter @bearer/mcp test
-      - run: pnpm --filter @bearer/contract-tests typecheck
+      - run: pnpm --filter @bearervault/mcp typecheck
+      - run: pnpm --filter @bearervault/mcp test
+      - run: pnpm --filter @bearervault/contract-tests typecheck
       # Mock mode, the default: no environment needed.
       - run: pnpm build
 

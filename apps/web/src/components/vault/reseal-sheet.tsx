@@ -1,6 +1,6 @@
 "use client";
 
-import { targetProblem, type ChainObservation, type ResealLeg, type VaultView, type Withdrawal } from "@bearer/sdk";
+import { targetProblem, type ChainObservation, type ResealLeg, type VaultView, type Withdrawal } from "@bearervault/sdk";
 import { Loader2, PackagePlus } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";

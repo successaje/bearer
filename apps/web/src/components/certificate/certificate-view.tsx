@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChainTag, VaultView } from "@bearer/sdk";
-import { CHAIN_TAGS } from "@bearer/sdk";
+import type { ChainTag, VaultView } from "@bearervault/sdk";
+import { CHAIN_TAGS } from "@bearervault/sdk";
 import { ArrowLeft, Printer } from "lucide-react";
 import { Instrument_Serif } from "next/font/google";
 import Link from "next/link";

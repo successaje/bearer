@@ -1,6 +1,6 @@
 "use client";
 
-import type { AttackKind, ChainTag, Finish, LoanTerms, ResealLeg, StandingTerms, VaultLoan, VaultView, WithdrawalStage, WithdrawRequest } from "@bearer/sdk";
+import type { AttackKind, ChainTag, Finish, LoanTerms, ResealLeg, StandingTerms, VaultLoan, VaultView, WithdrawalStage, WithdrawRequest } from "@bearervault/sdk";
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { EARN_CONTRACT, IS_SIMULATED, LEND_CONTRACT, MARKET_CONTRACT, NAMES_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { ArrowUpRight, AtSign, ExternalLink, Loader2, RefreshCw, TriangleAlert } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { toast } from "sonner";

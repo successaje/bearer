@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { ArrowLeft, CalendarClock, Check, Loader2 } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";

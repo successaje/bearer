@@ -1,6 +1,6 @@
 "use client";
 
-import type { MarketListing } from "@bearer/sdk";
+import type { MarketListing } from "@bearervault/sdk";
 import { Loader2, ShoppingBag, Store, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

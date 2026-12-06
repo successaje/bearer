@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 import { CHAIN_META } from "@/lib/vault/format";
 import { cn } from "@/lib/utils";
 

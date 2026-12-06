@@ -45,7 +45,7 @@ import {
   vaultSaleIntents,
   withdrawVaultCall,
   type SignedNep413Intent,
-} from "@bearer/sdk/intents";
+} from "@bearervault/sdk/intents";
 import { Account, actions } from "near-api-js";
 
 const RPC = process.env.NEAR_MAINNET_RPC ?? "https://rpc.mainnet.fastnear.com";

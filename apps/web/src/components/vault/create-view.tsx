@@ -1,6 +1,6 @@
 "use client";
 
-import type { Finish } from "@bearer/sdk";
+import type { Finish } from "@bearervault/sdk";
 import { Check, Loader2, ShieldCheck } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";

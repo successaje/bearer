@@ -69,7 +69,7 @@ closed) is still clean, and the sheet picks it up again.
 
 ## Checked
 
-- **Unit tests** (`pnpm --filter @bearer/sdk test`, in CI): each sweep's edges (the 4-input cap,
+- **Unit tests** (`pnpm --filter @bearervault/sdk test`, in CI): each sweep's edges (the 4-input cap,
   unconfirmed coins, the dust minimum, the rent-exempt minimum into an empty address, balances the
   fee would eat), every way a target can fail to be clean, a plan to the new vault's own addresses,
   and one transaction's gas and deposits. A web test finds a reseal from withdrawals and held vaults.

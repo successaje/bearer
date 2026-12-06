@@ -18,7 +18,7 @@
     "check:reseal": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types scripts/reseal-check.mts"
   },
   "dependencies": {
-    "@bearer/sdk": "workspace:*",
+    "@bearervault/sdk": "workspace:*",
     "@hot-labs/near-connect": "0.11.4",
     "@noble/ciphers": "2.4.0",
     "@noble/curves": "2.4.0",

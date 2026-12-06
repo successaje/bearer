@@ -1,6 +1,6 @@
 "use client";
 
-import type { FunctionCall, WalletAdapter } from "@bearer/sdk";
+import type { FunctionCall, WalletAdapter } from "@bearervault/sdk";
 import type { NearConnector } from "@hot-labs/near-connect";
 import { NEAR_RPC } from "@/lib/config";
 import type { TxAction } from "./bearer-link";
@@ -68,7 +68,7 @@ export async function sendWithWallet(txs: { receiverId: string; actions: TxActio
   return outcomes.map(result);
 }
 
-/** @bearer/sdk's wallet interface: the open Bearer link, or the wallet the user picked in near-connect. */
+/** @bearervault/sdk's wallet interface: the open Bearer link, or the wallet the user picked in near-connect. */
 export const appWallet: WalletAdapter = {
   accountId: () => link?.accountId() ?? account,
   async send(receiverId, calls) {

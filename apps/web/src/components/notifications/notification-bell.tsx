@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountEvent } from "@bearer/sdk";
+import type { AccountEvent } from "@bearervault/sdk";
 import { Popover } from "radix-ui";
 import { Bell, ChevronRight, Wallet } from "lucide-react";
 import Link from "next/link";

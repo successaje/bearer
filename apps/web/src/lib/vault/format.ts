@@ -1,4 +1,4 @@
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 import { USD_PRICES } from "@/lib/config";
 
 /** Base-unit decimals: sats, wei, lamports. */

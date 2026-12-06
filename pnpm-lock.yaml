@@ -10,7 +10,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@bearer/sdk':
+      '@bearervault/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
       '@hot-labs/near-connect':
@@ -101,7 +101,7 @@ importers:
 
   contracts/tests:
     dependencies:
-      '@bearer/sdk':
+      '@bearervault/sdk':
         specifier: workspace:*
         version: link:../../packages/sdk
     devDependencies:
@@ -135,7 +135,7 @@ importers:
 
   packages/mcp:
     dependencies:
-      '@bearer/sdk':
+      '@bearervault/sdk':
         specifier: workspace:*
         version: link:../sdk
     devDependencies:

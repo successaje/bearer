@@ -1,5 +1,5 @@
 {
-  "name": "@bearer/mcp",
+  "name": "@bearervault/mcp",
   "version": "0.2.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "check:write": "node --no-warnings --import ../sdk/scripts/ts-hooks.mjs --experimental-transform-types scripts/write-check.mts"
   },
   "dependencies": {
-    "@bearer/sdk": "workspace:*"
+    "@bearervault/sdk": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20",

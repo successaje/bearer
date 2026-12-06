@@ -1,5 +1,5 @@
-import type { ChainTag, EscrowEvent, Finish, HandoverSchedule, MarketListing, ObservedDeposit, StandingPlan, VaultLoan, VaultSwitch, VaultView, Withdrawal, WithdrawalParams } from "@bearer/sdk";
-import { vaultPath } from "@bearer/sdk";
+import type { ChainTag, EscrowEvent, Finish, HandoverSchedule, MarketListing, ObservedDeposit, StandingPlan, VaultLoan, VaultSwitch, VaultView, Withdrawal, WithdrawalParams } from "@bearervault/sdk";
+import { vaultPath } from "@bearervault/sdk";
 
 /** Simulated chain state for one vault: what an explorer would show at its addresses. */
 export interface MockLedger {

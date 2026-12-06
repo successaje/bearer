@@ -1,6 +1,6 @@
 "use client";
 
-import type { AttackKind, VaultView } from "@bearer/sdk";
+import type { AttackKind, VaultView } from "@bearervault/sdk";
 import { FlaskConical, Play, Search, ShieldCheck } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";

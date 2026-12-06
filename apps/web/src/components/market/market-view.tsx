@@ -1,6 +1,6 @@
 "use client";
 
-import type { MarketListing } from "@bearer/sdk";
+import type { MarketListing } from "@bearervault/sdk";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useQueries } from "@tanstack/react-query";
@@ -16,7 +16,7 @@ import { keys, useListings, useNow, useObservation, useVault } from "@/lib/vault
 import { observedUsd } from "@/lib/vault/report";
 import { cardSeed, contentsOf } from "@/lib/card/vault-art";
 import { cn } from "@/lib/utils";
-import type { ChainObservation } from "@bearer/sdk";
+import type { ChainObservation } from "@bearervault/sdk";
 import { MarketLock } from "./market-bits";
 
 type Sort = "newest" | "cheapest" | "priciest" | "most-inside";

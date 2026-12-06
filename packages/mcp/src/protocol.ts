@@ -5,14 +5,14 @@
  *
  * MCP, the Model Context Protocol, is JSON-RPC 2.0; over stdio each message is one line of JSON.
  * This file is the whole protocol surface: `initialize`, `ping`, `tools/list` and `tools/call`, with
- * no dependency but @bearer/sdk, so it can be read in a few minutes.
+ * no dependency but @bearervault/sdk, so it can be read in a few minutes.
  *
  * The read tools call public view methods and public balance endpoints. The write tools exist only
  * when `Deps.writer` does (writer.ts, from BEARER_ACCOUNT_ID); this file never sees a key. Every
  * write is checked here first: a vault is handed over only if it's sealed and the account holds it.
  */
-import type { Finish } from "@bearer/sdk";
-import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearer/sdk/seal";
+import type { Finish } from "@bearervault/sdk";
+import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearervault/sdk/seal";
 
 export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.2.0" };
 /** Newest first. A client asking for one of these gets it; any other gets the newest. */

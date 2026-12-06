@@ -1,6 +1,6 @@
 "use client";
 
-import type { Withdrawal } from "@bearer/sdk";
+import type { Withdrawal } from "@bearervault/sdk";
 import { ArrowUpRight, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { ChainIcon } from "@/components/brand/chain-icon";

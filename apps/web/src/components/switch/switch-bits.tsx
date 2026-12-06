@@ -1,7 +1,7 @@
 "use client";
 
-import type { VaultSwitch } from "@bearer/sdk";
-import { switchDueMs } from "@bearer/sdk";
+import type { VaultSwitch } from "@bearervault/sdk";
+import { switchDueMs } from "@bearervault/sdk";
 import { nsToMsNumber } from "@/components/schedule/when";
 import { EscrowLock } from "@/components/vault/escrow-lock";
 import { SWITCH_CONTRACT } from "@/lib/config";

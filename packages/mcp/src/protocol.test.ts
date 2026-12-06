@@ -1,4 +1,4 @@
-import { normalizeVaultId, type SealCheck } from "@bearer/sdk/seal";
+import { normalizeVaultId, type SealCheck } from "@bearervault/sdk/seal";
 import { describe, expect, it } from "vitest";
 import { HELD_LIMIT, PROTOCOL_VERSIONS, TOOLS, createHandler, describeCheck } from "./protocol";
 

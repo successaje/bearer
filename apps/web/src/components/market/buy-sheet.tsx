@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, MarketListing, VaultView } from "@bearer/sdk";
+import type { ChainObservation, MarketListing, VaultView } from "@bearervault/sdk";
 import { Check, Loader2, ShoppingBag, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

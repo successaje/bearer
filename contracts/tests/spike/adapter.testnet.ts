@@ -1,5 +1,5 @@
 /**
- * Checks @bearer/sdk's testnet adapter against the live contract and chains, with a wallet backed
+ * Checks @bearervault/sdk's testnet adapter against the live contract and chains, with a wallet backed
  * by the spike accounts' keys (~/.near-credentials). Run: pnpm spike:adapter
  */
 import { readFileSync } from "node:fs";

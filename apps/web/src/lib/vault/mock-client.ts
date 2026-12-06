@@ -28,8 +28,8 @@ import type {
   Withdrawal,
   WithdrawalProgress,
   WithdrawRequest,
-} from "@bearer/sdk";
-import { CHAIN_TAGS, EARN_RULES, custodyEvents, earn, mergeHistory, recordEvents, standing, switchDueMs } from "@bearer/sdk";
+} from "@bearervault/sdk";
+import { CHAIN_TAGS, EARN_RULES, custodyEvents, earn, mergeHistory, recordEvents, standing, switchDueMs } from "@bearervault/sdk";
 import { validateAddress } from "@/lib/validation";
 import { CHAIN_META } from "./format";
 import {

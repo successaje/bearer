@@ -1,5 +1,5 @@
 import { NEAR_ACCOUNT_SUFFIX } from "@/lib/config";
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 
 const NEAR_ACCOUNT_RE = /^(([a-z\d]+[-_])*[a-z\d]+\.)*([a-z\d]+[-_])*[a-z\d]+$/;
 

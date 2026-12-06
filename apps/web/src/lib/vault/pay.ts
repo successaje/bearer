@@ -1,4 +1,4 @@
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 import { CHAIN_META, fromDecimal, toDecimalString, vaultNumber } from "./format";
 
 /** Base Sepolia, as in packages/sdk/src/testnet/config.ts. */

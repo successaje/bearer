@@ -1,7 +1,7 @@
 "use client";
 
-import type { VaultStream, VaultView } from "@bearer/sdk";
-import { EARN_RULES, earn } from "@bearer/sdk";
+import type { VaultStream, VaultView } from "@bearervault/sdk";
+import { EARN_RULES, earn } from "@bearervault/sdk";
 import { HandCoins, Loader2, Pause, Plus, Sprout } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";

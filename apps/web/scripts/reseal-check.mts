@@ -20,7 +20,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { TestnetBearerClient, type VaultView } from "@bearer/sdk";
+import { TestnetBearerClient, type VaultView } from "@bearervault/sdk";
 import { BASE_RPC, BEARER_CONTRACT, ESPLORA_API, NEAR_RPC, SOLANA_RPC } from "../src/lib/config";
 import { linkWallet, parseLinkKey } from "../src/lib/vault/bearer-link";
 import { findReseal, resealName } from "../src/lib/vault/reseal";

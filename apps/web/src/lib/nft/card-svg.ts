@@ -1,4 +1,4 @@
-import type { Finish, VaultView } from "@bearer/sdk";
+import type { Finish, VaultView } from "@bearervault/sdk";
 import { bandSvg } from "@/lib/card/marks";
 import { rosetteSvg, type Contents } from "@/lib/card/rosette";
 import { cardSeed, ESCROW_BAND, escrowOf, portraitOf } from "@/lib/card/vault-art";

@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, ChainTag, WithdrawRequest } from "@bearer/sdk";
+import type { ChainObservation, ChainTag, WithdrawRequest } from "@bearervault/sdk";
 import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { ChainIcon } from "@/components/brand/chain-icon";
 import { Button } from "@/components/ui/button";

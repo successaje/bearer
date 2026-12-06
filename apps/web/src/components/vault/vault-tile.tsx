@@ -1,4 +1,4 @@
-import type { ChainObservation, VaultView, Withdrawal } from "@bearer/sdk";
+import type { ChainObservation, VaultView, Withdrawal } from "@bearervault/sdk";
 import Link from "next/link";
 import { ChainStack } from "@/components/brand/chain-icon";
 import { BearerCard } from "@/components/card/bearer-card";

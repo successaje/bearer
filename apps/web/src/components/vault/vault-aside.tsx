@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation } from "@bearer/sdk";
+import type { ChainObservation } from "@bearervault/sdk";
 import { ChevronRight, LockKeyhole, Presentation, ReceiptText, ScrollText, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { ChainIcon } from "@/components/brand/chain-icon";

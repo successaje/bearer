@@ -200,7 +200,7 @@ server's `check_vault` tool ([seal check](features/seal-check.md)).
     sandbox tests against the locked wasm, plus unit tests for path uniqueness and payload building;
   - rule 8 has `no_privileged_methods`, which checks the wasm exports exactly the expected methods.
 - **Clients:**
-  - `@bearer/sdk`: `checkSeal`, and the calls to create, transfer, open and withdraw;
+  - `@bearervault/sdk`: `checkSeal`, and the calls to create, transfer, open and withdraw;
   - the MCP server ([`packages/mcp`](../packages/mcp/));
   - the seal API and badge on the site.
 

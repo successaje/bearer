@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultView } from "@bearervault/sdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, Link2, Loader2, LockKeyhole, Send, Share2 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";

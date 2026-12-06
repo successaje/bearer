@@ -6,7 +6,7 @@
  * withdrawals on the old vault, and the new vault is the one of the holder's whose addresses they
  * pay. A new vault made for it is named after the old one, so the link reads from both sides.
  */
-import type { VaultView, Withdrawal } from "@bearer/sdk";
+import type { VaultView, Withdrawal } from "@bearervault/sdk";
 import { vaultNumber } from "./format";
 
 /** The name a vault made for a reseal gets: "From No. 0006". */

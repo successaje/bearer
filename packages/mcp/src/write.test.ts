@@ -1,8 +1,8 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { nearSecretKey, newLinkKey } from "@bearer/sdk/link";
-import type { SealCheck } from "@bearer/sdk/seal";
+import { nearSecretKey, newLinkKey } from "@bearervault/sdk/link";
+import type { SealCheck } from "@bearervault/sdk/seal";
 import { describe, expect, it } from "vitest";
 import { TOOLS, WRITE_TOOLS, createHandler, type Writer } from "./protocol";
 import { createWriter, loadSigner } from "./writer";

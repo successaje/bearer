@@ -1,6 +1,6 @@
 "use client";
 
-import type { Withdrawal, WithdrawalStage } from "@bearer/sdk";
+import type { Withdrawal, WithdrawalStage } from "@bearervault/sdk";
 import { ArrowUpRight, Check, Loader2, Lock, TriangleAlert, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { ChainIcon } from "@/components/brand/chain-icon";

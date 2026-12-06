@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainTag, StandingPlan } from "@bearer/sdk";
+import type { ChainTag, StandingPlan } from "@bearervault/sdk";
 import { nsToMsNumber } from "@/components/schedule/when";
 import { EscrowLock } from "@/components/vault/escrow-lock";
 import { STANDING_CONTRACT } from "@/lib/config";

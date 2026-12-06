@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Copy, Link2, Loader2, LockKeyhole, PackageOpen, Send, ShieldCheck } from "lucide-react";
 import Link from "next/link";

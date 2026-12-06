@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultView } from "@bearervault/sdk";
 import { Dialog } from "radix-ui";
 import { ArrowRight, ShieldCheck, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";

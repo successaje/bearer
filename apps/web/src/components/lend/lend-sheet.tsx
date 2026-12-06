@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultLoan, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultLoan, VaultView } from "@bearervault/sdk";
 import { Check, HandCoins, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { ObservedHoldings } from "@/components/market/market-bits";

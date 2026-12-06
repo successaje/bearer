@@ -7,7 +7,7 @@
  * browser, so a check can only be about the vault as it really is. The chain stays the authority:
  * the model explains what the facts mean, and the page shows the facts beside its answer.
  */
-import { TestnetBearerClient, type ChainObservation, type VaultView } from "@bearer/sdk";
+import { TestnetBearerClient, type ChainObservation, type VaultView } from "@bearervault/sdk";
 import {
   BASE_RPC,
   BEARER_CONTRACT,

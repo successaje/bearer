@@ -1,4 +1,4 @@
-# @bearer/mcp
+# @bearervault/mcp
 
 **For:** anyone giving an AI agent the ability to accept Bearer vaults safely, and to make and hand
 them over.
@@ -18,7 +18,7 @@ vault and hand one over: to an account, or as a Bearer link for someone without 
 
 The first two read public data only: NEAR testnet's RPC and the vault's chains' public endpoints.
 The last three exist only when `BEARER_ACCOUNT_ID` is set; without it the server has no key and
-nothing that sends. The checks come from `@bearer/sdk/seal`, the signing from `@bearer/sdk/link`; the
+nothing that sends. The checks come from `@bearervault/sdk/seal`, the signing from `@bearervault/sdk/link`; the
 protocol is `src/protocol.ts`, with no dependencies but the SDK, and the key stays in `src/writer.ts`.
 
 ## Run it
@@ -87,7 +87,7 @@ fair, and on testnet they have no market value.
 
 ## Checked
 
-`pnpm --filter @bearer/mcp test` runs the protocol against fakes:
+`pnpm --filter @bearervault/mcp test` runs the protocol against fakes:
 - version negotiation, pings, notifications, unknown methods and bad arguments;
 - every tool, including each refusal before signing, and a failed write reported as a tool error;
 - loading the key from the environment or near-cli's file.
@@ -97,7 +97,7 @@ Run live over stdio against testnet, the read tools:
 - failed No. 0001 (opened, 30 signatures);
 - listed `finishr.testnet`'s two vaults.
 
-`pnpm --filter @bearer/mcp check:write` drives the real server over stdio as an agent would, acting
+`pnpm --filter @bearervault/mcp check:write` drives the real server over stdio as an agent would, acting
 for the project's test account bob (report in `scripts/reports/`):
 - **`create_vault`** made No. 0059, "🧪 MCP write test", sealed, with its three addresses. Later runs
   reuse it.

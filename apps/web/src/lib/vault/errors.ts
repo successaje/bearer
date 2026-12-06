@@ -1,4 +1,4 @@
-import type { AttackKind } from "@bearer/sdk";
+import type { AttackKind } from "@bearervault/sdk";
 
 /** A contract-style error. The message starts with the code so `errorCodeOf` finds it. */
 export class VaultError extends Error {

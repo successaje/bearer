@@ -10,7 +10,7 @@ contract, what was verified, and what still needs a person with a wallet.
 Until now the web app ran only against the in-browser mock. This branch adds the SDK's testnet
 adapter (brief 4.12) and wires the app to it:
 
-- **`@bearer/sdk` testnet adapter** (`packages/sdk/src/testnet/`): `TestnetBearerClient`
+- **`@bearervault/sdk` testnet adapter** (`packages/sdk/src/testnet/`): `TestnetBearerClient`
   implements the same `BearerClient` the mock does, using only `fetch` and public, keyless
   endpoints. NEAR views over FastNEAR, Bitcoin over Blockstream's testnet4 Esplora, Base over
   `sepolia.base.org`, Solana over devnet RPC.

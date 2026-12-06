@@ -8,8 +8,8 @@ Each file starts a local NEAR node with [`near-sandbox`](https://www.npmjs.com/p
 Every run is deterministic, and CI runs them all on every push (`Sandbox tests and demo:dry`).
 
 ```bash
-pnpm --filter @bearer/contract-tests test                 # all of them; builds contracts/out first
-pnpm --filter @bearer/contract-tests exec vitest run intents.test.ts   # one file
+pnpm --filter @bearervault/contract-tests test                 # all of them; builds contracts/out first
+pnpm --filter @bearervault/contract-tests exec vitest run intents.test.ts   # one file
 ```
 
 Needs Rust with the `wasm32-unknown-unknown` target for the build step.

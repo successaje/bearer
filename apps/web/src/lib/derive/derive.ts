@@ -4,7 +4,7 @@ import { ripemd160 } from "@noble/hashes/legacy.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { keccak_256, sha3_256 } from "@noble/hashes/sha3.js";
 import { base58, bech32, hex } from "@scure/base";
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 
 /**
  * NEAR MPC key derivation, as v1.signer-prod.testnet computes `derived_public_key`. Checked on

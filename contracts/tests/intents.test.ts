@@ -4,7 +4,7 @@
  * 0.4.5, read from mainnet; its hash is checked below), running here beside the locked Bearer
  * contract (`contracts/res/bearer.wasm`). Deterministic: no mainnet, no money.
  *
- * The sale uses `@bearer/sdk/intents` exactly as the mainnet script does, pointed at this copy:
+ * The sale uses `@bearervault/sdk/intents` exactly as the mainnet script does, pointed at this copy:
  * deposit the vault with `nft_transfer_call`, deposit the payment with `ft_transfer_call`, sign two
  * `token_diff` intents (NEP-413), settle both with one `execute_intents`, withdraw.
  */
@@ -26,8 +26,8 @@ import {
   vaultSaleIntents,
   withdrawVaultCall,
   type SignedNep413Intent,
-} from "@bearer/sdk/intents";
-import type { FunctionCall } from "@bearer/sdk";
+} from "@bearervault/sdk/intents";
+import type { FunctionCall } from "@bearervault/sdk";
 import { Account } from "near-api-js";
 import { DEFAULT_PRIVATE_KEY, DEFAULT_PUBLIC_KEY, Sandbox } from "near-sandbox";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

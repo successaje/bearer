@@ -1,6 +1,6 @@
 "use client";
 
-import type { Finish } from "@bearer/sdk";
+import type { Finish } from "@bearervault/sdk";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BearerCard } from "@/components/card/bearer-card";

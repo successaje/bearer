@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation } from "@bearer/sdk";
+import type { ChainObservation } from "@bearervault/sdk";
 import { ChainIcon } from "@/components/brand/chain-icon";
 import { EscrowLock } from "@/components/vault/escrow-lock";
 import { MARKET_CONTRACT } from "@/lib/config";

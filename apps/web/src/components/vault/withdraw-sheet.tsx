@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView, Withdrawal } from "@bearer/sdk";
+import type { ChainObservation, VaultView, Withdrawal } from "@bearervault/sdk";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

@@ -9,8 +9,8 @@
  *   ~/.near-credentials/testnet/<account>.json. Without it, the server is read-only.
  */
 import { createInterface } from "node:readline";
-import { TESTNET_ENDPOINTS } from "@bearer/sdk";
-import { checkSeal, vaultsHeldBy, type SealCheckOptions } from "@bearer/sdk/seal";
+import { TESTNET_ENDPOINTS } from "@bearervault/sdk";
+import { checkSeal, vaultsHeldBy, type SealCheckOptions } from "@bearervault/sdk/seal";
 import { createHandler, type Writer } from "./protocol";
 import { createWriter, loadSigner } from "./writer";
 

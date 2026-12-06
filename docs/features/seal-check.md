@@ -1,7 +1,7 @@
 # The seal check, anywhere
 
 **Where:** `/api/seal/<id>`, `/badge/<id>.svg`, a vault page's Technical tab ("Show this seal
-anywhere"), `@bearer/sdk/seal` and the MCP server in `packages/mcp` · **Code:**
+anywhere"), `@bearervault/sdk/seal` and the MCP server in `packages/mcp` · **Code:**
 `packages/sdk/src/seal.ts`, `apps/web/src/lib/seal/`, `packages/mcp/src/protocol.ts` ·
 **Status:** built; checked live on testnet
 
@@ -49,7 +49,7 @@ contract has keys, or there's no such vault.
 ## In an app
 
 ```ts
-import { checkSeal } from "@bearer/sdk/seal";
+import { checkSeal } from "@bearervault/sdk/seal";
 
 const check = await checkSeal(46); // public reads only: no wallet, no key, nothing sent
 if (check.verdict === "fail") throw new Error(check.reasons.join(" "));
@@ -62,7 +62,7 @@ const check = await fetch("https://bearervault.xyz/api/seal/46").then((r) => r.j
 ```
 
 The runnable example is `packages/sdk/examples/accept-a-vault.ts`
-(`pnpm --filter @bearer/sdk example:accept -- 46`).
+(`pnpm --filter @bearervault/sdk example:accept -- 46`).
 
 ## Checked
 

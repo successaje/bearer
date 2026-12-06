@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, ChainTag } from "@bearer/sdk";
+import type { ChainObservation, ChainTag } from "@bearervault/sdk";
 import { ArrowDownLeft, Info, Loader2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

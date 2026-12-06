@@ -3,7 +3,7 @@
  * market listing, a README, a prize page or a post. It shows the seal, not the contents: what it
  * says can't go stale in a way that matters, because a seal only ever breaks once.
  */
-import type { SealCheck } from "@bearer/sdk/seal";
+import type { SealCheck } from "@bearervault/sdk/seal";
 
 const COLORS = { pass: "#2f7a4f", caution: "#a8741a", fail: "#9b3a32", unknown: "#6b6862" } as const;
 const INK = "#1f1e1b";

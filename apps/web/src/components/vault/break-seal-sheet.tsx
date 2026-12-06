@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView, Withdrawal, WithdrawRequest } from "@bearer/sdk";
+import type { ChainObservation, VaultView, Withdrawal, WithdrawRequest } from "@bearervault/sdk";
 import { ArrowLeft, Ban, Infinity as InfinityIcon, Inbox, Loader2, Network } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

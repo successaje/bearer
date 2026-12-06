@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 import { Check, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ChainIcon } from "@/components/brand/chain-icon";

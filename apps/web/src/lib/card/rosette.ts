@@ -1,4 +1,4 @@
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 
 /**
  * The vault's own picture: a banknote-style guilloché rosette, drawn from the vault's keys and

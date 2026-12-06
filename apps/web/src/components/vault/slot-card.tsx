@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, ChainTag } from "@bearer/sdk";
+import type { ChainObservation, ChainTag } from "@bearervault/sdk";
 import { ChevronDown, ExternalLink, Info } from "lucide-react";
 import { ChainIcon } from "@/components/brand/chain-icon";
 import { QrDialog } from "@/components/card/qr-dialog";

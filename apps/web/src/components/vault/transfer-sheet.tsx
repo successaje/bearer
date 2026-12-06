@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultView } from "@bearervault/sdk";
 import { ArrowLeft, Check, Loader2, Send, ShieldCheck, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState, type FormEvent } from "react";

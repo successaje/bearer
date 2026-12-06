@@ -7,7 +7,7 @@
  * no numbers, as on the home page.
  */
 /* eslint-disable @next/next/no-img-element -- next/og draws these on the server; there is no browser to lazy-load in */
-import type { Finish, VaultView } from "@bearer/sdk";
+import type { Finish, VaultView } from "@bearervault/sdk";
 import { ImageResponse } from "next/og";
 import type { ReactNode } from "react";
 import type { Contents } from "@/lib/card/rosette";

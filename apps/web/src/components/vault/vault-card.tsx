@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { Repeat } from "lucide-react";
 import { useState } from "react";
 import { BearerCard, FINISHES } from "@/components/card/bearer-card";

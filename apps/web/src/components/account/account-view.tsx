@@ -1,6 +1,6 @@
 "use client";
 
-import type { AccountEvent } from "@bearer/sdk";
+import type { AccountEvent } from "@bearervault/sdk";
 import { ArrowUpRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";

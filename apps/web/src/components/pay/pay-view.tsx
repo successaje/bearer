@@ -9,7 +9,7 @@ import type {
   StandingPlan,
   VaultSwitch,
   VaultView,
-} from "@bearer/sdk";
+} from "@bearervault/sdk";
 import { ArrowLeft, ExternalLink, Info, Link2, Loader2, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";

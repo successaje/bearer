@@ -1,6 +1,6 @@
 "use client";
 
-import type { HandoverSchedule } from "@bearer/sdk";
+import type { HandoverSchedule } from "@bearervault/sdk";
 import { CalendarClock, Gift, Loader2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";

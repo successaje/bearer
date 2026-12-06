@@ -1,8 +1,8 @@
 "use client";
 
-import type { MarketListing, VaultLoan } from "@bearer/sdk";
+import type { MarketListing, VaultLoan } from "@bearervault/sdk";
 import { contentsOf } from "@/lib/card/vault-art";
-import { mergeHistory, recordEvents } from "@bearer/sdk";
+import { mergeHistory, recordEvents } from "@bearervault/sdk";
 import { ArrowDownLeft, ArrowUpRight, CalendarClock, Code, Coins, Eye, HandCoins, History, Hourglass, Link2, PackageOpen, PackagePlus, Repeat, Send, ShieldCheck, Store, Swords } from "lucide-react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";

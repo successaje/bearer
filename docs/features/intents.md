@@ -1,6 +1,6 @@
 # Selling a vault through NEAR Intents
 
-**Code:** `packages/sdk/src/intents.ts` (`@bearer/sdk/intents`), its tests, and
+**Code:** `packages/sdk/src/intents.ts` (`@bearervault/sdk/intents`), its tests, and
 `contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`), and the sandbox test
 `contracts/tests/intents.test.ts` · **Status:** built; the whole sale runs in a sandbox against the
 Verifier's own code and was checked against the Verifier on mainnet; the first real trade hasn't
@@ -57,7 +57,7 @@ formulas over 2,000 cases.
 
 ## What's proven
 
-- **Unit tests** (`pnpm --filter @bearer/sdk test`, in CI): the NEP-413 hash verifies the Verifier's
+- **Unit tests** (`pnpm --filter @bearervault/sdk test`, in CI): the NEP-413 hash verifies the Verifier's
   own test vector from `crates/signatures/nep413`; a signed intent round-trips; the fee math matches
   the Verifier's; a sale's two intents balance with the fee on the payment only.
 - **Against the real Verifier on mainnet, read-only** (`pnpm spike:intents check`: no keys, no

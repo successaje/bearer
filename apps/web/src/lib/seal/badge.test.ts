@@ -1,4 +1,4 @@
-import type { SealCheck } from "@bearer/sdk/seal";
+import type { SealCheck } from "@bearervault/sdk/seal";
 import { describe, expect, it } from "vitest";
 import { badgeText, sealBadge, textWidth } from "./badge";
 

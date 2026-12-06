@@ -1,7 +1,7 @@
 "use client";
 
-import type { ChainObservation, StandingPlan, Withdrawal } from "@bearer/sdk";
-import { standing } from "@bearer/sdk";
+import type { ChainObservation, StandingPlan, Withdrawal } from "@bearervault/sdk";
+import { standing } from "@bearervault/sdk";
 import { ArrowUpRight, HandCoins, Loader2, Pause, Repeat, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

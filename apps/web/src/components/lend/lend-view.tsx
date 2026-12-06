@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultLoan } from "@bearer/sdk";
+import type { VaultLoan } from "@bearervault/sdk";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { ChainStack } from "@/components/brand/chain-icon";

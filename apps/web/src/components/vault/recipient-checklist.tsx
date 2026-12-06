@@ -1,4 +1,4 @@
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { Check, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { isSealed } from "@/lib/vault/report";

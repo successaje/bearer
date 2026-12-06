@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { ArrowLeft, Loader2, Store } from "lucide-react";
 import Link from "next/link";
 import { useId, useState, type FormEvent } from "react";

@@ -1,4 +1,4 @@
-import type { Finish, VaultView } from "@bearer/sdk";
+import type { Finish, VaultView } from "@bearervault/sdk";
 import { ImageResponse } from "next/og";
 import type { Contents } from "@/lib/card/rosette";
 import { cardSvg, cardText } from "@/lib/nft/card-svg";

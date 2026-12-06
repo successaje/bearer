@@ -6,7 +6,7 @@
  * so a note can only be about the loan as it really is. The note is advice: it can't move anything,
  * and the lending contract decides what happens to the vault.
  */
-import { TestnetBearerClient, type ChainObservation, type VaultLoan, type VaultView } from "@bearer/sdk";
+import { TestnetBearerClient, type ChainObservation, type VaultLoan, type VaultView } from "@bearervault/sdk";
 import { BASE_RPC, BEARER_CONTRACT, ESPLORA_API, LEND_CONTRACT, NEAR_RPC, SOLANA_RPC } from "@/lib/config";
 import { CHAIN_META, toDecimalString, toUsd } from "@/lib/vault/format";
 import { askAttested, clip, NEAR_AI_MODEL, parseJsonReply } from "./ask";

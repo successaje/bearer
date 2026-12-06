@@ -12,7 +12,7 @@
  * Works in browsers and Node alike (WebCrypto). The key is the link: anyone with the link can read
  * the note, as they can take the vault.
  */
-import type { FunctionCall } from "@bearer/sdk";
+import type { FunctionCall } from "@bearervault/sdk";
 import { NEAR_RPC } from "@/lib/config";
 
 /** NEAR's SocialDB on testnet. */

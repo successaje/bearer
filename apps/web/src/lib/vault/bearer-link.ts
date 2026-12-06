@@ -1,6 +1,6 @@
 "use client";
 
-import { accountBalance, keyWallet, newLinkKey, parseLinkKey, type LinkKey } from "@bearer/sdk/link";
+import { accountBalance, keyWallet, newLinkKey, parseLinkKey, type LinkKey } from "@bearervault/sdk/link";
 import { base58 } from "@scure/base";
 import { NEAR_RPC } from "@/lib/config";
 
@@ -12,10 +12,10 @@ import { NEAR_RPC } from "@/lib/config";
  * the link is open. Handing the vault on moves it to another account, so an old copy of the link
  * is left with nothing.
  *
- * The keys and the signing are @bearer/sdk/link's; this file binds them to the site's RPC and adds
+ * The keys and the signing are @bearervault/sdk/link's; this file binds them to the site's RPC and adds
  * what only a browser has: the open link in sessionStorage, and pass-ons kept in localStorage.
  */
-export { newLinkKey, parseLinkKey, type LinkKey, type TxAction } from "@bearer/sdk/link";
+export { newLinkKey, parseLinkKey, type LinkKey, type TxAction } from "@bearervault/sdk/link";
 
 export const linkUrl = (key: LinkKey) => `${window.location.origin}/claim#${base58.encode(key.seed)}`;
 

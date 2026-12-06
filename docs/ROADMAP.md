@@ -92,7 +92,7 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 - **Fund a vault from any token,** through NEAR Intents' 1Click: pay in USDC on one chain and it lands
   as Bitcoin, ETH or SOL at the vault's address. 1Click runs on mainnet, so this follows the mainnet
   proof.
-- **Bearer as a protocol.** A stable `@bearer/sdk` (0.3.0 today) and guides, so wallets, OTC desks,
+- **Bearer as a protocol.** A stable `@bearervault/sdk` (0.3.0 today) and guides, so wallets, OTC desks,
   gifting apps and prize platforms can create, check and hand over vaults without building their own
   signing. Locked contracts can't be upgraded, so improvements ship as new, versioned contracts beside
   the old ones.

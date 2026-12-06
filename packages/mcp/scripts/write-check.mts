@@ -13,15 +13,15 @@
  * 5. The link hands the vault back to HOLDER, and its NEAR goes back too.
  *
  * No key or link is printed or written to the report, which holds transaction hashes only.
- *   pnpm --filter @bearer/mcp check:write
+ *   pnpm --filter @bearervault/mcp check:write
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
-import { TESTNET_ENDPOINTS } from "@bearer/sdk";
-import { accountBalance, holderOf, keyWallet, parseLinkKey, type LinkKey } from "@bearer/sdk/link";
+import { TESTNET_ENDPOINTS } from "@bearervault/sdk";
+import { accountBalance, holderOf, keyWallet, parseLinkKey, type LinkKey } from "@bearervault/sdk/link";
 
 const PARENT = process.env.BEARER_TESTNET_PARENT ?? "bearer-1108-ffb3.testnet";
 const HOLDER = process.env.HOLDER ?? `bob.${PARENT}`;

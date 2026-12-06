@@ -1,6 +1,6 @@
 "use client";
 
-import { LINK_NEAR, holderOf as sdkHolderOf, moveVaultIntoLink as sdkMove, sendLinkTransactions as sdkSendLinkTransactions, type SendTx } from "@bearer/sdk/link";
+import { LINK_NEAR, holderOf as sdkHolderOf, moveVaultIntoLink as sdkMove, sendLinkTransactions as sdkSendLinkTransactions, type SendTx } from "@bearervault/sdk/link";
 import { base58 } from "@scure/base";
 import { BEARER_CONTRACT, NEAR_RPC } from "@/lib/config";
 import { linkBalance, linkWallet, newLinkKey, parseLinkKey, type LinkKey } from "./bearer-link";

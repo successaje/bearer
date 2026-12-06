@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultSwitch } from "@bearer/sdk";
+import type { VaultSwitch } from "@bearervault/sdk";
 import { HeartPulse, Hourglass, Loader2, PencilLine, Send, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";

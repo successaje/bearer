@@ -1,4 +1,4 @@
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { BEARER_CONTRACT, IS_SIMULATED } from "@/lib/config";
 
 const NEAR_RPC = process.env.NEXT_PUBLIC_NEAR_RPC || "https://test.rpc.fastnear.com";

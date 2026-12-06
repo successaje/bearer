@@ -3,7 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
-  transpilePackages: ["@bearer/sdk"],
+  transpilePackages: ["@bearervault/sdk"],
   turbopack: {
     rules: {
       "*.css": {

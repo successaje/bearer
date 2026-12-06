@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultView } from "@bearervault/sdk";
 import { ArrowUpRight, Check, Fingerprint, KeyRound, Lock, Repeat2, ShieldCheck, Signature } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";

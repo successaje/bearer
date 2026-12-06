@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultLoan } from "@bearer/sdk";
+import type { VaultLoan } from "@bearervault/sdk";
 import { EscrowLock } from "@/components/vault/escrow-lock";
 import { LEND_CONTRACT } from "@/lib/config";
 import { useLendFacts } from "@/lib/vault/hooks";

@@ -1,5 +1,5 @@
 {
-  "name": "@bearer/sdk",
+  "name": "@bearervault/sdk",
   "version": "0.3.0",
   "private": true,
   "type": "module",

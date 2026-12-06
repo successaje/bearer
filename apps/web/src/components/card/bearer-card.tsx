@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Seal, type SealVariant } from "@/components/brand/seal";
 import { ChainStack } from "@/components/brand/chain-icon";
-import type { ChainTag, Finish } from "@bearer/sdk";
+import type { ChainTag, Finish } from "@bearervault/sdk";
 import { rosetteSvg, shortId, type Contents } from "@/lib/card/rosette";
 import { bandSvg, stampSvg } from "@/lib/card/marks";
 import { ESCROW_BAND, portraitOf, type Escrow } from "@/lib/card/vault-art";

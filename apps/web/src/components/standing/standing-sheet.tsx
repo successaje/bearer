@@ -1,6 +1,6 @@
 "use client";
 
-import type { ChainObservation, ChainTag, StandingTerms, VaultView } from "@bearer/sdk";
+import type { ChainObservation, ChainTag, StandingTerms, VaultView } from "@bearervault/sdk";
 import { ArrowLeft, Check, Loader2, Repeat } from "lucide-react";
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { toast } from "sonner";

@@ -1,4 +1,4 @@
-import type { ChainTag } from "@bearer/sdk";
+import type { ChainTag } from "@bearervault/sdk";
 
 export type Network = "mock" | "testnet";
 
@@ -69,7 +69,7 @@ export const EARN_CONTRACT: string | null =
 /** Code hash of the market's reproducible build (contracts/res/market.wasm), deployed and locked on bearer-market.testnet. */
 export const MARKET_CODE_HASH = process.env.NEXT_PUBLIC_MARKET_CODE_HASH || "7joKh4WSVFGb6EEsUpS6BeC1wtp3pepG2FQwBuAJqt7P";
 
-/** Public, keyless endpoints the testnet adapter reads (defaults live in @bearer/sdk). */
+/** Public, keyless endpoints the testnet adapter reads (defaults live in @bearervault/sdk). */
 export const NEAR_RPC = process.env.NEXT_PUBLIC_NEAR_RPC || "https://test.rpc.fastnear.com";
 export const ESPLORA_API = process.env.NEXT_PUBLIC_ESPLORA_API || "https://blockstream.info/testnet4/api";
 export const BASE_RPC = process.env.NEXT_PUBLIC_BASE_RPC || "https://sepolia.base.org";

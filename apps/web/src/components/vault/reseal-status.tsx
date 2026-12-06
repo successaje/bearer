@@ -1,6 +1,6 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
 import { PackageCheck } from "lucide-react";
 import Link from "next/link";
 import { vaultNumber } from "@/lib/vault/format";

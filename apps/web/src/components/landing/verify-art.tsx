@@ -1,7 +1,7 @@
 "use client";
 
-import type { VaultView } from "@bearer/sdk";
-import { CHAIN_TAGS, vaultPath } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
+import { CHAIN_TAGS, vaultPath } from "@bearervault/sdk";
 import { useRouter } from "next/navigation";
 import { SealPanel } from "@/components/vault/seal-panel";
 import { IS_SIMULATED } from "@/lib/config";

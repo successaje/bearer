@@ -1,4 +1,4 @@
-import type { ChainObservation, VaultView } from "@bearer/sdk";
+import type { ChainObservation, VaultView } from "@bearervault/sdk";
 import { LEND_CONTRACT, MARKET_CONTRACT, SCHEDULE_CONTRACT, STANDING_CONTRACT, SWITCH_CONTRACT } from "@/lib/config";
 import { toUsd } from "@/lib/vault/format";
 import type { Contents, Portrait } from "./rosette";

@@ -16,7 +16,7 @@
               │ near-api-js / near-connect      ▼
  ┌────────────┴──────────────┐  broadcast   ┌────────────┬────────────┬─────────────┐
  │ Web app (Next.js 16)      │ ───────────▶ │ Bitcoin    │ Base       │ Solana      │
- │ + @bearer/sdk             │ ◀── observe ─│ testnet4   │ Sepolia    │ devnet      │
+ │ + @bearervault/sdk             │ ◀── observe ─│ testnet4   │ Sepolia    │ devnet      │
  └───────────────────────────┘   balances   └────────────┴────────────┴─────────────┘
 ```
 
@@ -109,11 +109,11 @@ JavaScript sandbox tests using the `near-sandbox` npm package (nearcore 2.14) an
 
 ## SDK (`packages/sdk`)
 
-`@bearer/sdk`: shared vault types, address derivation, balance observation, withdrawal parameter building and broadcasting, with `testnet` and `simulated` adapters. The web app imports its types from here.
+`@bearervault/sdk`: shared vault types, address derivation, balance observation, withdrawal parameter building and broadcasting, with `testnet` and `simulated` adapters. The web app imports its types from here.
 
 ## Web app (`apps/web`)
 
-Next.js 16. Talks to Bearer through the `BearerClient` interface; `testnet` (the default) uses `@bearer/sdk` against the deployed contracts; `NEXT_PUBLIC_NETWORK=mock` uses an in-browser mock.
+Next.js 16. Talks to Bearer through the `BearerClient` interface; `testnet` (the default) uses `@bearervault/sdk` against the deployed contracts; `NEXT_PUBLIC_NETWORK=mock` uses an in-browser mock.
 
 Two server routes: `/api/holders` checks a NEP-413 signature before opening a vault's holders-only
 page, and `/api/risk-note` asks an open model in NEAR AI Cloud's enclaves for a risk note on a loan,

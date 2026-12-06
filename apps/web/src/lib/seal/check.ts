@@ -2,7 +2,7 @@
  * The seal check as this site serves it, at /api/seal/<id> and /badge/<id>.svg: the SDK's
  * `checkSeal`, pointed at this deployment's contracts and endpoints. Server only.
  */
-import { TESTNET_HOLDING_CONTRACTS, checkSeal, type HoldingContract, type SealCheck } from "@bearer/sdk/seal";
+import { TESTNET_HOLDING_CONTRACTS, checkSeal, type HoldingContract, type SealCheck } from "@bearervault/sdk/seal";
 import {
   BASE_RPC,
   BEARER_CONTRACT,

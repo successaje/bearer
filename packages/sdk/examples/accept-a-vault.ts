@@ -1,6 +1,6 @@
 // Accept a Bearer vault only if nobody who held it before can take anything out.
-// Run from a clone: pnpm --filter @bearer/sdk example:accept -- 46
-import { checkSeal } from "@bearer/sdk/seal";
+// Run from a clone: pnpm --filter @bearervault/sdk example:accept -- 46
+import { checkSeal } from "@bearervault/sdk/seal";
 
 const id = process.argv.slice(2).find((a) => a !== "--") ?? "46";
 const check = await checkSeal(id); // public reads only: no wallet, no key, nothing sent

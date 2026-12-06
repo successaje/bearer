@@ -1,4 +1,4 @@
-import type { VaultView, Withdrawal } from "@bearer/sdk";
+import type { VaultView, Withdrawal } from "@bearervault/sdk";
 import { describe, expect, it } from "vitest";
 import { findReseal, resealName, withdrawalTo } from "@/lib/vault/reseal";
 

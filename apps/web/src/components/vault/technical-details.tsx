@@ -1,5 +1,5 @@
-import type { VaultView } from "@bearer/sdk";
-import { CHAIN_TAGS } from "@bearer/sdk";
+import type { VaultView } from "@bearervault/sdk";
+import { CHAIN_TAGS } from "@bearervault/sdk";
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { CopyButton } from "@/components/ui/copy-button";
@@ -126,7 +126,7 @@ for (const [chain, path] of Object.entries(${JSON.stringify(vault.paths)})) {
 
 /**
  * The seal, portable: a live badge for a listing, a README or a prize page, and the same check as
- * JSON for an app or an agent (lib/seal, @bearer/sdk/seal).
+ * JSON for an app or an agent (lib/seal, @bearervault/sdk/seal).
  */
 function SealAnywhere({ tokenId }: { tokenId: string }) {
   const page = `${SITE_URL}/v/${tokenId}`;

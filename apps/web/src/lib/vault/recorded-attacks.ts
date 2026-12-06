@@ -1,4 +1,4 @@
-import type { RecordedAttack } from "@bearer/sdk";
+import type { RecordedAttack } from "@bearervault/sdk";
 import { BEARER_CONTRACT } from "@/lib/config";
 import { ATTACK_TESTS } from "./errors";
 

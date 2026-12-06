@@ -1,5 +1,5 @@
-import type { AttackKind, ChainObservation, ChainTag, RecordedAttack, VaultView, Withdrawal } from "@bearer/sdk";
-import { CHAIN_TAGS } from "@bearer/sdk";
+import type { AttackKind, ChainObservation, ChainTag, RecordedAttack, VaultView, Withdrawal } from "@bearervault/sdk";
+import { CHAIN_TAGS } from "@bearervault/sdk";
 import { BEARER_CONTRACT, CODE_HASH, SIGNER_CONTRACT } from "@/lib/config";
 import { SIMULATED_FACTS, type ContractFacts } from "./contract-facts";
 import { ATTACK_TESTS } from "./errors";

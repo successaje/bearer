@@ -9,10 +9,13 @@
  */
 import { IS_SIMULATED } from "@/lib/config";
 import { acceptFacts, NoVault, writeAcceptCheck } from "@/lib/nearai/accept-check";
+import { rateLimit } from "@/lib/nearai/rate-limit";
 import type { AcceptCheckResult } from "@/lib/nearai/types";
 
 const TTL_MS = 5 * 60_000;
 const answers = new Map<string, { at: number; result: Promise<AcceptCheckResult> }>();
+/** Only a fresh answer spends credits, so only fresh answers count (internal audit G2). */
+const allow = rateLimit(10, 200);
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 
@@ -30,6 +33,7 @@ export async function POST(request: Request) {
     const key = `${tokenId}:${vault.owner_id}:${vault.state.kind}:${vault.signatures_requested}:${JSON.stringify(facts.contents)}`;
     const hit = answers.get(key);
     if (hit && Date.now() - hit.at < TTL_MS) return json(await hit.result);
+    if (!allow(request)) return json({ error: "A few fresh checks per visitor every ten minutes. Try again shortly." }, 429);
     if (answers.size > 200) answers.clear();
     const entry = { at: Date.now(), result: writeAcceptCheck(facts, apiKey) };
     answers.set(key, entry);

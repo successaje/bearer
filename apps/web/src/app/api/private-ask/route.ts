@@ -23,7 +23,6 @@ export async function POST(request: Request) {
   const apiKey = process.env.NEAR_AI_API_KEY;
   if (!apiKey) return json({ error: "This deployment has no NEAR AI key, so it can't relay questions." }, 503);
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY + 4096) return json({ error: "Too large." }, 413);
-  if (!allow(request)) return json({ error: "A few private questions per visitor every ten minutes. Try again shortly." }, 429);
 
   let req;
   try {
@@ -31,6 +30,8 @@ export async function POST(request: Request) {
   } catch (e) {
     return json({ error: e instanceof Error ? e.message.slice(0, 200) : "Not an encrypted envelope." }, 400);
   }
+  // Counted only once the envelope is valid, so junk can't use up everyone's share (internal audit G2).
+  if (!allow(request)) return json({ error: "A few private questions per visitor every ten minutes. Try again shortly." }, 429);
   try {
     return json(await relayEncrypted(req, apiKey));
   } catch (e) {

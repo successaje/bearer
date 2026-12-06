@@ -9,7 +9,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const contents = new URL(req.url).searchParams.get("contents") !== "0";
   const headers = {
-    "cache-control": "public, max-age=30, s-maxage=30, stale-while-revalidate=60",
+    // Short: during an nft_transfer_call the receiver shows as holder for a block or two even if the
+    // vault then goes back (internal audit A1), so a stale answer must not outlive that by much.
+    "cache-control": "public, max-age=5, s-maxage=5",
     "access-control-allow-origin": "*",
   };
   const check = await siteSealCheck(id, { contents });

@@ -9,6 +9,7 @@
  * Each note is kept for ten minutes per loan state, so asking again doesn't spend credits; a fresh
  * attestation check is kept for a minute.
  */
+import { rateLimit } from "@/lib/nearai/rate-limit";
 import { IS_SIMULATED } from "@/lib/config";
 import { attestModel } from "@/lib/nearai/attest";
 import { loanFacts, NEAR_AI_MODEL, NoLoan, writeRiskNote } from "@/lib/nearai/risk-note";
@@ -33,6 +34,9 @@ export async function GET(request: Request) {
   return json({ configured: Boolean(process.env.NEAR_AI_API_KEY), model: NEAR_AI_MODEL } satisfies RiskNoteStatus);
 }
 
+/** Only a fresh note spends credits, so only fresh notes count (internal audit G2). */
+const allow = rateLimit(10, 200);
+
 export async function POST(request: Request) {
   if (IS_SIMULATED) return json({ error: "The simulated demo asks no model." }, 404);
   const apiKey = process.env.NEAR_AI_API_KEY;
@@ -46,6 +50,7 @@ export async function POST(request: Request) {
     const key = `${tokenId}:${loan.requested_at_ns}:${loan.state.kind}`;
     const hit = notes.get(key);
     if (hit && Date.now() - hit.at < NOTE_TTL_MS) return json(await hit.result);
+    if (!allow(request)) return json({ error: "A few fresh notes per visitor every ten minutes. Try again shortly." }, 429);
     const entry = { at: Date.now(), result: writeRiskNote(facts, apiKey) };
     notes.set(key, entry);
     entry.result.catch(() => notes.delete(key));

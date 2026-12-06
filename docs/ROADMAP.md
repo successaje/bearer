@@ -91,6 +91,9 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
   [features/mainnet.md](features/mainnet.md)). Then a public launch on a new, audited build, with
   mainnet Bitcoin ([the design](NEXT_BUILD.md), a draft). Fees stay out of the token contract: the mainnet market would be a new contract
   taking 0.5% of each sale.
+- **Stablecoins and tokens inside a vault.** Today a vault signs only plain transfers of Bitcoin, ETH
+  and SOL. Holding USDC needs token transfers the contract builds itself from typed fields, as it
+  does every payload, so it comes with the new build.
 - **Fund a vault from any token,** through NEAR Intents' 1Click: pay in USDC on one chain and it lands
   as Bitcoin, ETH or SOL at the vault's address. 1Click runs on mainnet, so this follows the mainnet
   proof.

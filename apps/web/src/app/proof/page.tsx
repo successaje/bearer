@@ -56,6 +56,14 @@ export default function ProofPage() {
         sub="Bearer is eight contracts. Each runs the reproducible build committed in contracts/res, names the commit it came from, and has no keys, so nobody can change it. Read live, like the checks above; pnpm verify and the Locked contracts workflow check the same facts."
       >
         <LockedContracts />
+        <div className="mt-4 rounded-panel border border-line bg-surface p-5">
+          <p className="text-[14.5px] font-semibold">On mainnet: Base and Solana, not Bitcoin</p>
+          <p className="mt-1.5 max-w-[72ch] text-[13.5px] leading-relaxed text-fg-2">
+            Next, not run yet: one vault on NEAR mainnet, running the same locked bytes as bearer.testnet (code hash PEsHBVDK…Vq1S),
+            with real ETH on Base and real SOL on Solana, handed over sealed and then withdrawn by its new holder. That build can&apos;t
+            take mainnet Bitcoin: it accepts only testnet4 addresses, on purpose. Bitcoin on mainnet waits for a new, audited build.
+          </p>
+        </div>
       </Section>
 
       <Section

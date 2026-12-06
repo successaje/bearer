@@ -10,8 +10,9 @@ the steps. What it proves, what it costs, and the commands.
 
 ## What it proves
 
-One vault on NEAR mainnet, holding real ETH on Base, handed from one account to another while
-sealed. The new holder opens it, and NEAR's MPC network signs a real Base transfer out of it. It's
+One vault on NEAR mainnet, holding real ETH on Base and real SOL on Solana, handed from one account
+to another while sealed. The new holder opens it, and NEAR's MPC network signs a real transfer out
+of it on each chain. It's
 the same claim as on testnet (whoever held a vault before can't take what's inside) with real
 money behind it.
 
@@ -27,14 +28,14 @@ Mainnet runs the exact bytes locked on `bearer.testnet`: `contracts/res/bearer.w
 | EVM chains | 84532 (Base Sepolia) | 8453 (Base) |
 | Deposits | 0.05 NEAR a vault, 0.01 NEAR a withdrawal, 1 yoctoNEAR a signature | the same |
 | Token images | `https://bearer-near.vercel.app/nft` | `https://bearer-near.vercel.app/nft/mainnet` |
+| Solana | devnet | mainnet-beta. Nothing to set: a Solana transaction doesn't name its cluster, only a recent blockhash from it |
 
 Mainnet's signer runs the same code as testnet's (code hash `GyLc4x4i…`, version 3.19.0 on mainnet
 on 18 Nov 2026), so the calls Bearer makes are the ones already measured on testnet.
 
 **Not on mainnet:**
-- **Bitcoin.** The build refuses `bc1` addresses on purpose: it was made for testnet4.
-- **Solana.** It would work, since Solana transactions don't name their cluster, but this run uses
-  Base.
+- **Bitcoin.** The build refuses `bc1` addresses on purpose: it was made for testnet4. Bitcoin on
+  mainnet needs a new build, and that's the audited canonical contract, not this proof.
 - **The market, schedule, lending, switch, standing payments and vault names.**
 
 ## Who runs what
@@ -50,9 +51,10 @@ Claude Code wrote the script and checks the results; it doesn't send or move fun
 |---|---|---|
 | `deploy` | the parent account | 3.6 NEAR sent to the contract account. About 3.45 NEAR pays for the code's storage; after the lock nobody can take any of it out |
 | `create` | the holder | 0.05 NEAR for the vault's storage, and about 0.01 NEAR of gas |
-| deposit | the holder, from their own wallet | a little ETH on Base, such as 0.0005 ETH |
+| deposit | the holder, from their own wallets | a little ETH on Base, such as 0.0005 ETH, and a little SOL, such as 0.01 SOL |
 | `handover` | the holder | 1 yoctoNEAR and about 0.001 NEAR of gas |
-| `withdraw` | the recipient | 0.01 NEAR + 1 yoctoNEAR for the withdrawal record, and about 0.02 NEAR of gas |
+| `withdraw` | the recipient | 0.01 NEAR + 1 yoctoNEAR per chain for each withdrawal record, and about 0.03 NEAR of gas |
+| Solana fee | the vault's own SOL | 5,000 lamports (0.000005 SOL) |
 | `broadcast` | the vault's own ETH | Base gas and the L1 data fee: about 0.0000003 ETH set aside, mostly unused |
 
 ## The steps
@@ -65,22 +67,30 @@ export MAINNET_PARENT=you.near MAINNET_RECIPIENT=your-second-account.near
 ```
 
 1. `pnpm spike:mainnet plan`: reads everything and spends nothing. Checks that the build is the one
-   `bearer.testnet` runs, the signer's version, that Base answers as chain 8453, and that both
-   accounts exist and have keys on this machine.
+   `bearer.testnet` runs, the signer's version, that Base answers as chain 8453, that the Solana
+   RPC is mainnet-beta, and that both accounts exist and have keys on this machine.
 2. `CONFIRM_MAINNET=deploy pnpm spike:mainnet deploy`: creates `bearer.<parent>`, deploys the build
    and initialises it. Its key is saved to `~/.near-credentials/mainnet` before the account exists.
 3. `CONFIRM_MAINNET=create pnpm spike:mainnet create`: the parent mints vault No. 1, sealed, and
-   the script prints its Base address.
-4. Send a little ETH to that address on Base, from your own wallet. Check it with
-   `pnpm spike:mainnet status`.
+   the script prints its Base and Solana addresses.
+4. Send a little ETH to the Base address and a little SOL to the Solana address, from your own
+   wallets. Check them with `pnpm spike:mainnet status`.
 5. `CONFIRM_MAINNET=handover pnpm spike:mainnet handover`: hands the vault to the second account,
-   only if it's still sealed with 0 signatures and holds ETH.
-6. `CONFIRM_MAINNET=withdraw BASE_TO=0x… pnpm spike:mainnet withdraw`: the second account breaks
-   the seal and asks for everything but the fees to be sent to `BASE_TO`. The script checks that the
-   signed transaction comes from the vault's address, on chain 8453, to `BASE_TO`, for that amount.
-7. `CONFIRM_MAINNET=broadcast pnpm spike:mainnet broadcast`: sends the signed transaction to Base
-   and waits for its receipt. The signed transaction is public in `withdrawals`, so anyone could
-   send it.
+   only if it's still sealed with 0 signatures and holds ETH or SOL.
+6. `CONFIRM_MAINNET=withdraw BASE_TO=0x… SOL_TO=… pnpm spike:mainnet withdraw`: the second account
+   breaks the seal and asks, in one NEAR transaction, for everything but the fees on each chain: to
+   `BASE_TO` on Base, to `SOL_TO` on Solana (either one alone works too). The script checks each
+   signed transaction:
+   - **Base:** it comes from the vault's address, on chain 8453, to `BASE_TO`, for that amount;
+   - **Solana:** it's one transfer from the vault's address to `SOL_TO`, for that amount, with a
+     valid signature.
+
+   The Solana transfer is sent as soon as it passes, because its blockhash lasts about a minute, and
+   the script waits for Solana to finalise it. An empty `SOL_TO` must receive at least Solana's
+   rent-exempt minimum, so a smaller amount is refused before anything is signed.
+7. `CONFIRM_MAINNET=broadcast pnpm spike:mainnet broadcast`: sends the signed Base transfer and
+   waits for its receipt. The signed transaction is public in `withdrawals`, so anyone could send
+   it.
 8. `CONFIRM_LOCK=bearer.<parent> pnpm spike:mainnet lock`: deletes the contract's key, only if it
    runs exactly `contracts/res/bearer.wasm`.
 

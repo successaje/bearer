@@ -53,7 +53,9 @@ sealed or not. So:
   settle together.
 - **While a contract holds the vault** (the market, a schedule, a loan, a switch, standing
   payments), nobody can claim: only the holder can, and those contracts never call `claim`. The
-  earnings wait for the vault's next holder.
+  earnings wait for the vault's next holder. Standing payments is the exception: a vault it holds opened never leaves it, so there is no
+  next holder and its earnings are locked for good. The SDK won't start a stream to such a vault
+  ([internal audit](../AUDIT_INTERNAL.md), F1).
 
 That trade-off was chosen on purpose (docs/DECISIONS.md, 29 Nov): claims only from an opened vault
 would protect a buyer's unclaimed earnings, but every claim would end the vault's tradability.

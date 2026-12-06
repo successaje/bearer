@@ -105,8 +105,9 @@ stores and signs with one deserves its own review:
 ## Known limits, stated up front
 
 - **Storage:** T12 is only partly covered.
-- **Bitcoin:** the core accepts only testnet4 (`tb1`) addresses, on purpose. Mainnet Bitcoin needs a
-  new build anyway.
+- **Bitcoin:** the core shows and accepts only testnet4 (`tb1`) addresses, on purpose, but its
+  signatures aren't tied to a network, so that check guards against typos, not mainnet coins
+  ([internal audit](AUDIT_INTERNAL.md), B3). Mainnet Bitcoin needs a new build anyway.
 - **History:** each vault keeps its last 16 holders on-chain; older ones live in events.
 - **Retries:** after a retry, two signatures can exist for one withdrawal. Both pay the same holder
   from the same coins or nonce, so at most one confirms (T10).
@@ -130,6 +131,13 @@ stores and signs with one deserves its own review:
 - **Live claims:** `pnpm verify` re-checks 74 claims against the chains.
 - **Real attempts on testnet,** each refused: [`/v/1#attack-lab`](https://bearervault.xyz/v/1#attack-lab)
   and `contracts/tests/spike/reports`.
+
+## Already done
+
+An internal review, by AI agents and checked by the team, covered all three phases:
+[AUDIT_INTERNAL.md](AUDIT_INTERNAL.md). It found three high-severity problems in the modules (none
+breaks the seal), proved three findings with tests against the locked code, and lists what the next
+build must change. It doesn't replace this audit.
 
 ## Not decided yet
 

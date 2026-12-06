@@ -168,7 +168,11 @@ Before accepting a token, read at one block (`finality: "final"`, or a pinned `b
 2. **The token is a clean seal.** `vault(token_id)` returns `state.kind == "sealed"` and
    `signatures_requested == 0`.
 3. **It's the token you expect, from whom you expect.** `owner_id` is the sender before, and you
-   after.
+   after, once the transaction that moved it has finished. During an `nft_transfer_call`, the
+   receiver shows as `owner_id` for a block or two even if the token is then sent back
+   ([internal audit](AUDIT_INTERNAL.md) A1). So before paying on the strength of step 3, confirm the
+   transfer's transaction has executed in full (every receipt, `nft_resolve_transfer` included), or
+   ask the sender to use plain `nft_transfer`, which has no return path.
 
 If all three hold, no one who held the token before you can sign for what it controls: no signature
 exists for it, and none can be requested until you open it. The check is ready-made in three forms:
@@ -261,8 +265,9 @@ keep emitting `bearer`, so indexers should accept both.
 
 ## Future possibilities
 
-- **Mainnet Bitcoin.** The reference build accepts only testnet4 (`tb1`) addresses, on purpose, so
-  Bitcoin on mainnet needs a new build, and with it a new version.
+- **Mainnet Bitcoin.** The reference build shows and accepts only testnet4 (`tb1`) addresses, on
+  purpose. Its Bitcoin signatures aren't tied to a network, though: that check guards against typos,
+  not mainnet coins. Bitcoin on mainnet needs a new build, and with it a new version.
 - **More chains.** Rules 6 and 7 apply per chain: each new chain needs a typed withdrawal method
   whose payload the contract builds.
 - **A link to the live check in every token's metadata.** Then any wallet or marketplace that reads

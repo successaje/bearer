@@ -180,7 +180,8 @@ comes next and what we won't do.
 - [The spec: Sealed Transferable Token](docs/SPEC.md), the rules, the view, the events and the
   receiver's check, for anyone integrating (a draft NEP)
 - [Audit scope](docs/AUDIT_SCOPE.md): the core contract first, then the seven modules, and what an
-  auditor gets
+  auditor gets · [Internal audit](docs/AUDIT_INTERNAL.md): what Bearer's own review found, what's
+  proven, what's fixed, and what waits for the next build
 - [Use cases](docs/USE_CASES.md) · [Roadmap](docs/ROADMAP.md) · [Threat model](docs/THREAT_MODEL.md) ·
   [Every way a seller could keep the money](THREAT_MODEL.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Decisions](docs/DECISIONS.md) · [Spikes and measurements](docs/SPIKES.md) ·
@@ -609,7 +610,8 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 - **One small proof on mainnet first.** The tooling to move a little real ETH on Base and SOL on
   Solana through one vault is built ([docs/features/mainnet.md](docs/features/mainnet.md)) and hasn't
   been run yet. It's a proof that the same locked code works with real coins, not a launch, and it
-  can't include Bitcoin: that build accepts only testnet4 addresses. The first NEAR Intents trade
+  leaves Bitcoin out: that build shows and accepts only testnet4 addresses and wasn't made for
+  mainnet Bitcoin. The first NEAR Intents trade
   would go with it.
 - **The canonical mainnet contract is a new, audited build,** not the proof's copy of the testnet
   bytes. It's where mainnet Bitcoin comes in. Fees stay out of it: they belong in the contracts built

@@ -3,8 +3,10 @@
  *
  * The contract is the exact build locked on testnet (contracts/res/bearer.wasm, reproducibly built
  * from 71f194e), initialised for mainnet: NEAR's MPC signer `v1.signer` and Base (chain 8453).
- * Solana needs no setting: its transactions don't name a cluster. Bitcoin mainnet isn't possible
- * with this build: it refuses `bc1` addresses on purpose, so the proof is Base and Solana only.
+ * Solana needs no setting: its transactions don't name a cluster. Bitcoin is left out: the build
+ * shows and accepts only testnet4 (`tb1`) addresses and wasn't made for mainnet Bitcoin. Its
+ * signatures aren't tied to a network (internal audit B3), so that check guards against typos, not
+ * mainnet coins: don't send mainnet BTC to a vault's address.
  *
  * Every step that spends NEAR or ETH is run by the person whose accounts they are, and refuses to
  * run unless CONFIRM_MAINNET names that step. Read-only steps need no confirmation.
@@ -203,7 +205,7 @@ async function plan() {
   console.log(`Base: chain ${parseInt(await baseRpc<string>("eth_chainId", []), 16)} at ${BASE_RPC}`);
   const genesis = await solRpc<string>("getGenesisHash");
   console.log(`Solana: ${genesis === SOL_MAINNET_GENESIS ? "mainnet-beta" : `NOT mainnet-beta (genesis ${genesis})`} at ${SOL_RPC}`);
-  console.log("Bitcoin: not on mainnet; this build accepts only testnet4 (tb1) addresses");
+  console.log("Bitcoin: left out; this build shows and accepts only testnet4 (tb1) addresses. Don't send mainnet BTC to a vault");
   for (const [role, id] of [["parent", PARENT], ["contract", CONTRACT], ["holder", HOLDER], ["recipient", RECIPIENT]] as const) {
     if (!id) {
       console.log(`${role}: not set`);

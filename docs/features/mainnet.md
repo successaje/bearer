@@ -34,8 +34,10 @@ Mainnet's signer runs the same code as testnet's (code hash `GyLc4x4i…`, versi
 on 18 Nov 2026), so the calls Bearer makes are the ones already measured on testnet.
 
 **Not on mainnet:**
-- **Bitcoin.** The build refuses `bc1` addresses on purpose: it was made for testnet4. Bitcoin on
-  mainnet needs a new build, and that's the audited canonical contract, not this proof.
+- **Bitcoin.** The build shows and accepts only testnet4 (`tb1`) addresses: it was made for testnet4.
+  Its signatures aren't tied to a network, so the check guards against typos, not mainnet coins:
+  don't send mainnet BTC to a vault's address ([internal audit](../AUDIT_INTERNAL.md), B3). Bitcoin
+  on mainnet needs a new build, and that's the audited canonical contract, not this proof.
 - **The market, schedule, lending, switch, standing payments and vault names.**
 
 ## Who runs what

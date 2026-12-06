@@ -114,9 +114,9 @@ formulas over 2,000 cases.
 
 - **Mainnet only.** NEAR Intents has no testnet deployment. The sandbox test is the free rehearsal:
   the Verifier's own code, but not mainnet's state.
-- **No native Bitcoin on mainnet yet.** The Bearer build locked on testnet refuses mainnet Bitcoin
-  addresses (it was made for testnet4), so a mainnet vault holds ETH on Base or SOL. Native Bitcoin
-  on mainnet needs a new build.
+- **No native Bitcoin on mainnet yet.** The Bearer build locked on testnet shows and accepts only
+  testnet4 addresses (it was made for testnet4), so a mainnet vault holds ETH on Base or SOL. Native
+  Bitcoin on mainnet needs a new build.
 - **First of its kind.** The Verifier's code allows an NFT in a `token_diff`, with no fee, but its
   own tests run only fungible tokens through a swap end to end. The first real trade is the test.
 - **Withdrawing is a second step.** The buyer owns the vault inside Intents as soon as the trade

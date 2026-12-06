@@ -10,9 +10,12 @@ passing the vault on leaves nothing behind for an old copy of the link.
 - **The key is the link.** The part after `#` is a 32-byte ed25519 seed (base58). Its NEAR
   implicit account (the public key in hex, 64 characters) owns the vault on `bearer.testnet` and
   holds a little NEAR for fees.
-- **It never reaches a server.** Browsers don't send the part after `#` in requests or in the
-  `Referer` header. `/claim` reads it, removes it from the address bar, and keeps it in the tab's
-  `sessionStorage`, which ends when the tab closes.
+- **It never reaches Bearer's servers.** Browsers don't send the part after `#` in requests or in
+  the `Referer` header. `/claim` reads it, removes it from the address bar, and keeps it in the
+  tab's `sessionStorage`. It still lives on outside the tab (internal audit G4): the browser's
+  history keeps the whole link and syncs it if history sync is on, a reopened or duplicated tab
+  restores its `sessionStorage`, and an email security gateway that rewrites links can log it. The
+  page says so, and suggests moving the vault to a new link.
 - **The tab signs with it.** `apps/web/src/lib/vault/bearer-link.ts` builds, signs and sends NEAR
   transactions in the browser (Borsh, ed25519, `send_tx`). While a link is open, the app's wallet
   bridge uses it instead of near-connect. So every vault page works for the link holder: transfer,

@@ -60,8 +60,8 @@ export default function ProofPage() {
           <p className="text-[14.5px] font-semibold">On mainnet: Base and Solana, not Bitcoin</p>
           <p className="mt-1.5 max-w-[72ch] text-[13.5px] leading-relaxed text-fg-2">
             Next, not run yet: one vault on NEAR mainnet, running the same locked bytes as bearer.testnet (code hash PEsHBVDK…Vq1S),
-            with real ETH on Base and real SOL on Solana, handed over sealed and then withdrawn by its new holder. That build can&apos;t
-            take mainnet Bitcoin: it accepts only testnet4 addresses, on purpose. Bitcoin on mainnet waits for a new, audited build.
+            with real ETH on Base and real SOL on Solana, handed over sealed and then withdrawn by its new holder. Bitcoin is left out:
+            that build shows and accepts only testnet4 addresses and wasn&apos;t made for mainnet Bitcoin. Bitcoin on mainnet waits for a new, audited build.
           </p>
         </div>
       </Section>

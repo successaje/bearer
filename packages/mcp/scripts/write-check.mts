@@ -181,7 +181,9 @@ const linked = await bob.tool("send_as_link", { vault });
 const r = linked.structuredContent ?? {};
 txs.into_link = r.txHashes ?? [];
 const fileKey = r.keySavedAt && existsSync(r.keySavedAt) ? parseLinkKey((JSON.parse(readFileSync(r.keySavedAt, "utf8")) as { private_key: string }).private_key) : null;
-const linkKey = typeof r.link === "string" ? parseLinkKey(r.link) : null;
+// The link appears once, in the text the agent reads (internal audit G5).
+const linkInText = String(linked.content?.[0]?.text ?? "").match(/https:\/\/bearervault\.xyz\/claim#\S+/)?.[0];
+const linkKey = linkInText ? parseLinkKey(linkInText) : null;
 check("send_as_link returned a link, with the warning that it is the vault", linked.isError === false && !!linkKey && /This link is the vault/.test(linked.content[0].text), `link account ${String(r.linkAccount).slice(0, 8)}…`);
 check("the link's key was saved, readable only by this user, and matches the link", !!fileKey && fileKey.accountId === linkKey?.accountId && (statSync(r.keySavedAt).mode & 0o777) === 0o600, r.keySavedAt ? `mode ${(statSync(r.keySavedAt).mode & 0o777).toString(8)}` : "no file");
 const inLink = (await bob.tool("check_vault", { vault, contents: false })).structuredContent;

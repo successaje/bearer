@@ -12,7 +12,7 @@ import { createInterface } from "node:readline";
 import { TESTNET_ENDPOINTS } from "@bearervault/sdk";
 import { checkSeal, vaultsHeldBy, type SealCheckOptions } from "@bearervault/sdk/seal";
 import { createHandler, type Writer } from "./protocol";
-import { createWriter, loadSigner } from "./writer";
+import { assertTestnetRpc, createWriter, loadSigner } from "./writer";
 
 const contractId = process.env.BEARER_CONTRACT || "bearer.testnet";
 const endpoints = process.env.BEARER_NEAR_RPC ? { near: process.env.BEARER_NEAR_RPC } : undefined;
@@ -20,7 +20,11 @@ const endpoints = process.env.BEARER_NEAR_RPC ? { near: process.env.BEARER_NEAR_
 let writer: Writer | null = null;
 try {
   const signer = loadSigner(process.env);
-  if (signer) writer = createWriter({ signer, contractId, rpcUrl: endpoints?.near ?? TESTNET_ENDPOINTS.near });
+  if (signer) {
+    const rpcUrl = endpoints?.near ?? TESTNET_ENDPOINTS.near;
+    await assertTestnetRpc(rpcUrl);
+    writer = createWriter({ signer, contractId, rpcUrl });
+  }
 } catch (e) {
   process.stderr.write(`bearer-mcp: ${(e as Error).message}\n`);
   process.exit(1);

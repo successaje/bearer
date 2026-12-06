@@ -34,6 +34,18 @@ export function loadSigner(env: NodeJS.ProcessEnv, credentialsDir = join(homedir
   return { accountId, key: { ...parsed, accountId } };
 }
 
+/**
+ * Writes are for NEAR testnet only, and the contract's name isn't proof of the network: the RPC must
+ * say so itself (internal audit G9).
+ */
+export async function assertTestnetRpc(rpcUrl: string) {
+  const body = await fetch(rpcUrl, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "status", params: [] }) })
+    .then((r) => r.json())
+    .catch(() => null);
+  const chain = (body as { result?: { chain_id?: string } } | null)?.result?.chain_id;
+  if (chain !== "testnet") throw new Error(`Writes are testnet only, and ${rpcUrl} answers as ${chain ?? "nothing readable"}.`);
+}
+
 export function createWriter(o: { signer: SignerConfig; contractId: string; rpcUrl: string; credentialsDir?: string }): Writer {
   if (!o.contractId.endsWith(".testnet")) throw new Error(`Writes are testnet only, and ${o.contractId} isn't a testnet account.`);
   const wallet = keyWallet(o.signer.key, o.rpcUrl);

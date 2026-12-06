@@ -223,12 +223,14 @@ export function createHandler(deps: Deps) {
       if ("problem" in v) return refuse(`Not sent: ${v.problem}`);
       const r = await w.sendAsLink(v.id);
       const no = `No. ${v.id.padStart(4, "0")}`;
-      const result = { vault: v.id, link: r.link, linkAccount: r.linkAccount, keySavedAt: r.keyFile, txHashes: r.txHashes };
+      // The link is the vault's key, so it appears once, in the text the agent reads, and not again in
+      // the JSON copy or the structured result that clients log (internal audit G5).
+      const result = { vault: v.id, linkAccount: r.linkAccount, keySavedAt: r.keyFile, txHashes: r.txHashes };
       const text = [
         `Vault ${no} is in a new Bearer link, sealed, with 0.2 NEAR for fees:`,
         r.link,
         "This link is the vault. Give it only to the person it's for, in a private message, and don't post or log it. Whoever opens it first can take the vault.",
-        `Its key is also saved at ${r.keyFile}.`,
+        `Its key is also saved at ${r.keyFile}. This conversation's transcript holds the link too.`,
       ].join("\n");
       return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
     }

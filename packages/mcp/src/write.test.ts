@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { nearSecretKey, newLinkKey } from "@bearervault/sdk/link";
 import type { SealCheck } from "@bearervault/sdk/seal";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { TOOLS, WRITE_TOOLS, createHandler, type Writer } from "./protocol";
-import { createWriter, loadSigner } from "./writer";
+import { assertTestnetRpc, createWriter, loadSigner } from "./writer";
 
 const ME = "agent.testnet";
 
@@ -115,7 +115,10 @@ describe("the write tools", () => {
     expect((await call("send_as_link", { vault: "8" })).result.isError).toBe(true);
     const r = await call("send_as_link", { vault: "7" });
     expect(sent).toEqual(["link 7"]);
-    expect(r.result.structuredContent).toMatchObject({ vault: "7", link: "https://bearervault.xyz/claim#SEED", keySavedAt: "/k.json" });
+    expect(r.result.structuredContent).toMatchObject({ vault: "7", linkAccount: "ab".repeat(32), keySavedAt: "/k.json" });
+    // The link is the vault's key: once, in the text the agent reads, and nowhere else (internal audit G5).
+    expect(JSON.stringify(r.result).split("claim#SEED")).toHaveLength(2);
+    expect(r.result.structuredContent).not.toHaveProperty("link");
     expect(r.result.content[0].text).toMatch(/This link is the vault\. Give it only to the person it's for/);
   });
 
@@ -143,5 +146,17 @@ describe("the signer", () => {
   it("refuses to write anywhere but testnet", () => {
     const signer = { accountId: "me.near", key: { ...newLinkKey(), accountId: "me.near" } };
     expect(() => createWriter({ signer, contractId: "bearer.near", rpcUrl: "https://rpc.mainnet.near.org" })).toThrow(/testnet only/);
+  });
+});
+
+describe("the network the writes go to", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  const rpcSays = (chain_id: string) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ result: { chain_id } }))));
+
+  it("must be testnet by the RPC's own word, not by the contract's name (internal audit G9)", async () => {
+    rpcSays("testnet");
+    await expect(assertTestnetRpc("https://rpc.example")).resolves.toBeUndefined();
+    rpcSays("mainnet");
+    await expect(assertTestnetRpc("https://rpc.example")).rejects.toThrow(/testnet only, and https:\/\/rpc.example answers as mainnet/);
   });
 });

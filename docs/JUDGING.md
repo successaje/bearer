@@ -58,11 +58,14 @@ as it was.
 | 6 Dec | The npm scope `@bearervault`; the wallet image reads the signature count; the audit scope | `6bdd9ec`, `eabd76b`, `59fafa2` |
 | 6 Dec | This table; the mainnet proof's Solana leg and its contract at `bearervault.near` (not run); the spec's link from each token to its live check, for the next build | `9f2feb9`, `733d739`, `ddb4edf`, `301de7b` |
 | 6 Dec | The internal audit ([AUDIT_INTERNAL.md](AUDIT_INTERNAL.md)): 39 findings, three proven by tests against the locked code, the site, SDK and MCP fixes it led to, and the claims it corrected | `0ce0c6e`, `5e51e29`, `b6e1e2d`, `054f92b`, `79ebf3e` |
+| 6 Dec | New standing payments no longer pay in Bitcoin (the audit's C1); `/claim` and the holders pages can't be framed by other sites | `79a523a`, `e7b2ce7` |
+| 6 Dec | A design draft for the next build, from the audit's findings; Bearer's own funnel count, a step name and a day and nothing else; stablecoins and tokens in a vault on the roadmap | `7584fb4`, `655b088`, `3f05ffd` |
+| 6 Dec | The one-vault mainnet proof, run on Base: `bearervault.near` locked before its first vault, vault No. 1 handed over sealed with real ETH, and withdrawn through NEAR's MPC network | `d522cee` |
 
-Up to `79ebf3e`, that's 96 commits after `7d6a0a7` and three more contracts. The tests now:
+Up to `d522cee`, that's 103 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;
 - 126 sandbox tests in 10 files;
-- 102 unit tests for the web app, SDK and MCP server.
+- 112 unit tests for the web app, SDK and MCP server.
 
 ## Five checks: do X, see Y
 

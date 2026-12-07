@@ -14,7 +14,7 @@
 import type { Finish } from "@bearervault/sdk";
 import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearervault/sdk/seal";
 
-export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.2.0" };
+export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.2.1" };
 /** Newest first. A client asking for one of these gets it; any other gets the newest. */
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** How many of an account's vaults `vaults_held_by` checks. */

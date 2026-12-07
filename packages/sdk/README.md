@@ -12,7 +12,9 @@
 Everything runs on `fetch`, in browsers, Node and edge runtimes, against public endpoints. Nothing
 imports a framework: the web app consumes the SDK, never the other way round.
 
-The rules every vault keeps, the view and the events are in the spec,
+Adding vaults to a wallet: the four flows, with code, in
+[Add Bearer vaults to your wallet](https://github.com/successaje/bearer/blob/main/docs/guides/wallets.md)
+(`examples/wallet.ts`). The rules every vault keeps, the view and the events are in the spec,
 [Sealed Transferable Token](https://github.com/successaje/bearer/blob/main/docs/SPEC.md).
 
 ```bash
@@ -33,6 +35,7 @@ that repository:
 ```bash
 pnpm --filter @bearervault/sdk test                    # unit tests
 pnpm --filter @bearervault/sdk example:accept -- 46    # check vault No. 0046 live, as an app would before accepting it
+pnpm --filter @bearervault/sdk example:wallet -- show bob.bearer-1108-ffb3.testnet   # a wallet's view of an account's vaults
 ```
 
 Bearer is a testnet prototype and its contracts aren't independently audited

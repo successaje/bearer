@@ -99,7 +99,8 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
   proof.
 - **Bearer as a protocol.** A stable `@bearervault/sdk` (0.3.1 on npm today) and guides, so wallets, OTC desks,
   gifting apps and prize platforms can create, check and hand over vaults without building their own
-  signing. Locked contracts can't be upgraded, so improvements ship as new, versioned contracts beside
+  signing. The first is for wallets ([guides/wallets.md](guides/wallets.md)); the SDK's mainnet
+  settings come next. Locked contracts can't be upgraded, so improvements ship as new, versioned contracts beside
   the old ones.
 
 ## How we'll know it's working

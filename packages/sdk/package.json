@@ -67,6 +67,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "example:accept": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/accept-a-vault.ts",
+    "example:wallet": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/wallet.ts",
     "build": "tsup",
     "prepack": "tsup"
   },

@@ -1,28 +1,84 @@
 {
   "name": "@bearervault/sdk",
   "version": "0.3.0",
-  "private": true,
   "type": "module",
-  "description": "Shared Bearer vault types and helpers for the contract, scripts and web app",
+  "description": "Check, read and move Bearer vaults: sealed NEAR NFTs that control native Bitcoin, ETH and SOL through Chain Signatures",
+  "license": "MIT",
+  "homepage": "https://bearervault.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/successaje/bearer.git",
+    "directory": "packages/sdk"
+  },
+  "bugs": "https://github.com/successaje/bearer/issues",
+  "keywords": [
+    "near",
+    "nft",
+    "nep-171",
+    "chain-signatures",
+    "mpc",
+    "bitcoin",
+    "ethereum",
+    "base",
+    "solana",
+    "near-intents",
+    "bearer"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
   "exports": {
     ".": "./src/index.ts",
     "./intents": "./src/intents.ts",
     "./seal": "./src/seal.ts",
     "./link": "./src/link.ts"
   },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "import": "./dist/index.js"
+      },
+      "./seal": {
+        "types": "./dist/seal.d.ts",
+        "import": "./dist/seal.js"
+      },
+      "./intents": {
+        "types": "./dist/intents.d.ts",
+        "import": "./dist/intents.js"
+      },
+      "./link": {
+        "types": "./dist/link.d.ts",
+        "import": "./dist/link.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "types": "./dist/index.d.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "example:accept": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/accept-a-vault.ts"
-  },
-  "devDependencies": {
-    "@types/node": "^20",
-    "typescript": "^5",
-    "vitest": "^5.1.0"
+    "example:accept": "node --no-warnings --import ./scripts/ts-hooks.mjs --experimental-transform-types examples/accept-a-vault.ts",
+    "build": "tsup",
+    "prepack": "tsup"
   },
   "dependencies": {
     "@noble/curves": "2.4.0",
     "@noble/hashes": "2.4.0",
     "@scure/base": "2.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "tsup": "8.5.0",
+    "typescript": "^5",
+    "vitest": "^5.1.0"
   }
 }

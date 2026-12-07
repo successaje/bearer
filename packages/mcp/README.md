@@ -23,18 +23,16 @@ protocol is `src/protocol.ts`, with no dependencies but the SDK, and the key sta
 
 ## Run it
 
-Needs Node 22.22+ and a clone of this repository with `pnpm install` run once.
-
-Claude Code, read-only:
+Needs Node 20 or later. Claude Code, read-only:
 
 ```bash
-claude mcp add bearer -- node /path/to/bearer/packages/mcp/bin/bearer-mcp.mjs
+claude mcp add bearer -- npx -y @bearervault/mcp
 ```
 
 Acting for a testnet account whose key near-cli saved in `~/.near-credentials/testnet/`:
 
 ```bash
-claude mcp add bearer -e BEARER_ACCOUNT_ID=you.testnet -- node /path/to/bearer/packages/mcp/bin/bearer-mcp.mjs
+claude mcp add bearer -e BEARER_ACCOUNT_ID=you.testnet -- npx -y @bearervault/mcp
 ```
 
 Any client that takes a JSON config:
@@ -43,13 +41,17 @@ Any client that takes a JSON config:
 {
   "mcpServers": {
     "bearer": {
-      "command": "node",
-      "args": ["/path/to/bearer/packages/mcp/bin/bearer-mcp.mjs"],
+      "command": "npx",
+      "args": ["-y", "@bearervault/mcp"],
       "env": { "BEARER_ACCOUNT_ID": "you.testnet" }
     }
   }
 }
 ```
+
+From a clone of [the repository](https://github.com/successaje/bearer), with `pnpm install` run once, use
+`node /path/to/bearer/packages/mcp/bin/bearer-mcp.mjs` in place of `npx -y @bearervault/mcp`: it runs
+the TypeScript source.
 
 Environment, all optional:
 

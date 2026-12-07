@@ -1,23 +1,57 @@
 {
   "name": "@bearervault/mcp",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
-  "description": "An MCP server AI agents call to check a Bearer vault before accepting it, and, acting for a testnet account, to create and hand over vaults.",
+  "description": "An MCP server AI agents call to check a Bearer vault before accepting it, and, acting for a NEAR testnet account, to create and hand over vaults",
+  "license": "MIT",
+  "homepage": "https://bearervault.xyz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/successaje/bearer.git",
+    "directory": "packages/mcp"
+  },
+  "bugs": "https://github.com/successaje/bearer/issues",
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "ai-agents",
+    "near",
+    "nft",
+    "chain-signatures",
+    "bearer"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "bin": {
     "bearer-mcp": "./bin/bearer-mcp.mjs"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/",
+    "bin": {
+      "bearer-mcp": "./dist/server.js"
+    }
   },
   "scripts": {
     "start": "node bin/bearer-mcp.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check:write": "node --no-warnings --import ../sdk/scripts/ts-hooks.mjs --experimental-transform-types scripts/write-check.mts"
+    "check:write": "node --no-warnings --import ../sdk/scripts/ts-hooks.mjs --experimental-transform-types scripts/write-check.mts",
+    "build": "tsup",
+    "prepack": "tsup"
   },
   "dependencies": {
-    "@bearervault/sdk": "workspace:*"
+    "@bearervault/sdk": "workspace:^"
   },
   "devDependencies": {
     "@types/node": "^20",
+    "tsup": "8.5.0",
     "typescript": "^5",
     "vitest": "^5.1.0"
   }

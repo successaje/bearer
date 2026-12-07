@@ -63,6 +63,7 @@ as it was.
 | 6 Dec | The one-vault mainnet proof, run on Base: `bearervault.near` locked before its first vault, vault No. 1 handed over sealed with real ETH, and withdrawn through NEAR's MPC network | `d522cee` |
 | 6 Dec | The first NEAR Intents trade of a Bearer vault, on mainnet: sealed vault No. 2 sold for 0.10 USDC in one `execute_intents`, withdrawn by the buyer still sealed | `7d240df` |
 | 7 Dec | `@bearervault/sdk` and `@bearervault/mcp` on npm | `b3a49ba`, `f8c0eee` |
+| 7 Dec | A guide for wallets, with its code run on testnet | `cd858ef` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;

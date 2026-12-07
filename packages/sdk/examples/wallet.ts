@@ -10,6 +10,7 @@
 //   ... -- link <vault>                         put it in a new Bearer link, with 0.2 NEAR for fees
 //   ... -- claim <link account> <vault>         as the link's holder: take the vault and the NEAR
 //   ... -- withdraw <vault> <btc|evm|sol> <to> <amount in sats, wei or lamports>
+//   ... -- finish <vault> <index>               broadcast a signed withdrawal, no key needed
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -97,12 +98,20 @@ export async function cashOut(client: TestnetBearerClient, me: string, vault: st
   const v = await client.getVault(vault);
   if (!v) throw new Error(`There's no vault ${vault}.`);
   const w = v.state.kind === "sealed" ? await client.breakSealAndWithdraw(vault, request, me) : await client.withdraw(vault, request, me);
+  return finish(client, vault, w.index);
+}
+
+/**
+ * Takes a requested withdrawal to its chain: waits for the signature, then broadcasts it. After a
+ * crash, call this again with the last index from `client.getWithdrawals(vault)`; never request anew.
+ */
+export async function finish(client: TestnetBearerClient, vault: string, index: number) {
   for (let sent = false, i = 0; i < 60; i++) {
-    const p = await client.trackWithdrawal(vault, w.index); // NEAR's signers usually answer within a minute
+    const p = await client.trackWithdrawal(vault, index); // NEAR's signers usually answer within a minute
     if (p.stage === "failed") throw new Error(p.error ?? "The withdrawal failed.");
     if (p.stage === "confirming" || p.stage === "confirmed") return p;
     if (p.stage === "broadcasting" && !sent) {
-      await client.broadcast(vault, w.index); // anyone may send it; the coins go only where the holder chose
+      await client.broadcast(vault, index); // anyone may send it; the coins go only where the holder chose
       sent = true;
     }
     await sleep(5000);
@@ -177,6 +186,11 @@ if (cmd === "show") {
     chain === "btc" ? { chain, to, amountSats: amount } : chain === "evm" ? { chain, to, amountWei: amount } : { chain: "sol", to, lamports: amount };
   const p = await cashOut(client, me, vault, request);
   console.log(`${p.stage}: ${p.explorerUrl}`);
+} else if (cmd === "finish") {
+  // Read-only on NEAR: anyone may broadcast a signed withdrawal, so no key is needed.
+  const [vault, index] = args;
+  const p = await finish(bearerClient({ accountId: () => null, send: async () => Promise.reject(new Error("read-only")) }), vault, Number(index));
+  console.log(`${p.stage}: ${p.explorerUrl}`);
 } else {
-  console.log("show <account> · accept <vault> · mint [name] · send <vault> <account> · link <vault> · claim <link account> <vault> · withdraw <vault> <chain> <to> <amount>");
+  console.log("show <account> · accept <vault> · mint [name] · send <vault> <account> · link <vault> · claim <link account> <vault> · withdraw <vault> <chain> <to> <amount> · finish <vault> <index>");
 }

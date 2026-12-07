@@ -198,12 +198,20 @@ export async function cashOut(client: TestnetBearerClient, me: string, vault: st
   const v = await client.getVault(vault);
   if (!v) throw new Error(`There's no vault ${vault}.`);
   const w = v.state.kind === "sealed" ? await client.breakSealAndWithdraw(vault, request, me) : await client.withdraw(vault, request, me);
+  return finish(client, vault, w.index);
+}
+
+/**
+ * Takes a requested withdrawal to its chain: waits for the signature, then broadcasts it. After a
+ * crash, call this again with the last index from `client.getWithdrawals(vault)`; never request anew.
+ */
+export async function finish(client: TestnetBearerClient, vault: string, index: number) {
   for (let sent = false, i = 0; i < 60; i++) {
-    const p = await client.trackWithdrawal(vault, w.index); // NEAR's signers usually answer within a minute
+    const p = await client.trackWithdrawal(vault, index); // NEAR's signers usually answer within a minute
     if (p.stage === "failed") throw new Error(p.error ?? "The withdrawal failed.");
     if (p.stage === "confirming" || p.stage === "confirmed") return p;
     if (p.stage === "broadcasting" && !sent) {
-      await client.broadcast(vault, w.index); // anyone may send it; the coins go only where the holder chose
+      await client.broadcast(vault, index); // anyone may send it; the coins go only where the holder chose
       sent = true;
     }
     await sleep(5000);
@@ -217,6 +225,11 @@ A request is `{ chain: "btc", to, amountSats }`, `{ chain: "evm", to, amountWei 
 so if the withdrawal is invalid, the seal stays intact. Each signature costs a 0.01 NEAR deposit,
 plus gas; a Bitcoin withdrawal needs one signature per input. Ask the person to confirm before
 opening: an opened vault can never change hands again.
+
+If the app closes or the network drops between the request and the broadcast, don't request again:
+that would sign a second transaction for the same coins. The first is stored on chain, signed or on
+its way. Read `client.getWithdrawals(vault)` and call `finish` with the last one's index. Broadcasting
+needs no key, so a server or another device can finish it too.
 
 ## What to tell your users
 
@@ -254,10 +267,18 @@ opening: an opened vault can never change hands again.
   - `send` handed it to another account and back, sealed with 0 signatures;
   - `link` put it in a new link with 0.2 NEAR, and `claim`, signing as the link, handed it and the
     NEAR back.
-- Opening and withdrawing wasn't run for this guide: the test accounts had no testnet coins to spare.
-  `cashOut` makes the same calls as the SDK's live adapter test
-  ([`adapter.testnet.ts`](../../contracts/tests/spike/adapter.testnet.ts), which breaks a seal and
-  withdraws in one transaction) and the site, through which vault No. 0001's withdrawals went.
+- `cashOut` opened No. 0060, holding 0.001 Base Sepolia ETH, and withdrew 0.000999 ETH. The seal
+  broke and the withdrawal was requested in one NEAR transaction, and NEAR's signers signed it. The
+  command then crashed on a network read that timed out, before broadcasting. `finish 60 0` sent
+  the signed transaction and it confirmed, the first ever sent from the vault's address (nonce 0)
+  ([Base Sepolia](https://sepolia.basescan.org/tx/0x0f13c0e4b42f39bc68e95339e9b2e0e2c6062ae04804d9947057d247f9a70037),
+  [the vault](https://bearervault.xyz/v/60)). `accept 60` now refuses it: it's opened.
 
-The first run found one problem, fixed above: `send` read the seal before a final block named the
-new holder, so it reported the old one. It now waits for that block.
+The runs found three problems:
+- **`send` reported the old holder.** It read the seal before a final block named the new one. It
+  now waits for that block.
+- **A crash between request and broadcast left the withdrawal half done.** `cashOut` is now a request
+  and `finish`, and `finish` picks up where a crash left off.
+- **The SDK's network requests have no time limit.** A stalled connection held the withdrawal run
+  for minutes before it failed. The next SDK release adds limits; until then, a wallet can wrap the
+  calls in its own timeout and rely on `finish` to resume.

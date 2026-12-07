@@ -18,16 +18,17 @@ check makes that one fact portable: the same check, in four forms, for whoever n
   and why (a person, a Bearer link, the market's escrow, a loan…), whether the Bearer contract and
   the holding contract are locked, and the coins at its three addresses.
 - **JSON for any app.** `GET /api/seal/46` returns the same check, open to any origin, cached for
-  30 seconds. `?contents=0` skips the three balance reads.
+  5 seconds. `?contents=0` skips the three balance reads.
 - **A badge for anywhere a picture goes.** `/badge/46.svg` reads "Bearer No. 0046 | sealed · 0
   signatures" in green, and "opened · can't change hands" once the seal is broken. It shows the
   seal, never the balances, so it can't go stale in a way that matters: a seal only breaks once.
   A vault's Technical tab gives it as Markdown or HTML, linked to the vault's page.
-- **Two tools for AI agents.** `packages/mcp` is an MCP server with `check_vault` and
-  `vaults_held_by`, so an agent accepting value from someone it doesn't know runs the same check a
-  person would ([packages/mcp/README.md](../../packages/mcp/README.md)). Given a testnet account to
-  act for, the same server also creates vaults and hands them over; every handover is checked first
-  with this same seal check.
+- **Two tools for AI agents.** `packages/mcp` is an MCP server, on npm as `@bearervault/mcp`
+  (`npx -y @bearervault/mcp`), with `check_vault` and `vaults_held_by`, so an agent accepting
+  value from someone it doesn't know runs the same check a person would
+  ([packages/mcp/README.md](../../packages/mcp/README.md)). Given a testnet account to act for,
+  the same server also creates vaults and hands them over; every handover is checked first with
+  this same seal check.
 
 ## What "pass" means
 

@@ -191,9 +191,10 @@ comes next and what we won't do.
 **The code:**
 
 - [contracts/](contracts/): the eight NEAR contracts, with their [locked builds](contracts/res/)
-- [packages/sdk](packages/sdk/): `@bearervault/sdk`, for wallets and apps that check, read or move
-  vaults, and the NEAR Intents sale
-- [packages/mcp](packages/mcp/): an MCP server AI agents call to check a vault before accepting it,
+- [packages/sdk](packages/sdk/): [`@bearervault/sdk`](https://www.npmjs.com/package/@bearervault/sdk) on npm,
+  for wallets and apps that check, read or move vaults, and the NEAR Intents sale
+- [packages/mcp](packages/mcp/): [`@bearervault/mcp`](https://www.npmjs.com/package/@bearervault/mcp) on npm
+  (`npx -y @bearervault/mcp`), an MCP server AI agents call to check a vault before accepting it,
   and, acting for a testnet account, to create one and hand it over
 - [apps/web](apps/web/): the site
 - CI: [tests and secret scan](https://github.com/successaje/bearer/actions/workflows/ci.yml) ·

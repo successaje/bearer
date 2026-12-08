@@ -17,6 +17,7 @@ function check(id: string, holder = ME): SealCheck {
     vault: id,
     contract: "bearer.testnet",
     network: "testnet",
+    chains: ["btc", "evm", "sol"],
     verdict: opened ? "fail" : "pass",
     summary: opened ? "It's opened." : "Sealed.",
     reasons: [],

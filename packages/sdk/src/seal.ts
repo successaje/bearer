@@ -13,13 +13,13 @@
  * price is fair.
  */
 import type { ChainTag, VaultView } from "./types";
-import { EXPLORERS, SOURCE_NAMES, TESTNET_ENDPOINTS, type TestnetEndpoints } from "./testnet/config";
+import { NETWORKS, endpointsFor, networkOf, type Network, type TestnetEndpoints } from "./testnet/config";
 import { NearRpc, getJson, jsonRpc } from "./testnet/rpc";
 
 export type SealVerdict = "pass" | "caution" | "fail";
 
 /** Who holds the vault now: a person's account, an implicit account (a Bearer link is one), or a contract holding it for a reason. */
-export type HolderKind = "account" | "implicit" | "market" | "lend" | "schedule" | "switch" | "standing";
+export type HolderKind = "account" | "implicit" | "market" | "lend" | "schedule" | "switch" | "standing" | "intents";
 
 export interface HoldingContract {
   kind: Exclude<HolderKind, "account" | "implicit">;
@@ -36,13 +36,16 @@ export const TESTNET_HOLDING_CONTRACTS: Readonly<Record<string, HoldingContract>
   "bearer-standing.testnet": { kind: "standing", label: "the standing-payments contract, paying a schedule" },
 };
 
-export const SEAL_SITE = "https://bearervault.xyz";
-
-const CHAINS: Record<ChainTag, { asset: string; network: string; decimals: number }> = {
-  btc: { asset: "BTC", network: "Bitcoin testnet4", decimals: 8 },
-  evm: { asset: "ETH", network: "Base Sepolia", decimals: 18 },
-  sol: { asset: "SOL", network: "Solana devnet", decimals: 9 },
+/**
+ * The contracts on NEAR mainnet that hold `bearervault.near` vaults on someone's behalf. NEAR Intents'
+ * Verifier holds a vault deposited for a trade; it has access keys, so the check says so.
+ */
+export const MAINNET_HOLDING_CONTRACTS: Readonly<Record<string, HoldingContract>> = {
+  "intents.near": { kind: "intents", label: "NEAR Intents' Verifier, holding it in someone's Intents balance" },
 };
+
+/** The site whose vault pages show testnet vaults. It has no mainnet vault pages. */
+export const SEAL_SITE = "https://bearervault.xyz";
 
 export interface SealContents {
   chain: ChainTag;
@@ -77,7 +80,12 @@ export interface SealCheck {
   version: 1;
   vault: string;
   contract: string;
-  network: "testnet";
+  network: Network;
+  /**
+   * The chains this network's build supports, whose contents were read. On mainnet that's Base and
+   * Solana: `addresses.btc` there is a testnet-format address, never a place to send Bitcoin.
+   */
+  chains: ChainTag[];
   verdict: SealVerdict;
   /** One plain sentence. */
   summary: string;
@@ -104,14 +112,16 @@ export interface SealCheck {
 }
 
 export interface SealCheckOptions {
-  /** The Bearer contract. Default `bearer.testnet`. */
+  /** `testnet` (the default) or `mainnet`: sets the contract, the endpoints and which chains are read. */
+  network?: Network;
+  /** The Bearer contract. Default: the network's, `bearer.testnet` or `bearervault.near`. */
   contractId?: string;
   endpoints?: Partial<TestnetEndpoints>;
   /** Also read the coins at the vault's three addresses (a few more public reads). Default true. */
   contents?: boolean;
-  /** Contracts that hold vaults on someone's behalf. Default: the testnet ones, for `bearer.testnet`. */
+  /** Contracts that hold vaults on someone's behalf. Default: Bearer's own on testnet, NEAR Intents on mainnet. */
   holdingContracts?: Readonly<Record<string, HoldingContract>>;
-  /** The site whose `/v/<id>` page shows the vault. Default: Bearer's, for `bearer.testnet`. */
+  /** The site whose `/v/<id>` page shows the vault. Default: Bearer's, for `bearer.testnet`; none on mainnet. */
   siteUrl?: string | null;
 }
 
@@ -168,11 +178,12 @@ async function balances(chain: ChainTag, address: string, ep: TestnetEndpoints):
 }
 
 async function readContents(addresses: Record<ChainTag, string>, ep: TestnetEndpoints): Promise<SealContents[]> {
-  const chains: ChainTag[] = ["btc", "evm", "sol"];
+  const net = networkOf(ep);
+  const chains = net.chains;
   const read = await Promise.allSettled(chains.map((c) => balances(c, addresses[c], ep)));
   return chains.map((chain, i) => {
     const r = read[i];
-    const meta = CHAINS[chain];
+    const meta = net.assets[chain];
     const ok = r.status === "fulfilled" ? r.value : { confirmed: 0n, pending: 0n };
     return {
       chain,
@@ -182,8 +193,8 @@ async function readContents(addresses: Record<ChainTag, string>, ep: TestnetEndp
       confirmed: formatUnits(ok.confirmed, meta.decimals),
       pending: formatUnits(ok.pending, meta.decimals),
       confirmedBase: ok.confirmed.toString(),
-      source: SOURCE_NAMES[chain],
-      explorerUrl: EXPLORERS.address[chain](addresses[chain]),
+      source: net.sources[chain],
+      explorerUrl: net.explorers.address[chain](addresses[chain]),
       ...(r.status === "rejected" ? { error: String((r.reason as Error)?.message ?? r.reason).slice(0, 200) } : {}),
     };
   });
@@ -195,10 +206,14 @@ export function isAccountId(s: string): boolean {
 }
 
 /** The vaults an account holds now, newest first: at most `limit` (default 50) of them. */
-export async function vaultsHeldBy(account: string, opts: Pick<SealCheckOptions, "contractId" | "endpoints"> & { limit?: number } = {}): Promise<string[]> {
+export async function vaultsHeldBy(
+  account: string,
+  opts: Pick<SealCheckOptions, "network" | "contractId" | "endpoints"> & { limit?: number } = {},
+): Promise<string[]> {
   if (!isAccountId(account)) throw new Error(`"${account.slice(0, 64)}" isn't a NEAR account id.`);
-  const near = new NearRpc({ ...TESTNET_ENDPOINTS, ...opts.endpoints }.near);
-  const tokens = await near.view<{ token_id: string }[]>(opts.contractId ?? "bearer.testnet", "nft_tokens_for_owner", {
+  const network = opts.network ?? "testnet";
+  const near = new NearRpc(endpointsFor(network, opts.endpoints).near);
+  const tokens = await near.view<{ token_id: string }[]>(opts.contractId ?? NETWORKS[network].contractId, "nft_tokens_for_owner", {
     account_id: account,
     from_index: "0",
     limit: Math.min(Math.max(1, opts.limit ?? 50), 100),
@@ -216,17 +231,21 @@ export async function vaultsHeldBy(account: string, opts: Pick<SealCheckOptions,
  * ```
  */
 export async function checkSeal(vaultId: string | number, opts: SealCheckOptions = {}): Promise<SealCheck> {
-  const contract = opts.contractId ?? "bearer.testnet";
-  const ep: TestnetEndpoints = { ...TESTNET_ENDPOINTS, ...opts.endpoints };
+  const network = opts.network ?? "testnet";
+  const contract = opts.contractId ?? NETWORKS[network].contractId;
+  const ep = endpointsFor(network, opts.endpoints);
   const near = new NearRpc(ep.near);
-  const holding = opts.holdingContracts ?? (contract === "bearer.testnet" ? TESTNET_HOLDING_CONTRACTS : {});
+  const holding =
+    opts.holdingContracts ??
+    (contract === NETWORKS.testnet.contractId ? TESTNET_HOLDING_CONTRACTS : contract === NETWORKS.mainnet.contractId ? MAINNET_HOLDING_CONTRACTS : {});
   const site = opts.siteUrl === undefined ? (contract === "bearer.testnet" ? SEAL_SITE : null) : opts.siteUrl;
   const id = normalizeVaultId(vaultId);
   const base = {
     version: 1 as const,
     vault: id ?? String(vaultId).slice(0, 40),
     contract,
-    network: "testnet" as const,
+    network,
+    chains: [...networkOf(ep).chains],
     checkedAt: new Date().toISOString(),
     sources: { near: ep.near },
   };
@@ -318,7 +337,9 @@ export async function checkSeal(vaultId: string | number, opts: SealCheckOptions
     contractLocked: locked,
     addresses,
     contents,
-    sources: contents ? { near: ep.near, btc: ep.esplora, evm: ep.evm, sol: ep.solana } : { near: ep.near },
+    sources: contents
+      ? { near: ep.near, ...(networkOf(ep).chains.includes("btc") ? { btc: ep.esplora } : {}), evm: ep.evm, sol: ep.solana }
+      : { near: ep.near },
     pageUrl: site ? `${site}/v/${id}` : null,
   };
 }

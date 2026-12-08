@@ -1,6 +1,6 @@
 {
   "name": "@bearervault/sdk",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "type": "module",
   "description": "Check, read and move Bearer vaults: sealed NEAR NFTs that control native Bitcoin, ETH and SOL through Chain Signatures",
   "license": "MIT",

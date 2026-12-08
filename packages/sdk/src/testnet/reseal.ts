@@ -9,7 +9,7 @@
  * the coins have no past. Anyone can follow them from the old vault's addresses to the new ones.
  */
 import type { BtcWithdrawParams, ChainTag, ContractConfig, EvmWithdrawParams, SolWithdrawParams, VaultView } from "../types";
-import { BASE_SEPOLIA_CHAIN_ID, BTC_DUST, SOL_FEE_LAMPORTS, btcVsize, type TestnetEndpoints } from "./config";
+import { BTC_DUST, SOL_FEE_LAMPORTS, btcVsize, networkOf, type TestnetEndpoints } from "./config";
 import { btcFeeRate, evmFees, evmL1FeeUpperBound } from "./observe";
 import { getJson, jsonRpc } from "./rpc";
 
@@ -125,9 +125,11 @@ const addr = (v: VaultView, chain: ChainTag) => (chain === "btc" ? v.btc_address
 
 /** Reads each chain once and plans every leg. Throws only if a chain can't be read at all. */
 export async function planReseal(from: VaultView, to: VaultView, maxInputs: number, ep: TestnetEndpoints): Promise<ResealLeg[]> {
+  // Bitcoin only where this network's build supports it (not mainnet): no leg, and nothing read.
+  const btcOn = networkOf(ep).chains.includes("btc");
   const [utxos, rate, ethBalance, fees, l1Fee, solFrom, solTo, rentMin] = await Promise.all([
-    getJson<{ txid: string; vout: number; value: number; status: { confirmed: boolean } }[]>(`${ep.esplora}/address/${addr(from, "btc")}/utxo`),
-    btcFeeRate(ep.esplora),
+    btcOn ? getJson<{ txid: string; vout: number; value: number; status: { confirmed: boolean } }[]>(`${ep.esplora}/address/${addr(from, "btc")}/utxo`) : Promise.resolve([]),
+    btcOn ? btcFeeRate(ep.esplora) : Promise.resolve(0),
     jsonRpc<string>(ep.evm, "eth_getBalance", [addr(from, "evm"), "latest"]),
     evmFees(ep),
     evmL1FeeUpperBound(ep),
@@ -150,7 +152,7 @@ export async function planReseal(from: VaultView, to: VaultView, maxInputs: numb
     note: x.note,
     plan: x.status === "moves" ? plan : null,
   });
-  return [
+  const legs = [
     leg("btc", b.total, b, {
       inputs: b.inputs.map((u) => ({ txid: u.txid, vout: u.vout, value_sat: String(u.value) })),
       to_address: addr(to, "btc"),
@@ -158,7 +160,7 @@ export async function planReseal(from: VaultView, to: VaultView, maxInputs: numb
       fee_sat: b.fee.toString(),
     }),
     leg("evm", BigInt(ethBalance), e, {
-      chain_id: String(BASE_SEPOLIA_CHAIN_ID),
+      chain_id: String(networkOf(ep).evmChainId),
       to: addr(to, "evm"),
       amount_wei: e.amount.toString(),
       gas_limit: "21000",
@@ -167,6 +169,7 @@ export async function planReseal(from: VaultView, to: VaultView, maxInputs: numb
     }),
     leg("sol", BigInt(solFrom.value), s, { to: addr(to, "sol"), lamports: s.amount.toString() }),
   ];
+  return btcOn ? legs : legs.filter((l) => l.chain !== "btc");
 }
 
 export interface ResealCall {

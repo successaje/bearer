@@ -1,4 +1,5 @@
 /** Plain JSON-RPC and REST over `fetch`, so the adapter runs in browsers, Node and edge runtimes alike. */
+import { timedFetch } from "../http";
 
 export class RpcError extends Error {
   constructor(
@@ -35,10 +36,10 @@ async function inLane<R>(url: string, run: () => Promise<R>): Promise<R> {
   }
 }
 
-/** Fetches in the endpoint's lane, retrying a 429 after a growing, jittered wait. */
+/** Fetches in the endpoint's lane, with a time limit, retrying a 429 after a growing, jittered wait. */
 async function politeFetch(url: string, init?: RequestInit): Promise<Response> {
   for (let attempt = 0; ; attempt++) {
-    const res = await inLane(url, () => fetch(url, init));
+    const res = await inLane(url, () => timedFetch(url, init));
     if (res.status !== 429 || attempt >= RETRIES_ON_429) return res;
     await sleep(500 * 2 ** attempt + Math.random() * 400);
   }

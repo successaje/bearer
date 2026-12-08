@@ -1,5 +1,5 @@
 import type { ChainObservation, ObservedDeposit } from "../types";
-import { EXPLORERS, SOL_FEE_LAMPORTS, SOURCE_NAMES, btcVsize, type TestnetEndpoints } from "./config";
+import { SOL_FEE_LAMPORTS, btcVsize, networkOf, type TestnetEndpoints } from "./config";
 import { getJson, jsonRpc } from "./rpc";
 
 /* ---------- Bitcoin (Esplora) ---------- */
@@ -39,16 +39,16 @@ export async function observeBtc(address: string, ep: TestnetEndpoints): Promise
       amount: String(t.vout.filter((o) => o.scriptpubkey_address === address).reduce((s, o) => s + o.value, 0)),
       confirmed: t.status.confirmed,
       at: t.status.block_time ? t.status.block_time * 1000 : Date.now(),
-      explorerUrl: EXPLORERS.tx.btc(t.txid),
+      explorerUrl: networkOf(ep).explorers.tx.btc(t.txid),
     }));
   return {
     chain: "btc",
     address,
     confirmed: String(confirmed),
     pending: String(pending),
-    source: SOURCE_NAMES.btc,
+    source: networkOf(ep).sources.btc,
     observedAt: Date.now(),
-    explorerUrl: EXPLORERS.address.btc(address),
+    explorerUrl: networkOf(ep).explorers.address.btc(address),
     deposits,
     feeEstimate: String(rate * btcVsize(1)),
     simulated: false,
@@ -94,9 +94,9 @@ export async function observeEvm(address: string, ep: TestnetEndpoints): Promise
     address,
     confirmed: confirmed.toString(),
     pending: pending.toString(),
-    source: SOURCE_NAMES.evm,
+    source: networkOf(ep).sources.evm,
     observedAt: Date.now(),
-    explorerUrl: EXPLORERS.address.evm(address),
+    explorerUrl: networkOf(ep).explorers.address.evm(address),
     // A plain RPC has no deposit index; the explorer link lists them.
     deposits: [],
     // The most a withdrawal can cost, as it will be signed: gas at the max fee, plus Base's L1 data fee.
@@ -136,7 +136,7 @@ export async function observeSol(address: string, ep: TestnetEndpoints, { histor
       amount: String(delta),
       confirmed: s.confirmationStatus === "finalized",
       at: s.blockTime ? s.blockTime * 1000 : Date.now(),
-      explorerUrl: EXPLORERS.tx.sol(s.signature),
+      explorerUrl: networkOf(ep).explorers.tx.sol(s.signature),
     });
   }
   return {
@@ -144,9 +144,9 @@ export async function observeSol(address: string, ep: TestnetEndpoints, { histor
     address,
     confirmed: String(finalized.value),
     pending: String(Math.max(0, processed.value - finalized.value)),
-    source: SOURCE_NAMES.sol,
+    source: networkOf(ep).sources.sol,
     observedAt: Date.now(),
-    explorerUrl: EXPLORERS.address.sol(address),
+    explorerUrl: networkOf(ep).explorers.address.sol(address),
     deposits,
     feeEstimate: SOL_FEE_LAMPORTS.toString(),
     simulated: false,

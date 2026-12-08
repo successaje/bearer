@@ -36,7 +36,7 @@ import type {
 import { EARN_RULES, earn } from "../types";
 
 import { broadcastRaw, btcParams, chainStatus, chainTxId, evmParams, solParams, txExplorer } from "./chains";
-import { BASE_SEPOLIA_CHAIN_ID, TESTNET_ENDPOINTS, type TestnetEndpoints } from "./config";
+import { NETWORKS, assertChain, endpointsFor, networkOf, type Network, type TestnetEndpoints } from "./config";
 import { observeBtc, observeEvm, observeSol } from "./observe";
 import { NearRpc, getJson, jsonRpc } from "./rpc";
 import { planReseal, resealCalls, targetProblem, type ResealLeg } from "./reseal";
@@ -62,7 +62,14 @@ export interface WalletAdapter {
 }
 
 export interface TestnetClientOptions {
-  contractId: string;
+  /**
+   * The NEAR network: `testnet` (the default, as before 0.4.0) or `mainnet`. It sets the endpoints, the
+   * Base chain id withdrawals are signed for, the explorers, and which chains a vault can withdraw on:
+   * on mainnet, Bitcoin is refused (the locked build was made for Bitcoin testnet4).
+   */
+  network?: Network;
+  /** Bearer's vault contract. Default: the network's, `bearer.testnet` or `bearervault.near`. */
+  contractId?: string;
   /** The market contract (contracts/market) selling this contract's vaults, if any. */
   marketId?: string | null;
   /** The schedule contract (contracts/schedule) that hands this contract's vaults over on a date, if any. */
@@ -121,6 +128,7 @@ function paidSince(before: VaultStream[], after: VaultStream[]) {
 export class TestnetBearerClient implements BearerClient {
   private readonly near: NearRpc;
   private readonly ep: TestnetEndpoints;
+  private readonly opts: TestnetClientOptions & { contractId: string };
   private config: Promise<ContractConfig> | null = null;
   private marketCfg: Promise<MarketConfig> | null = null;
   private scheduleDeposit: Promise<string> | null = null;
@@ -128,9 +136,25 @@ export class TestnetBearerClient implements BearerClient {
   private switchCfg: Promise<SwitchConfig> | null = null;
   private standingCfg: Promise<StandingConfig> | null = null;
 
-  constructor(private readonly opts: TestnetClientOptions) {
-    this.ep = { ...TESTNET_ENDPOINTS, ...opts.endpoints };
+  constructor(opts: TestnetClientOptions) {
+    const network = opts.network ?? "testnet";
+    this.opts = { ...opts, contractId: opts.contractId ?? NETWORKS[network].contractId };
+    this.ep = endpointsFor(network, opts.endpoints);
     this.near = new NearRpc(this.ep.near);
+  }
+
+  /** The NEAR network this client works on. */
+  get network(): Network {
+    return networkOf(this.ep).network;
+  }
+
+  /**
+   * The chains a vault can hold and withdraw on this network. On mainnet that's Base and Solana: a
+   * vault's `btc_address` there is a testnet-format address and must never be shown as a place to send
+   * Bitcoin.
+   */
+  get chains(): ChainTag[] {
+    return [...networkOf(this.ep).chains];
   }
 
   private getConfig() {
@@ -187,8 +211,10 @@ export class TestnetBearerClient implements BearerClient {
 
   async observe(vault: VaultView, { history = true }: { history?: boolean } = {}): Promise<ChainObservation[]> {
     if (!vault.btc_address || !vault.evm_address || !vault.sol_address) return [];
+    // On mainnet, Bitcoin is left out: see `chains`.
+    const on = networkOf(this.ep).chains;
     return Promise.all([
-      observeBtc(vault.btc_address, this.ep),
+      ...(on.includes("btc") ? [observeBtc(vault.btc_address, this.ep)] : []),
       observeEvm(vault.evm_address, this.ep),
       observeSol(vault.sol_address, this.ep, { history }),
     ]);
@@ -235,6 +261,7 @@ export class TestnetBearerClient implements BearerClient {
 
   /** The contract call for one withdrawal: typed parameters, deposit and gas per brief 4.6. */
   private async withdrawCall(vault: VaultView, req: WithdrawRequest): Promise<FunctionCall> {
+    assertChain(this.ep, req.chain);
     const config = await this.getConfig();
     const each = BigInt(config.withdraw_deposit) + BigInt(config.mpc_sign_deposit);
     if (req.chain === "evm") {
@@ -258,6 +285,7 @@ export class TestnetBearerClient implements BearerClient {
 
   async withdraw(tokenId: string, request: WithdrawRequest, signer: string) {
     this.signerFor(signer);
+    assertChain(this.ep, request.chain);
     const vault = (await this.getVault(tokenId)) as VaultView;
     const call = await this.withdrawCall(vault, request);
     await this.opts.wallet.send(this.opts.contractId, [call]);
@@ -267,6 +295,8 @@ export class TestnetBearerClient implements BearerClient {
   /** One NEAR transaction, two actions: if the withdrawal is invalid, the seal stays intact (brief 4.8). */
   async breakSealAndWithdraw(tokenId: string, first: WithdrawRequest, signer: string) {
     this.signerFor(signer);
+    // Refused before anything is read: a seal must never break for a withdrawal this network can't make.
+    assertChain(this.ep, first.chain);
     const vault = (await this.getVault(tokenId)) as VaultView;
     const call = await this.withdrawCall(vault, first);
     await this.opts.wallet.send(this.opts.contractId, [
@@ -325,7 +355,7 @@ export class TestnetBearerClient implements BearerClient {
         status = { stage: "failed", error: `Nonce ${w.params.nonce} was already used by another transaction, so this one can't land.` };
       }
     }
-    return { ...base, stage: status.stage, chainTxHash: txId, explorerUrl: txExplorer(chain, txId), error: status.error ?? w.error };
+    return { ...base, stage: status.stage, chainTxHash: txId, explorerUrl: txExplorer(chain, txId, this.ep), error: status.error ?? w.error };
   }
 
   /** Sends a signed withdrawal to its chain. Anyone may do this; the money only goes where the owner chose. */
@@ -653,7 +683,7 @@ export class TestnetBearerClient implements BearerClient {
       payee: terms.payee,
       chain: terms.chain,
       to: terms.to,
-      chain_id: terms.chain === "evm" ? String(BASE_SEPOLIA_CHAIN_ID) : null,
+      chain_id: terms.chain === "evm" ? String(networkOf(this.ep).evmChainId) : null,
       amount: terms.amount,
       max_fee: terms.chain === "sol" ? "0" : terms.maxFee,
       interval_ns: (BigInt(Math.floor(terms.intervalMs)) * 1_000_000n).toString(),

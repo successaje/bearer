@@ -14,12 +14,13 @@
 import { ed25519 } from "@noble/curves/ed25519.js";
 import { sha256 } from "@noble/hashes/sha2.js";
 import { base58, base64, hex } from "@scure/base";
+import { timedFetch } from "./http";
 import type { FunctionCall, WalletAdapter } from "./testnet/client";
 
 const NEAR = 10n ** 24n;
 const TGAS = 10n ** 12n;
 
-/** Where a Bearer link opens. */
+/** Where a Bearer link opens. The site runs on testnet: a link for a mainnet vault has no claim page yet. */
 export const LINK_ORIGIN = "https://bearervault.xyz";
 
 export interface LinkKey {
@@ -59,7 +60,7 @@ export const nearPublicKey = (key: LinkKey) => `ed25519:${base58.encode(key.publ
 export class RpcError extends Error {}
 
 async function rpc<T>(url: string, method: string, params: unknown): Promise<T> {
-  const res = await fetch(url, {
+  const res = await timedFetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
@@ -183,7 +184,7 @@ export function keyWallet(key: LinkKey, rpcUrl: string): KeyWallet {
       } catch (e) {
         if (i >= 5 || !/does not exist|UNKNOWN_ACCOUNT|UNKNOWN_ACCESS_KEY/.test(String(e))) {
           if (!/does not exist|UNKNOWN/.test(String(e))) throw new Error(String(e));
-          throw new Error(implicit ? "This link's account doesn't exist on NEAR testnet." : `${key.accountId} doesn't have this key on NEAR.`);
+          throw new Error(implicit ? "This link's account doesn't exist on NEAR." : `${key.accountId} doesn't have this key on NEAR.`);
         }
         await sleep(1500);
       }
@@ -215,14 +216,16 @@ export function keyWallet(key: LinkKey, rpcUrl: string): KeyWallet {
         await sleep(1000);
         return send(receiverId, actions, 1);
       }
-      if (!/TIMEOUT/i.test(String(e))) throw e;
+      // A timeout or a dropped connection may still have delivered it: look for it below rather than
+      // fail, which could lead the caller to send it again.
+      if (!/TIMEOUT|NETWORK/i.test(String(e))) throw e;
     }
     for (let i = 0; !outcome?.status && i < 90; i++) {
       await sleep(1000);
       try {
         outcome = await rpc<Outcome>(rpcUrl, "tx", { tx_hash: base58.encode(hash), sender_account_id: key.accountId, wait_until: "EXECUTED_OPTIMISTIC" });
       } catch (e) {
-        if (!/TIMEOUT|UNKNOWN_TRANSACTION/i.test(String(e))) throw e;
+        if (!/TIMEOUT|NETWORK|UNKNOWN_TRANSACTION/i.test(String(e))) throw e;
       }
     }
     if (!outcome?.status) throw new Error("The transaction was sent but hasn't finished yet. Check the vault page in a moment.");

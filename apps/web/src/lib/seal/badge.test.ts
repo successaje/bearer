@@ -7,6 +7,7 @@ const base: SealCheck = {
   vault: "46",
   contract: "bearer.testnet",
   network: "testnet",
+  chains: ["btc", "evm", "sol"],
   verdict: "pass",
   summary: "",
   reasons: [],

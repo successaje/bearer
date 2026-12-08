@@ -2,7 +2,8 @@ import { sha256 } from "@noble/hashes/sha2.js";
 import { keccak_256 } from "@noble/hashes/sha3.js";
 import { base58, base64, hex } from "@scure/base";
 import type { BtcWithdrawParams, ChainTag, EvmWithdrawParams, SolWithdrawParams, WithdrawalStage } from "../types";
-import { BASE_SEPOLIA_CHAIN_ID, BTC_DUST, EXPLORERS, btcVsize, type TestnetEndpoints } from "./config";
+import { timedFetch } from "../http";
+import { BTC_DUST, assertChain, btcVsize, networkOf, type TestnetEndpoints } from "./config";
 import { btcFeeRate, evmFees } from "./observe";
 import { RpcError, getJson, jsonRpc } from "./rpc";
 
@@ -14,7 +15,7 @@ export async function evmParams(from: string, to: string, amountWei: string, ep:
     evmFees(ep),
   ]);
   return {
-    chain_id: String(BASE_SEPOLIA_CHAIN_ID),
+    chain_id: String(networkOf(ep).evmChainId),
     nonce: String(BigInt(nonce)),
     to,
     amount_wei: amountWei,
@@ -35,6 +36,7 @@ export async function btcParams(
   maxInputs: number,
   ep: TestnetEndpoints,
 ): Promise<BtcWithdrawParams> {
+  assertChain(ep, "btc");
   const [utxos, rate] = await Promise.all([
     getJson<{ txid: string; vout: number; value: number; status: { confirmed: boolean } }[]>(`${ep.esplora}/address/${from}/utxo`),
     btcFeeRate(ep.esplora),
@@ -151,7 +153,7 @@ export async function broadcastRaw(chain: ChainTag, rawHex: string, ep: TestnetE
   const raw = rawHex.replace(/^0x/, "");
   try {
     if (chain === "btc") {
-      const res = await fetch(`${ep.esplora}/tx`, { method: "POST", body: raw });
+      const res = await timedFetch(`${ep.esplora}/tx`, { method: "POST", body: raw });
       const text = await res.text();
       if (!res.ok && !/already|known/i.test(text)) throw new RpcError("esplora /tx", text);
     } else if (chain === "evm") {
@@ -165,4 +167,5 @@ export async function broadcastRaw(chain: ChainTag, rawHex: string, ep: TestnetE
   return chainTxId(chain, raw);
 }
 
-export const txExplorer = (chain: ChainTag, txId: string) => EXPLORERS.tx[chain](txId);
+/** The explorer page for a transaction, on the endpoints' network (testnet if none given). */
+export const txExplorer = (chain: ChainTag, txId: string, ep?: { network?: TestnetEndpoints["network"] }) => networkOf(ep).explorers.tx[chain](txId);

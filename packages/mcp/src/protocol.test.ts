@@ -8,6 +8,7 @@ function check(id: string, over: Partial<SealCheck> = {}): SealCheck {
     vault: id,
     contract: "bearer.testnet",
     network: "testnet",
+    chains: ["btc", "evm", "sol"],
     verdict: "pass",
     summary: `Vault No. ${id.padStart(4, "0")} is sealed.`,
     reasons: [],

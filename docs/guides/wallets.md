@@ -69,6 +69,8 @@ npm install @bearervault/sdk
 ```
 
 The SDK runs on `fetch`, in an extension, a phone app or a server, and reads only public endpoints.
+Everything below uses testnet; add `network: "mainnet"` to the client and to `checkSeal` for
+`bearervault.near` (see [What to tell your users](#what-to-tell-your-users)).
 It signs through your wallet: `WalletAdapter` is two functions, the signed-in account, and "sign and
 send one transaction with these function calls, and resolve once it has executed":
 
@@ -242,8 +244,11 @@ needs no key, so a server or another device can finish it too.
   holding real ETH on Base was handed over sealed and withdrawn, and one was sold for USDC through
   NEAR Intents ([mainnet](../features/mainnet.md), [Intents](../features/intents.md)). Solana hasn't
   run on mainnet yet.
-- **The SDK targets testnet.** Its endpoints, network names and Base's chain ID are testnet's, so the
-  code above runs against `bearer.testnet`. Mainnet settings come in a later release.
+- **The examples run on testnet; the SDK does both.** Since 0.4.0, `network: "mainnet"` (on the client
+  and on `checkSeal`) switches to `bearervault.near`, mainnet endpoints and Base's chain id 8453. On
+  mainnet a vault holds and withdraws Base ETH and SOL; Bitcoin is refused, and a vault's
+  `btc_address` there must never be shown as a place to send Bitcoin (`client.chains` lists what's
+  supported). Bearer links open on a testnet site only.
 - **Who controls the coins.** The locked Bearer contract, which has no access keys, so nobody can
   change it, including us, and NEAR's signer network, which signs only what the contract asks. A user
   holding a vault trusts both. The contracts haven't had an independent audit, so vaults aren't for
@@ -279,6 +284,7 @@ The runs found three problems:
   now waits for that block.
 - **A crash between request and broadcast left the withdrawal half done.** `cashOut` is now a request
   and `finish`, and `finish` picks up where a crash left off.
-- **The SDK's network requests have no time limit.** A stalled connection held the withdrawal run
-  for minutes before it failed. The next SDK release adds limits; until then, a wallet can wrap the
-  calls in its own timeout and rely on `finish` to resume.
+- **The SDK's network requests had no time limit.** A stalled connection held the withdrawal run
+  for minutes before it failed. Since 0.4.0 every request gives up after 20 seconds, with an error
+  that starts `TIMEOUT:` or `NETWORK:`, and a transaction whose answer timed out is looked up rather
+  than sent again; `finish` still resumes a withdrawal.

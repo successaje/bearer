@@ -1,9 +1,9 @@
 ---
-NEP: 0
+NEP: 671
 Title: Sealed Transferable Token
 Authors: Success Aje (@successaje)
 Status: Draft
-DiscussionsTo: added once the discussion thread is posted on gov.near.org
+DiscussionsTo: https://github.com/near/NEPs/discussions/670
 Type: Contract Standard
 Requires: 171, 177, 181, 297
 Version: 1.0.0
@@ -282,6 +282,13 @@ Other considerations:
   signature is still usable. That allows a token that's used and then sold, but the buyer's check
   depends on the history, the chains and the timing. The seal gives that up for a check that needs
   nothing but the current state.
+- **Token-Controlled Accounts (draft NEP, [near/NEPs#669](https://github.com/near/NEPs/pull/669)).** A
+  token is the title to a NEAR account: an owner epoch that rises on every change of owner, a
+  binding cleared on sale and a fail-closed settlement rule make the account obey only the current
+  owner, including across `nft_transfer_call` rollbacks. It governs what an account may do after a
+  sale, while the account keeps acting as it's held. This standard addresses a different case:
+  assets on other chains, where a signature already made can't be revoked, so no signature may exist
+  while the token can change hands.
 - **Approvals (NEP-178).** Marketplaces use them to transfer on a seller's behalf. Here an approval
   would be a second key to the token. Sales go through contracts that hold the token, or through
   NEAR Intents.
@@ -362,8 +369,8 @@ transfer it as they do any other. Two differences:
 
 > List of benefits filled by the Subject Matter Experts while reviewing this version:
 
-* Benefit 1
-* Benefit 2
+- Benefit 1
+- Benefit 2
 
 #### Concerns
 

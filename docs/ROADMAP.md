@@ -53,9 +53,9 @@ Each contract is reproducibly built and locked.
   server so AI agents can check a vault before accepting it ([seal check](features/seal-check.md)),
   and, acting for a testnet account, mint one and hand it over ([packages/mcp](../packages/mcp/README.md)).
 - **The spec:** [Sealed Transferable Token](SPEC.md), the rules, the view, the events and the
-  receiver's check, matching the locked contract as deployed; and the same as a proposed NEP in
-  NEAR's template ([NEP_DRAFT.md](NEP_DRAFT.md)), for discussion on NEAR's forum before a pull
-  request to near/NEPs.
+  receiver's check, matching the locked contract as deployed; and the same submitted to NEAR as a
+  draft NEP, [near/NEPs#671](https://github.com/near/NEPs/pull/671), with its
+  [discussion](https://github.com/near/NEPs/discussions/670).
 - **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked

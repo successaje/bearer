@@ -122,7 +122,7 @@ stores and signs with one deserves its own review:
   threat, and the [decisions](DECISIONS.md) and [spikes](SPIKES.md) behind the design.
 - **Tests,** run on every push:
   - `pnpm test:contracts` runs the unit tests (180 across the eight contracts) and the sandbox tests
-    (130 in 10 files, against the locked wasm);
+    (134 in 10 files, against the locked wasm);
   - the core's seal fuzzer ([FUZZING.md](FUZZING.md)): 2,000 random call sequences per push, and one
     5-million-step run;
   - `scripts/seal-mutants.sh`, which plants 9 bugs; the tests catch all 9.

@@ -28,6 +28,21 @@ import {
   type SignedNep413Intent,
 } from "@bearervault/sdk/intents";
 import type { FunctionCall } from "@bearervault/sdk";
+import {
+  buyerHalfToSign,
+  cancelCall,
+  cancelToSign,
+  checkOffer,
+  completeBuyerHalf,
+  completeCancel,
+  completeOffer,
+  listedVaults,
+  offerToSign,
+  saleCall,
+  simulateSale,
+  type ToSign,
+} from "@bearervault/sdk/offers";
+import { ftWithdrawCall } from "@bearervault/sdk/intents";
 import { Account } from "near-api-js";
 import { DEFAULT_PRIVATE_KEY, DEFAULT_PUBLIC_KEY, Sandbox } from "near-sandbox";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -395,5 +410,91 @@ describe("selling a sealed vault through NEAR Intents, in a sandbox", () => {
       expect(await intentsBalance(bob, vaultToken())).toBe(1n);
       expect(await intentsBalance(alice, vaultToken())).toBe(0n);
     });
+  });
+
+  /**
+   * SDK 0.5.0's offers (`@bearervault/sdk/offers`), end to end against the Verifier's own code: what
+   * a site does for Sell, Buy and Cancel (docs/INTENTS_SALE.md). Last in the file: it deletes the
+   * sandbox Bearer account's key, so the contract is locked as it is on testnet and mainnet.
+   */
+  describe("an offer, as the site would make, check, settle and cancel it", () => {
+    const walletSign = (k: Signer, t: ToSign) => ({ publicKey: k.publicKey, signature: ed25519.sign(nep413Hash(t.message, t.nonce, t.recipient), k.seed) });
+    const opts = () => ({ rpcUrl: sandbox.rpcUrl, verifier: intents.accountId, contents: false });
+    let sellerKey: Signer;
+    let buyerKey: Signer;
+
+    const list = async () => {
+      const id = await createVault(alice);
+      await send(alice, bearer.accountId, depositVaultCall(id, undefined, intents.accountId));
+      await until(() => intentsBalance(alice, nftTokenId(bearer.accountId, id)), (b) => b === 1n);
+      const t = offerToSign({
+        seller: alice.accountId,
+        tokenId: id,
+        price: PRICE,
+        deadline: new Date(Date.now() + 86_400_000),
+        vaultContract: bearer.accountId,
+        payToken: usdc.accountId,
+        verifier: intents.accountId,
+      });
+      return { id, offer: completeOffer(t, walletSign(sellerKey, t)) };
+    };
+
+    beforeAll(async () => {
+      await bearer.deleteKey(DEFAULT_PUBLIC_KEY);
+      sellerKey = await newSigner(alice);
+      buyerKey = await newSigner(bob);
+    });
+
+    it("checks a listed offer as buyable, simulates it, and settles it from the buyer's wallet", async () => {
+      const { id, offer } = await list();
+      const check = await checkOffer(offer, opts());
+      expect(check.problems).toEqual([]);
+      expect(check.feePips).toBe(FEE_PIPS);
+      expect(check.seal).toMatchObject({ sealed: true, signaturesRequested: 0, contractLocked: true, holder: { account: intents.accountId } });
+
+      await send(bob, usdc.accountId, depositFtCall(check.buyerPays!, undefined, intents.accountId));
+      await until(() => intentsBalance(bob, ftTokenId(usdc.accountId)), (b) => b >= check.buyerPays!);
+      const t = buyerHalfToSign(offer, { buyer: bob.accountId, feePips: check.feePips!, verifier: intents.accountId });
+      const half = completeBuyerHalf(t, walletSign(buyerKey, t));
+      expect(await simulateSale(offer, half, opts())).toEqual({ ok: true });
+      await send(bob, intents.accountId, saleCall(offer, half));
+      expect(await intentsBalance(bob, nftTokenId(bearer.accountId, id))).toBe(1n);
+
+      const after = await checkOffer(offer, opts());
+      expect(after.buyable).toBe(false);
+      expect(after.problems).toContain("It's been used or cancelled: its nonce is spent.");
+      expect(after.problems).toContain(`${alice.accountId} doesn't hold vault No. ${id} in NEAR Intents.`);
+
+      // The seller takes the price out to their own account.
+      const before = await tokenBalance(alice);
+      await send(alice, intents.accountId, ftWithdrawCall(usdc.accountId, alice.accountId, PRICE));
+      expect(await until(() => tokenBalance(alice), (b) => b === before + PRICE)).toBe(before + PRICE);
+    });
+
+    it("cancels: the offer's nonce is spent, the check says so, and the Verifier refuses it", async () => {
+      const { offer } = await list();
+      expect((await checkOffer(offer, opts())).buyable).toBe(true);
+      const t = cancelToSign(offer);
+      await send(alice, intents.accountId, cancelCall(completeCancel(t, walletSign(sellerKey, t))));
+      const check = await checkOffer(offer, opts());
+      expect(check.problems).toEqual(["It's been used or cancelled: its nonce is spent."]);
+      const b = buyerHalfToSign(offer, { buyer: bob.accountId, feePips: FEE_PIPS, verifier: intents.accountId });
+      const sim = await simulateSale(offer, completeBuyerHalf(b, walletSign(buyerKey, b)), opts());
+      expect(sim.ok).toBe(false);
+    });
+
+    it("finds a listed vault and who deposited it, from the Bearer contract and the vault's custody log", async () => {
+      const { id } = await list();
+      const listed = await listedVaults({ rpcUrl: sandbox.rpcUrl, vaultContract: bearer.accountId, verifier: intents.accountId });
+      expect(listed).toContainEqual({ tokenId: id, depositor: alice.accountId });
+    });
+
+    it("finds a tampered price before the buyer signs", async () => {
+      const { offer } = await list();
+      const check = await checkOffer({ ...offer, price: (PRICE / 2n).toString() }, opts());
+      expect(check.buyable).toBe(false);
+      expect(check.problems).toContain("What it signs isn't the sale it shows: this vault for this price, and nothing else.");
+    });
+
   });
 });

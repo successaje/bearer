@@ -6,7 +6,7 @@ import { defineConfig } from "tsup";
  * `publishConfig.exports` points the published package at `dist/` instead.
  */
 export default defineConfig({
-  entry: { index: "src/index.ts", seal: "src/seal.ts", intents: "src/intents.ts", link: "src/link.ts" },
+  entry: { index: "src/index.ts", seal: "src/seal.ts", intents: "src/intents.ts", link: "src/link.ts", offers: "src/offers.ts" },
   format: ["esm"],
   dts: true,
   clean: true,

@@ -48,8 +48,15 @@ A seller's signed offer has to be somewhere a buyer can find it.
 
 **Recommended: NEAR's SocialDB, under the seller's own account**
 (`<seller>/bearer/offers/<vault>`), written by the seller's wallet, as sealed notes already are on
-testnet. There's no Bearer server to trust, take down or lose, and anyone can list offers by
-reading SocialDB. The seller pays a small storage deposit.
+testnet. There's no Bearer server to trust, take down or lose. The seller pays a small storage
+deposit.
+
+**Finding offers** doesn't search SocialDB: a wildcard read across every account runs out of gas on
+mainnet (found 9 Dec, with SDK 0.5.0's first live check). Instead the site asks `bearervault.near`
+which vaults `intents.near` holds, reads each one's depositor from its custody log, and fetches
+exactly those SocialDB keys (`listedVaults`, `readOffers`). One limit follows: a vault bought inside
+Intents and listed again without leaving it still shows its first depositor, so the new owner's
+offer isn't found. The site takes a bought vault out to the buyer by default.
 
 The alternative is a store on Bearer's server. It's simpler to query, but it's an operator in the
 path, and the site would have to be trusted to list offers honestly.
@@ -149,7 +156,10 @@ Every one, every time, from public data. An offer that fails any check isn't sho
    `bearervault.near` locked. It reads "held by NEAR Intents' Verifier", as it should while listed.
 4. **The price is the one shown:** the offer's USDC amount equals the price on the page, and the
    buyer's half is built from it with the fee from the Verifier's own `fee` view.
-5. **It will settle:** `simulate_intents` with both halves succeeds, just before `execute_intents`.
+5. **It will settle:** `simulate_intents` with both halves succeeds, just before `execute_intents`,
+   read against the newest state rather than a final block, which can trail a cancel or a sale
+   that landed a moment ago. The Verifier answers some refusals without failing, with
+   `invariant_violated`, and those count as refusals too.
 
 ## What the site never does
 
@@ -181,8 +191,11 @@ wallet would still show what it signs, and the Verifier settles both halves or n
 In order, each step checked before the next:
 
 1. **Prove the cancel (D4).** Done on 9 Dec: four sandbox tests against the Verifier's wasm.
-2. **SDK 0.5.0:** an offer's format and its checks (`verifyOffer`, the five checks above), the
-   cancel message, `ftWithdrawCall`, and the USDC storage check, with unit tests.
+2. **SDK 0.5.0.** Done on 9 Dec: `@bearervault/sdk/offers`, with the offer's format, `checkOffer`
+   (the five checks), the buyer's half and `simulateSale`, the cancel, SocialDB publishing and
+   discovery, `ftWithdrawCall` and the USDC storage check. 17 unit tests; 4 sandbox tests against
+   the Verifier's wasm (check, simulate, settle and withdraw; cancel; discovery; a tampered price);
+   and a read-only run against mainnet's `intents.near` and SocialDB.
 3. **The `/mainnet` area, read-only:** mainnet vault pages and the open-offers list, with no
    buttons that sign. It can ship on its own.
 4. **Sell and Buy,** behind the price cap, against the sandbox first, then a read-only check

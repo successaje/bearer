@@ -238,3 +238,16 @@ export function executeIntentsCall(signed: SignedNep413Intent[]): FunctionCall {
 export function withdrawVaultCall(vaultContract: string, tokenId: string, receiverId: string): FunctionCall {
   return { methodName: "nft_withdraw", args: { token: vaultContract, receiver_id: receiverId, token_id: tokenId }, gas: 100n * TGAS, deposit: ONE_YOCTO };
 }
+
+/**
+ * The seller takes the payment out of Intents: `ft_withdraw` on `intents.near`. The receiver must be
+ * registered with the token's contract first (`ftStorageDepositCall`), or the token refuses it.
+ */
+export function ftWithdrawCall(token: string, receiverId: string, amount: bigint): FunctionCall {
+  return { methodName: "ft_withdraw", args: { token, receiver_id: receiverId, amount: amount.toString() }, gas: 100n * TGAS, deposit: ONE_YOCTO };
+}
+
+/** Registers an account with a fungible token's contract (NEP-145), on the token's contract. */
+export function ftStorageDepositCall(accountId: string, deposit: bigint): FunctionCall {
+  return { methodName: "storage_deposit", args: { account_id: accountId, registration_only: true }, gas: 30n * TGAS, deposit };
+}

@@ -1,6 +1,6 @@
 {
   "name": "@bearervault/sdk",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "type": "module",
   "description": "Check, read and move Bearer vaults: sealed NEAR NFTs that control native Bitcoin, ETH and SOL through Chain Signatures",
   "license": "MIT",
@@ -32,7 +32,8 @@
     ".": "./src/index.ts",
     "./intents": "./src/intents.ts",
     "./seal": "./src/seal.ts",
-    "./link": "./src/link.ts"
+    "./link": "./src/link.ts",
+    "./offers": "./src/offers.ts"
   },
   "files": [
     "dist",
@@ -58,6 +59,10 @@
       "./link": {
         "types": "./dist/link.d.ts",
         "import": "./dist/link.js"
+      },
+      "./offers": {
+        "types": "./dist/offers.d.ts",
+        "import": "./dist/offers.js"
       },
       "./package.json": "./package.json"
     },

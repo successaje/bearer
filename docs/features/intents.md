@@ -73,7 +73,7 @@ formulas over 2,000 cases.
   run in CI with the other sandbox tests). `contracts/tests/fixtures/intents_verifier.wasm` is the
   exact wasm deployed at `intents.near` (near/intents 0.4.5), read from mainnet; the test checks
   that it hashes to `intents.near`'s code hash. It runs beside the locked Bearer contract, with a
-  sandbox token standing in for USDC and a fee of 100 pips, and thirteen tests pass:
+  sandbox token standing in for USDC and a fee of 100 pips, and seventeen tests pass:
   - a sealed vault goes in with `nft_transfer_call` and the payment with `ft_transfer_call`; inside,
     the Verifier holds the vault and it stays sealed with 0 signatures;
   - two signed `token_diff` intents, sent by a third account, settle in one `execute_intents`;
@@ -88,7 +88,11 @@ formulas over 2,000 cases.
   - a seller can cancel an open offer by burning its nonce: a signed message with the offer's nonce
     and no intents, executed, leaves the offer unable to settle, even after the vault is withdrawn
     and deposited again. An offer that isn't cancelled does settle after that round trip, which is
-    why selling from the site needs the cancel ([INTENTS_SALE.md](../INTENTS_SALE.md)).
+    why selling from the site needs the cancel ([INTENTS_SALE.md](../INTENTS_SALE.md));
+  - the SDK's offers (`@bearervault/sdk/offers`), as a site would use them: an offer found from
+    the vaults the Verifier holds, checked as buyable, simulated and settled; then reported spent;
+    a cancelled offer refused by the check and the simulation; a tampered price caught before the
+    buyer signs.
 
   This is the step the mainnet check couldn't take: the trade itself, both withdrawals, and Bearer's
   transfer gate called by the Verifier. What it can't show is mainnet's own state: real USDC, the

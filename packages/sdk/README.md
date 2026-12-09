@@ -7,6 +7,7 @@
 | `@bearervault/sdk/seal` | `checkSeal(id)`: whether a vault is safe to accept, with reasons and sources, from public reads only; `vaultsHeldBy(account)` ([docs/features/seal-check.md](https://github.com/successaje/bearer/blob/main/docs/features/seal-check.md)) |
 | `@bearervault/sdk` | The types that mirror the contract's JSON views (`types.ts` in the source), and `BearerVaultClient` (also `TestnetBearerClient`): read vaults and their coins, then create, transfer, list, buy, schedule, lend, pay and withdraw through a connected wallet, on testnet or mainnet |
 | `@bearervault/sdk/intents` | A sealed vault sold for USDC through NEAR Intents on mainnet: the intents, NEP-413 signing, fees and the calls ([docs/features/intents.md](https://github.com/successaje/bearer/blob/main/docs/features/intents.md)) |
+| `@bearervault/sdk/offers` | Offers to sell a sealed vault through NEAR Intents on mainnet: what the seller signs and publishes in SocialDB, `checkOffer` (the checks a buyer runs before signing: the signature, the nonce, the deadline, the vault in the seller's Intents balance, and its seal), the buyer's half, `simulateSale`, the cancel, and finding offers ([design](https://github.com/successaje/bearer/blob/main/docs/INTENTS_SALE.md)) |
 | `@bearervault/sdk/link` | Bearer links (`/claim#<key>`): make and read a link's key, send a vault as a link (`sendLinkTransactions`, `moveVaultIntoLink`), and `keyWallet(key, rpc)`, which signs and sends NEAR transactions with an ed25519 key, for a link or any account whose key you hold. The site and the MCP server both use it |
 
 Everything runs on `fetch`, in browsers, Node and edge runtimes, against public endpoints. Nothing
@@ -51,6 +52,12 @@ testnet-format address and must never be shown as a place to send Bitcoin. `clie
 Every request gives up after 20 seconds, with an error that starts `TIMEOUT:` or `NETWORK:`. When the
 answer to a sent transaction times out, the signer looks the transaction up instead of failing, so it
 isn't sent twice.
+
+### What changed in 0.5.0
+
+- `@bearervault/sdk/offers`, new: everything a site needs to sell and buy a sealed vault through
+  NEAR Intents, with no server and no key of its own.
+- `ftWithdrawCall` and `ftStorageDepositCall` in `@bearervault/sdk/intents`.
 
 ### What changed in 0.4.0
 

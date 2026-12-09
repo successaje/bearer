@@ -14,7 +14,9 @@ Requires: 171, 177, 181, 297
 The document integrators read instead of Bearer's code: what a sealed token is, the one rule it
 keeps, the calls and events that show it, and how a receiver checks one before accepting it.
 Version 1.0.0 describes the build locked on `bearer.testnet` exactly, so that contract conforms as
-deployed: nothing here asks it for a method or event it doesn't have.
+deployed: nothing here asks it for a method or event it doesn't have. The same rules, written as a
+standard for any contract in NEAR's NEP template, are the proposal for NEAR:
+[NEP_DRAFT.md](NEP_DRAFT.md).
 
 ## Summary
 

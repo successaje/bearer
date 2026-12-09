@@ -178,7 +178,8 @@ comes next and what we won't do.
 
 - [For judges: five checks, and where each criterion is in the code](docs/JUDGING.md)
 - [The spec: Sealed Transferable Token](docs/SPEC.md), the rules, the view, the events and the
-  receiver's check, for anyone integrating (a draft NEP)
+  receiver's check, for anyone integrating; and [the same as a proposed NEP](docs/NEP_DRAFT.md), in
+  NEAR's template, for discussion before it's submitted
 - [Audit scope](docs/AUDIT_SCOPE.md): the core contract first, then the seven modules, and what an
   auditor gets · [Internal audit](docs/AUDIT_INTERNAL.md): what Bearer's own review found, what's
   proven, what's fixed, and what waits for the next build ·

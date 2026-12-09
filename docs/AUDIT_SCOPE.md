@@ -60,7 +60,7 @@ commits).
 
 | Contract | Account | What it does | Lines | Unit tests | Sandbox tests | Threats |
 |---|---|---|---|---|---|---|
-| [`standing`](../contracts/standing) | `bearer-standing.testnet` | Pays a fixed amount from a vault every period | about 1,070 | 41 | 15 | P1 to P12 |
+| [`standing`](../contracts/standing) | `bearer-standing.testnet` | Pays a fixed amount from a vault every period | about 1,070 | 41 | 16 | P1 to P12 |
 | [`market`](../contracts/market) | `bearer-market.testnet` | Holds a listed vault in escrow until it sells | about 520 | 14 | 15 | M1 to M10 |
 | [`lend`](../contracts/lend) | `bearer-lend.testnet` | Holds a pledged vault until the loan is repaid or due | about 660 | 22 | 16 | L1 to L11 |
 | [`schedule`](../contracts/schedule) | `bearer-schedule.testnet` | Hands a vault on, sealed, on a set date | about 550 | 14 | 13 | S1 to S10 |
@@ -122,7 +122,7 @@ stores and signs with one deserves its own review:
   threat, and the [decisions](DECISIONS.md) and [spikes](SPIKES.md) behind the design.
 - **Tests,** run on every push:
   - `pnpm test:contracts` runs the unit tests (180 across the eight contracts) and the sandbox tests
-    (123 in 10 files, against the locked wasm);
+    (126 in 10 files, against the locked wasm);
   - the core's seal fuzzer ([FUZZING.md](FUZZING.md)): 2,000 random call sequences per push, and one
     5-million-step run;
   - `scripts/seal-mutants.sh`, which plants 9 bugs; the tests catch all 9.

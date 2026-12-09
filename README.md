@@ -105,7 +105,8 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   ([schedule](docs/features/schedule.md)). Name someone to receive a vault if you stop checking in
   ([switch](docs/features/switch.md)).
 - **Prizes.** Hand a winner a funded vault in one step, in person by QR code
-  ([hand-over](docs/features/handover.md)).
+  ([hand-over](docs/features/handover.md)), or from a contract that pays the winner, as Bakeoff's
+  challenges do.
 - **Trades with no custodian.** Sell a bundle of native coins as one object: the buyer gets the
   vault before the seller is paid ([market](docs/features/market.md)). Through NEAR Intents, sell it
   for USDC in one settlement, with no bridge ([intents](docs/features/intents.md); the first trade
@@ -150,12 +151,16 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   ([packages/mcp](packages/mcp/README.md)).
 - **Keys stay with people.** A link's key never reaches a server, and a sealed note is encrypted in
   the sender's browser.
+- **A prize paid as a vault, by another contract.** Bakeoff, another project by the same team lead,
+  escrows a sealed vault in a challenge contract and hands it to the winner of an evaluation run in
+  a TEE. On testnet, funded vault No. 0062 was won this way and is held by the winner, sealed with 0
+  signatures ([Bakeoff#49](https://github.com/successaje/bakeoff/pull/49)).
 - **NEAR Intents.** The whole sale is in the SDK, and it runs end to end in a sandbox against the
   Verifier's own code, `intents.near`'s exact wasm: deposit, two signed intents, settlement, both
   withdrawals. The first real trade ran on mainnet: sealed vault No. 2 for 0.10 USDC, settled in one
   `execute_intents` and withdrawn by the buyer still sealed.
 
-Not yet: an independent audit, mainnet, and people outside the team. Every vault on the market
+Not yet: an independent audit, Bitcoin on mainnet, and people outside the team. Every vault on the market
 today is ours ([demo data](docs/features/demo-data.md)). The [roadmap](docs/ROADMAP.md) says what
 comes next and what we won't do.
 
@@ -378,6 +383,15 @@ other chain accepts it, not a payout to a separate person.
 - **Send as a link from a wallet.** Test vault No. 0057 went into a fresh link with a sealed note,
   and the link handed it back, sealed with 0 signatures
   ([report](apps/web/scripts/reports/send-link-57-2026-12-05.json)).
+- **A prize, paid by a contract Bearer didn't write.** Bakeoff (another project by the same team
+  lead) escrowed vault No. 0062, funded from faucets with 2.5 SOL and 0.0039 BTC, in a challenge
+  contract with no access keys
+  ([`vault-prize-20261209…`](https://testnet.nearblocks.io/address/vault-prize-20261209.bakeoff-vaults-20261208.testnet)).
+  A submission passed the challenge's sealed evaluation in OutLayer's TEE, every model answer signed
+  by NEAR AI's attested key, and the contract's callback sent the vault to the winner, who holds it
+  sealed with 0 signatures ([vault No. 0062](https://bearervault.xyz/v/62),
+  [Bakeoff#49](https://github.com/successaje/bakeoff/pull/49)). The challenge contract can't open a vault it holds, so it couldn't have
+  drained it.
 
 The standing-payments, names and earnings contracts are reproducibly built and locked like the
 others, and so is Bearer's TLA fleet.
@@ -675,7 +689,8 @@ Libraries: near-sdk, near-contract-standards, k256 and ed25519-dalek (mock signe
 TanStack Query, Radix, near-connect (@hot-labs), qrcode.react, viem, bitcoinjs-lib, @noble and
 @scure, @solana/web3.js, Phala's dcap-qvl. AI tools: Claude Code (Anthropic) is used throughout for
 code, tests and documentation. Bearer shares no code with **Bakeoff**, another project by the same
-team lead.
+team lead; Bakeoff's vault prizes use Bearer's published SDK from npm, as an outside integrator
+would.
 
 Built for the NEAR Hackathon, whose development window closed on 14 Nov 2026. What existed at that
 deadline, and every addition since with its date, is in

@@ -1,9 +1,9 @@
 {
   "name": "@bearervault/mcp",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "mcpName": "io.github.successaje/bearer",
   "type": "module",
-  "description": "An MCP server AI agents call to check a Bearer vault before accepting it, and, acting for a NEAR testnet account, to create and hand over vaults",
+  "description": "An MCP server AI agents call to check a Bearer vault before accepting it, on NEAR mainnet or testnet, and, acting for a NEAR testnet account, to create and hand over vaults",
   "license": "MIT",
   "homepage": "https://bearervault.xyz",
   "repository": {

@@ -11,10 +11,10 @@
  * when `Deps.writer` does (writer.ts, from BEARER_ACCOUNT_ID); this file never sees a key. Every
  * write is checked here first: a vault is handed over only if it's sealed and the account holds it.
  */
-import type { Finish } from "@bearervault/sdk";
+import type { Finish, Network } from "@bearervault/sdk";
 import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearervault/sdk/seal";
 
-export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.2.1" };
+export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.3.0" };
 /** Newest first. A client asking for one of these gets it; any other gets the newest. */
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** How many of an account's vaults `vaults_held_by` checks. */
@@ -30,6 +30,8 @@ export interface Writer {
 }
 
 export interface Deps {
+  /** The network the read tools check: `testnet` unless given. The write tools are testnet only. */
+  network?: Network;
   checkSeal(id: string, opts?: SealCheckOptions): Promise<SealCheck>;
   vaultsHeldBy(account: string): Promise<string[]>;
   writer?: Writer | null;
@@ -38,12 +40,16 @@ export interface Deps {
 export const FINISHES: Finish[] = ["obsidian", "champagne", "graphite", "ivory", "midnight", "sage"];
 export const MAX_NAME_BYTES = 32;
 
-const INSTRUCTIONS = [
-  "Bearer vaults are NEAR NFTs that control native Bitcoin, ETH and SOL at their own addresses.",
-  "Before accepting one from anyone, call check_vault.",
-  'Accept only on verdict "pass"; on "caution", read the reasons first; on "fail", don\'t accept it.',
-  "A pass means nobody who held the vault before can take its coins out. It says nothing about what they're worth, and these are testnet coins.",
-].join(" ");
+const instructionsFor = (network: Network) =>
+  [
+    "Bearer vaults are NEAR NFTs that control native Bitcoin, ETH and SOL at their own addresses.",
+    "Before accepting one from anyone, call check_vault.",
+    'Accept only on verdict "pass"; on "caution", read the reasons first; on "fail", don\'t accept it.',
+    "A pass means nobody who held the vault before can take its coins out. It says nothing about what they're worth.",
+    network === "mainnet"
+      ? "This server checks vaults on NEAR mainnet (bearervault.near), where a vault holds Base ETH and SOL. Bitcoin isn't supported on mainnet: never send Bitcoin to a vault's address, and never tell anyone to."
+      : "This server checks vaults on NEAR testnet, whose coins have no market value.",
+  ].join(" ");
 
 const writeInstructions = (account: string) =>
   [
@@ -59,7 +65,7 @@ export const TOOLS = [
     name: "check_vault",
     title: "Check a Bearer vault before accepting it",
     description:
-      "Reads, live from NEAR testnet and the vault's own chains: whether the vault is sealed, how many withdrawal signatures were ever requested for it (0 means none, on any chain, ever), who holds it and why, whether the contracts are locked, and the BTC, ETH and SOL at its addresses. Returns a verdict (pass, caution or fail), the reasons in plain words, and every fact with its source. Read-only: no wallet, no key, nothing sent.",
+      "Reads, live from NEAR and the vault's own chains: whether the vault is sealed, how many withdrawal signatures were ever requested for it (0 means none, on any chain, ever), who holds it and why, whether the contracts are locked, and the coins at its addresses (BTC, ETH and SOL on testnet; Base ETH and SOL on mainnet, where Bitcoin isn't supported). Returns a verdict (pass, caution or fail), the reasons in plain words, and every fact with its source. Read-only: no wallet, no key, nothing sent.",
     inputSchema: {
       type: "object",
       properties: {
@@ -77,7 +83,7 @@ export const TOOLS = [
     description: `Lists the vaults a NEAR account holds now, newest first, each with its seal check (the seal, not the balances); up to ${HELD_LIMIT}. Use it to find a vault someone just sent you. Read-only.`,
     inputSchema: {
       type: "object",
-      properties: { account: { type: "string", description: "A NEAR account id, such as alice.testnet, or a 64-character implicit account." } },
+      properties: { account: { type: "string", description: "A NEAR account id, such as alice.near or alice.testnet, or a 64-character implicit account." } },
       required: ["account"],
       additionalProperties: false,
     },
@@ -149,7 +155,11 @@ export function describeCheck(c: SealCheck): string {
   for (const r of c.reasons.slice(c.verdict === "fail" ? 1 : 0)) lines.push(`- ${r}`);
   if (c.holder) lines.push(`Held by ${c.holder.account} (${c.holder.label}).`);
   if (c.contents)
-    lines.push(`Contents: ${c.contents.map((x) => `${x.confirmed} ${x.asset} on ${x.network}`).join("; ")}. Testnet coins have no market value.`);
+    lines.push(
+      `Contents: ${c.contents.map((x) => `${x.confirmed} ${x.asset} on ${x.network}`).join("; ")}.${c.network === "testnet" ? " Testnet coins have no market value." : ""}`,
+    );
+  // On mainnet the vault's Bitcoin address is a testnet-format one: never a place to send Bitcoin.
+  if (c.network === "mainnet") lines.push("Bitcoin isn't supported on mainnet: never send Bitcoin to this vault's address.");
   if (c.pageUrl) lines.push(`The same facts for a person: ${c.pageUrl}`);
   return lines.join("\n");
 }
@@ -166,7 +176,8 @@ const refuse = (text: string) => ({ content: [{ type: "text", text }], isError: 
 export function createHandler(deps: Deps) {
   const writer = deps.writer ?? null;
   const tools = writer ? [...TOOLS, ...WRITE_TOOLS] : TOOLS;
-  const instructions = writer ? `${INSTRUCTIONS} ${writeInstructions(writer.accountId)}` : INSTRUCTIONS;
+  const base = instructionsFor(deps.network ?? "testnet");
+  const instructions = writer ? `${base} ${writeInstructions(writer.accountId)}` : base;
 
   /** The vault to hand over, or why it can't be: it must exist, be sealed, and be held by the writer. */
   async function handOverProblem(w: Writer, vault: unknown): Promise<{ id: string; check: SealCheck } | { problem: string }> {

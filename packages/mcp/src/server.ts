@@ -3,7 +3,9 @@
  * else goes to stderr, because stdout belongs to the protocol. Start it with bin/bearer-mcp.mjs.
  *
  * Environment, all optional:
- * - BEARER_CONTRACT (default bearer.testnet) and BEARER_NEAR_RPC;
+ * - BEARER_NETWORK: testnet (the default) or mainnet. Mainnet is read-only: check_vault and
+ *   vaults_held_by read bearervault.near, and the server refuses to start with BEARER_ACCOUNT_ID set;
+ * - BEARER_CONTRACT (default: the network's) and BEARER_NEAR_RPC;
  * - BEARER_ACCOUNT_ID turns on the write tools (create_vault, transfer_vault, send_as_link), acting
  *   for that testnet account. Its key comes from BEARER_PRIVATE_KEY, or from
  *   ~/.near-credentials/testnet/<account>.json. Without it, the server is read-only.
@@ -11,28 +13,30 @@
 import { createInterface } from "node:readline";
 import { TESTNET_ENDPOINTS } from "@bearervault/sdk";
 import { checkSeal, vaultsHeldBy, type SealCheckOptions } from "@bearervault/sdk/seal";
+import { configFromEnv, type ServerConfig } from "./config";
 import { createHandler, type Writer } from "./protocol";
 import { assertTestnetRpc, createWriter, loadSigner } from "./writer";
 
-const contractId = process.env.BEARER_CONTRACT || "bearer.testnet";
-const endpoints = process.env.BEARER_NEAR_RPC ? { near: process.env.BEARER_NEAR_RPC } : undefined;
-
+let config: ServerConfig;
 let writer: Writer | null = null;
 try {
+  config = configFromEnv(process.env);
   const signer = loadSigner(process.env);
   if (signer) {
-    const rpcUrl = endpoints?.near ?? TESTNET_ENDPOINTS.near;
+    const rpcUrl = config.endpoints?.near ?? TESTNET_ENDPOINTS.near;
     await assertTestnetRpc(rpcUrl);
-    writer = createWriter({ signer, contractId, rpcUrl });
+    writer = createWriter({ signer, contractId: config.contractId, rpcUrl });
   }
 } catch (e) {
   process.stderr.write(`bearer-mcp: ${(e as Error).message}\n`);
   process.exit(1);
 }
 
+const { network, contractId, endpoints } = config;
 const { handleLine } = createHandler({
-  checkSeal: (id: string, opts?: SealCheckOptions) => checkSeal(id, { ...opts, contractId, endpoints }),
-  vaultsHeldBy: (account: string) => vaultsHeldBy(account, { contractId, endpoints }),
+  network,
+  checkSeal: (id: string, opts?: SealCheckOptions) => checkSeal(id, { ...opts, network, contractId, endpoints }),
+  vaultsHeldBy: (account: string) => vaultsHeldBy(account, { network, contractId, endpoints }),
   writer,
 });
 
@@ -55,5 +59,5 @@ lines.on("close", () => void Promise.all(pending).then(() => process.exit(0)));
 process.stderr.write(
   writer
     ? `bearer-mcp: vaults on ${contractId}; writes act for ${writer.accountId}\n`
-    : `bearer-mcp: checking vaults on ${contractId}, read-only (set BEARER_ACCOUNT_ID to act for an account)\n`,
+    : `bearer-mcp: checking vaults on ${contractId} (${network}), read-only${network === "testnet" ? " (set BEARER_ACCOUNT_ID to act for an account)" : ""}\n`,
 );

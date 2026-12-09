@@ -16,7 +16,8 @@ vault and hand one over: to an account, or as a Bearer link for someone without 
 | `transfer_vault` | Hands a sealed vault the account holds to another NEAR account, and returns the receiver's seal check |
 | `send_as_link` | Puts a sealed vault the account holds into a new Bearer link (`https://bearervault.xyz/claim#…`) with 0.2 NEAR for the receiver's fees, and returns the link |
 
-The first two read public data only: NEAR testnet's RPC and the vault's chains' public endpoints.
+The first two read public data only: NEAR's RPC (testnet, or mainnet with `BEARER_NETWORK`) and the
+vault's chains' public endpoints.
 The last three exist only when `BEARER_ACCOUNT_ID` is set; without it the server has no key and
 nothing that sends. The checks come from `@bearervault/sdk/seal`, the signing from `@bearervault/sdk/link`; the
 protocol is `src/protocol.ts`, with no dependencies but the SDK, and the key stays in `src/writer.ts`.
@@ -27,6 +28,12 @@ Needs Node 20 or later. Claude Code, read-only:
 
 ```bash
 claude mcp add bearer -- npx -y @bearervault/mcp
+```
+
+Checking vaults on NEAR mainnet (`bearervault.near`), read-only:
+
+```bash
+claude mcp add bearer -e BEARER_NETWORK=mainnet -- npx -y @bearervault/mcp
 ```
 
 Acting for a testnet account whose key near-cli saved in `~/.near-credentials/testnet/`:
@@ -55,7 +62,11 @@ the TypeScript source.
 
 Environment, all optional:
 
-- `BEARER_CONTRACT` (default `bearer.testnet`) and `BEARER_NEAR_RPC`.
+- `BEARER_NETWORK`: `testnet` (the default) or `mainnet`. On mainnet the two read tools check
+  `bearervault.near`, where a vault holds Base ETH and SOL, and tell the agent never to send Bitcoin
+  to a vault's address: the locked build supports Bitcoin on testnet only. Mainnet is read-only: the
+  server won't start with `BEARER_ACCOUNT_ID` set.
+- `BEARER_CONTRACT` (default: the network's) and `BEARER_NEAR_RPC`.
 - `BEARER_ACCOUNT_ID` turns on the three write tools, acting for that account.
 - `BEARER_PRIVATE_KEY` (`ed25519:…`) is that account's key. Without it, the key is read from
   `~/.near-credentials/testnet/<account>.json`, where near-cli keeps it.
@@ -65,7 +76,7 @@ Use an account made for the agent, holding only what you'd let it give away.
 ## What the write tools won't do
 
 They're testnet only: the server refuses to start with a key for a contract that isn't a `.testnet`
-account.
+account, with an RPC that doesn't answer as testnet, or with `BEARER_NETWORK=mainnet`.
 
 Before anything is signed, a handover is refused if:
 - the vault is opened (opened vaults never change hands);

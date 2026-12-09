@@ -2,7 +2,7 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.successaje/bearer",
   "title": "Bearer vaults",
-  "description": "Check a Bearer vault's seal before accepting it, and mint or hand over vaults on NEAR testnet.",
+  "description": "Check a Bearer vault's seal before accepting it, on NEAR mainnet or testnet; mint on testnet.",
   "websiteUrl": "https://bearervault.xyz",
   "repository": {
     "url": "https://github.com/successaje/bearer",
@@ -15,20 +15,32 @@
       "mimeType": "image/svg+xml"
     }
   ],
-  "version": "0.2.1",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "@bearervault/mcp",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
+          "name": "BEARER_NETWORK",
+          "description": "testnet (the default) or mainnet. On mainnet the server only reads, from bearervault.near, and won't start with BEARER_ACCOUNT_ID set.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string",
+          "default": "testnet",
+          "choices": [
+            "testnet",
+            "mainnet"
+          ]
+        },
+        {
           "name": "BEARER_ACCOUNT_ID",
-          "description": "A NEAR testnet account to act for. Turns on create_vault, transfer_vault and send_as_link; without it the server only reads.",
+          "description": "A NEAR testnet account to act for. Turns on create_vault, transfer_vault and send_as_link (testnet only); without it the server only reads.",
           "isRequired": false,
           "isSecret": false,
           "format": "string"
@@ -42,15 +54,14 @@
         },
         {
           "name": "BEARER_CONTRACT",
-          "description": "The Bearer contract to read and act on.",
+          "description": "The Bearer contract to read and act on. Default: the network's, bearer.testnet or bearervault.near.",
           "isRequired": false,
           "isSecret": false,
-          "format": "string",
-          "default": "bearer.testnet"
+          "format": "string"
         },
         {
           "name": "BEARER_NEAR_RPC",
-          "description": "A NEAR testnet JSON-RPC endpoint, in place of the default public one.",
+          "description": "A NEAR JSON-RPC endpoint for the network, in place of the default public one.",
           "isRequired": false,
           "isSecret": false,
           "format": "string"

@@ -79,9 +79,11 @@ old price.
 1. **Offers expire:** at most 7 days, chosen by the seller.
 2. **Cancel burns the nonce:** the seller signs a second message with the offer's own nonce and no
    intents, and their wallet executes it. The Verifier marks the nonce used, so the offer can never
-   settle. **To prove first:** that the Verifier accepts a signed message with an empty list of
-   intents, in the sandbox against its own wasm, which `contracts/tests/intents.test.ts` already
-   runs.
+   settle. **Proven in the sandbox on 9 Dec**, against the Verifier's own wasm
+   (`contracts/tests/intents.test.ts`, "cancelling an open offer"): the Verifier accepts a signed
+   message with no intents and marks its nonce used; the cancelled offer is then refused, even
+   after the vault is withdrawn and deposited again. A control test shows the danger is real: an
+   offer that isn't cancelled settles after that same round trip.
 3. **Then the vault comes back** to the seller (`nft_withdraw`), and the SocialDB entry is deleted.
 
 Removing the signing key from the Verifier also voids an offer, but voids every offer signed with
@@ -178,8 +180,7 @@ wallet would still show what it signs, and the Verifier settles both halves or n
 
 In order, each step checked before the next:
 
-1. **Prove the cancel (D4)** in the sandbox against the Verifier's wasm: a signed message with the
-   offer's nonce and no intents, executed, then the offer refused.
+1. **Prove the cancel (D4).** Done on 9 Dec: four sandbox tests against the Verifier's wasm.
 2. **SDK 0.5.0:** an offer's format and its checks (`verifyOffer`, the five checks above), the
    cancel message, `ftWithdrawCall`, and the USDC storage check, with unit tests.
 3. **The `/mainnet` area, read-only:** mainnet vault pages and the open-offers list, with no

@@ -329,4 +329,71 @@ describe("selling a sealed vault through NEAR Intents, in a sandbox", () => {
       expect(await intentsBalance(alice, vaultToken())).toBe(0n);
     });
   });
+
+  /**
+   * docs/INTENTS_SALE.md, D4. A seller's signed offer stays valid until its deadline, and the
+   * Verifier has no call to retire a nonce. Withdrawing the vault only pauses an offer: deposit the
+   * vault again and anyone holding a copy could settle it. The proposed cancel: the seller signs a
+   * message with the offer's own nonce and no intents, and executes it, so the nonce is used.
+   */
+  describe("cancelling an open offer", () => {
+    let id: string;
+    let sellerKey: Signer;
+    let buyerKey: Signer;
+    let offerNonce: Uint8Array;
+    let offer: SignedNep413Intent;
+    const vaultToken = () => nftTokenId(bearer.accountId, id);
+    const sale = () => vaultSaleIntents({ vaultContract: bearer.accountId, tokenId: id, payToken: usdc.accountId, price: PRICE, feePips: FEE_PIPS });
+    const nonceUsed = (n: Uint8Array) =>
+      view<boolean>(intents.accountId, "is_nonce_used", { account_id: alice.accountId, nonce: Buffer.from(n).toString("base64") });
+
+    beforeAll(async () => {
+      id = await createVault(alice);
+      sellerKey = await newSigner(alice);
+      buyerKey = await newSigner(bob);
+      await send(alice, bearer.accountId, depositVaultCall(id, undefined, intents.accountId));
+      await until(() => intentsBalance(alice, vaultToken()), (b) => b === 1n);
+      await send(bob, usdc.accountId, depositFtCall(sale().buyerPays, undefined, intents.accountId));
+      await until(() => intentsBalance(bob, ftTokenId(usdc.accountId)), (b) => b >= sale().buyerPays);
+      offerNonce = newIntentNonce();
+      offer = sign(sellerKey, [sale().seller], { nonce: offerNonce });
+    });
+
+    it("burns the offer's nonce with an empty signed message", async () => {
+      expect(await nonceUsed(offerNonce)).toBe(false);
+      await send(alice, intents.accountId, executeIntentsCall([sign(sellerKey, [], { nonce: offerNonce })]));
+      expect(await nonceUsed(offerNonce)).toBe(true);
+      // Nothing moved: the vault is still in the seller's Intents balance, sealed.
+      expect(await intentsBalance(alice, vaultToken())).toBe(1n);
+      expect(await vault(id)).toMatchObject({ owner_id: intents.accountId, state: { kind: "sealed" }, signatures_requested: 0 });
+    });
+
+    it("then refuses the cancelled offer, even with a buyer's half that would settle it", async () => {
+      const before = await intentsBalance(bob, ftTokenId(usdc.accountId));
+      await expectPanic(send(carol, intents.accountId, executeIntentsCall([offer, sign(buyerKey, [sale().buyer])])), "nonce");
+      expect(await intentsBalance(alice, vaultToken())).toBe(1n);
+      expect(await intentsBalance(bob, vaultToken())).toBe(0n);
+      expect(await intentsBalance(bob, ftTokenId(usdc.accountId))).toBe(before);
+    });
+
+    it("keeps refusing it after the vault is withdrawn and deposited again", async () => {
+      await send(alice, intents.accountId, withdrawVaultCall(bearer.accountId, id, alice.accountId));
+      await until(() => vault(id), (v) => v.owner_id === alice.accountId);
+      await send(alice, bearer.accountId, depositVaultCall(id, undefined, intents.accountId));
+      await until(() => intentsBalance(alice, vaultToken()), (b) => b === 1n);
+      await expectPanic(send(carol, intents.accountId, executeIntentsCall([offer, sign(buyerKey, [sale().buyer])])), "nonce");
+      expect(await intentsBalance(alice, vaultToken())).toBe(1n);
+    });
+
+    it("shows why the cancel is needed: an offer not cancelled settles after the same round trip", async () => {
+      const live = sign(sellerKey, [sale().seller]);
+      await send(alice, intents.accountId, withdrawVaultCall(bearer.accountId, id, alice.accountId));
+      await until(() => vault(id), (v) => v.owner_id === alice.accountId);
+      await send(alice, bearer.accountId, depositVaultCall(id, undefined, intents.accountId));
+      await until(() => intentsBalance(alice, vaultToken()), (b) => b === 1n);
+      await send(carol, intents.accountId, executeIntentsCall([live, sign(buyerKey, [sale().buyer])]));
+      expect(await intentsBalance(bob, vaultToken())).toBe(1n);
+      expect(await intentsBalance(alice, vaultToken())).toBe(0n);
+    });
+  });
 });

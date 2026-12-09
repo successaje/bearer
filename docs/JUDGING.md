@@ -73,7 +73,7 @@ as it was.
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;
-- 126 sandbox tests in 10 files;
+- 130 sandbox tests in 10 files;
 - 112 unit tests for the web app, SDK and MCP server.
 
 ## Five checks: do X, see Y

@@ -24,7 +24,8 @@ protocol is `src/protocol.ts`, with no dependencies but the SDK, and the key sta
 
 ## Run it
 
-Needs Node 20 or later. Claude Code, read-only:
+In the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.successaje/bearer`, so
+clients that browse it can add the server by name. Needs Node 20 or later. Claude Code, read-only:
 
 ```bash
 claude mcp add bearer -- npx -y @bearervault/mcp

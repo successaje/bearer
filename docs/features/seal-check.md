@@ -24,8 +24,9 @@ check makes that one fact portable: the same check, in four forms, for whoever n
   seal, never the balances, so it can't go stale in a way that matters: a seal only breaks once.
   A vault's Technical tab gives it as Markdown or HTML, linked to the vault's page.
 - **Two tools for AI agents.** `packages/mcp` is an MCP server, on npm as `@bearervault/mcp`
-  (`npx -y @bearervault/mcp`), with `check_vault` and `vaults_held_by`, so an agent accepting
-  value from someone it doesn't know runs the same check a person would
+  (`npx -y @bearervault/mcp`) and in the MCP Registry as `io.github.successaje/bearer`, with
+  `check_vault` and `vaults_held_by`, so an agent accepting value from someone it doesn't know runs
+  the same check a person would, on testnet or, with `BEARER_NETWORK=mainnet`, on mainnet
   ([packages/mcp/README.md](../../packages/mcp/README.md)). Given a testnet account to act for,
   the same server also creates vaults and hands them over; every handover is checked first with
   this same seal check.

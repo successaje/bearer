@@ -196,8 +196,12 @@ In order, each step checked before the next:
    discovery, `ftWithdrawCall` and the USDC storage check. 17 unit tests; 4 sandbox tests against
    the Verifier's wasm (check, simulate, settle and withdraw; cancel; discovery; a tampered price);
    and a read-only run against mainnet's `intents.near` and SocialDB.
-3. **The `/mainnet` area, read-only:** mainnet vault pages and the open-offers list, with no
-   buttons that sign. It can ship on its own.
+3. **The `/mainnet` area, read-only.** Built on 9 Dec, on `next`: `/mainnet` reads the contract's
+   keys and code hash, every vault with its seal, and the open offers (each checked as a buyer
+   would); `/mainnet/v/<id>` shows a vault's seal, what it holds on Base and Solana, and who has held
+   it. No wallet connects there: the header shows "Mainnet · read-only" instead. Testing it in a
+   browser found that Solana's own public endpoint refuses browsers, so the SDK reads Solana mainnet
+   through PublicNode.
 4. **Sell and Buy,** behind the price cap, against the sandbox first, then a read-only check
    against the real Verifier with throwaway keys, as the script's `check` did.
 5. **One real trade through the site,** run by the owner with small amounts, every transaction

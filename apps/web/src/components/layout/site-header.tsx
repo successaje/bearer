@@ -4,7 +4,7 @@ import { Dialog } from "radix-ui";
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeMenu } from "@/components/theme/theme-controls";
@@ -35,6 +35,44 @@ function NetworkPill({ className }: { className?: string }) {
       Testnet
       {IS_SIMULATED ? <span className="hidden font-normal opacity-80 xl:inline">· simulated</span> : null}
     </span>
+  );
+}
+
+/** On /mainnet: the network those pages read, and that they only read. */
+function MainnetPill({ className }: { className?: string }) {
+  return (
+    <span
+      title="These pages read NEAR mainnet and never ask your wallet for anything."
+      className={cn(
+        "inline-flex h-7 items-center gap-1.5 rounded-full border border-info/35 bg-info/10 px-2.5 text-[12px] font-medium text-info",
+        className,
+      )}
+    >
+      <span aria-hidden className="size-1.5 rounded-full bg-info" />
+      Mainnet · read-only
+    </span>
+  );
+}
+
+function OnMainnet({ mainnet, other }: { mainnet: ReactNode; other: ReactNode }) {
+  const pathname = usePathname();
+  return pathname === "/mainnet" || pathname?.startsWith("/mainnet/") ? mainnet : other;
+}
+
+/** The testnet pill and wallet everywhere but /mainnet, where nothing signs. Suspends like NavLinks. */
+function NetworkSwitch({ className }: { className?: string }) {
+  return (
+    <Suspense fallback={<NetworkPill className={className} />}>
+      <OnMainnet mainnet={<MainnetPill className={className} />} other={<NetworkPill className={className} />} />
+    </Suspense>
+  );
+}
+
+function WalletSwitch() {
+  return (
+    <Suspense fallback={null}>
+      <OnMainnet mainnet={null} other={<WalletButton />} />
+    </Suspense>
   );
 }
 
@@ -100,8 +138,8 @@ function MobileMenu() {
             <NavLinks onNavigate={() => setOpen(false)} />
           </nav>
           <div className="mt-5 flex items-center justify-between border-t border-line pt-5">
-            <WalletButton />
-            <NetworkPill />
+            <WalletSwitch />
+            <NetworkSwitch />
           </div>
         </Dialog.Content>
       </Dialog.Portal>
@@ -118,11 +156,11 @@ export function SiteHeader() {
           <NavLinks />
         </nav>
         <div className="ml-auto flex items-center gap-2">
-          <NetworkPill className="hidden sm:inline-flex" />
+          <NetworkSwitch className="hidden sm:inline-flex" />
           <ThemeMenu />
           <NotificationBell />
           <div className="hidden lg:block">
-            <WalletButton />
+            <WalletSwitch />
           </div>
           <MobileMenu />
         </div>

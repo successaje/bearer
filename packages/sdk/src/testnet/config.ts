@@ -39,7 +39,9 @@ export const MAINNET_ENDPOINTS: TestnetEndpoints = {
   nearArchival: "https://archival-rpc.mainnet.fastnear.com",
   esplora: "https://blockstream.info/api",
   evm: "https://mainnet.base.org",
-  solana: "https://api.mainnet-beta.solana.com",
+  // Solana's own public endpoint (api.mainnet-beta.solana.com) refuses requests from browsers with a 403;
+  // PublicNode's answers them, so a page can read a vault's SOL itself.
+  solana: "https://solana-rpc.publicnode.com",
   nearblocks: "https://api.nearblocks.io/v3",
   network: "mainnet",
 };

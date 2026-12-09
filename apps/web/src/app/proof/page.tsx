@@ -77,6 +77,10 @@ export default function ProofPage() {
             . Solana&apos;s leg isn&apos;t run yet. Bitcoin is left out: that build shows and accepts only testnet4 addresses and wasn&apos;t made
             for mainnet Bitcoin, which waits for a new, audited build.
           </p>
+          <Link href="/mainnet" className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] font-medium text-accent hover:underline">
+            See every mainnet vault, live
+            <ArrowRight className="size-3.5" />
+          </Link>
         </div>
       </Section>
 

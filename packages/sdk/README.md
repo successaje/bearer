@@ -58,6 +58,8 @@ isn't sent twice.
 - `@bearervault/sdk/offers`, new: everything a site needs to sell and buy a sealed vault through
   NEAR Intents, with no server and no key of its own.
 - `ftWithdrawCall` and `ftStorageDepositCall` in `@bearervault/sdk/intents`.
+- Mainnet reads Solana through PublicNode (`solana-rpc.publicnode.com`): Solana's own public
+  endpoint refuses browsers.
 
 ### What changed in 0.4.0
 

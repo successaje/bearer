@@ -126,7 +126,9 @@ formulas over 2,000 cases.
 ## What's not done yet
 
 - **Selling from the site.** The hosted site runs on testnet, and NEAR Intents runs only on
-  mainnet. The SDK's sale has now run on mainnet; the site's part can show that trade's live state.
+  mainnet. The SDK's sale has now run on mainnet; how the site would offer it, as Sell and Buy
+  buttons with no Bearer server or key in the path, is designed in
+  [INTENTS_SALE.md](../INTENTS_SALE.md).
 
 ## Limits
 

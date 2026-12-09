@@ -66,6 +66,7 @@ as it was.
 | 7 Dec | A guide for wallets, with its code run on testnet | `cd858ef` |
 | 9 Dec | `@bearervault/sdk` 0.4.0: mainnet as well as testnet, and a time limit on every request | `e48ffae` |
 | 9 Dec | The spec as a proposed NEP, in NEAR's template, for discussion before it's submitted | `2d1385d` |
+| 9 Dec | `@bearervault/mcp` 0.3.0: checks vaults on mainnet too, read-only | `1682294` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;

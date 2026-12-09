@@ -67,6 +67,7 @@ as it was.
 | 9 Dec | `@bearervault/sdk` 0.4.0: mainnet as well as testnet, and a time limit on every request | `e48ffae` |
 | 9 Dec | The spec as a proposed NEP, in NEAR's template, for discussion before it's submitted | `2d1385d` |
 | 9 Dec | `@bearervault/mcp` 0.3.0: checks vaults on mainnet too, read-only; listed in the MCP Registry as `io.github.successaje/bearer` | `1682294` |
+| 9 Dec | Submitted to NEAR as a draft NEP: [near/NEPs#671](https://github.com/near/NEPs/pull/671), discussed in [#670](https://github.com/near/NEPs/discussions/670) | `578daf3` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;

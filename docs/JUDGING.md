@@ -71,6 +71,7 @@ as it was.
 | 9 Dec | A vault paid as a prize by another contract: Bakeoff (same team lead) escrowed funded vault No. 0062 and handed it to the winner of a TEE-scored challenge, sealed with 0 signatures ([Bakeoff#49](https://github.com/successaje/bakeoff/pull/49)) | `2670f9b` |
 | 9 Dec | A design for selling through NEAR Intents from the site (not built) | `936ed62` |
 | 9 Dec | The design's first step proven: cancelling an Intents offer by burning its nonce, four sandbox tests against the Verifier's own wasm | `5b8bfce` |
+| 9 Dec | `@bearervault/sdk` 0.5.0: offers to sell a sealed vault through NEAR Intents, tested against the Verifier's wasm and read-only on mainnet | `f81f90f` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;

@@ -18,11 +18,29 @@ this is the only way to run it without mainnet.
 account it's deployed to reports the same hash.
 
 When `intents.near` is upgraded, `node fixtures/fetch-intents.mjs` reads the new code, and writes
-it only if it hashes to the code hash the chain reports. Then update the hash in the test and here,
+it only if it hashes to the code hash the chain reports (it takes another account and file too, as
+below). Then update the hash in the test and here,
 and run the test again.
 
 This file is third-party code, used only inside the sandbox. The repository it's built from,
 near/intents, is published under the MIT License.
+
+## `social_db.wasm`
+
+SocialDB, exactly as deployed at `social.near` on mainnet, where sellers publish offers
+(`<seller>/bearer/offers/<vault>`). `intents.test.ts` runs the site's batches against it, so the
+storage deposit a first-time seller attaches is tested against SocialDB's own rules.
+
+| | |
+|---|---|
+| Source | [NearSocial/social-db](https://github.com/NearSocial/social-db) 0.12.0 (`get_version`) |
+| Read from | `social.near` on mainnet, `view_code`, at block 228,446,900 |
+| Size | 320,180 bytes |
+| Code hash (NEAR's, base58 SHA-256) | `B5Yf5EquM36fGu3JNAD2K83fT6L4dpzcx8mYLnkjJJbS` |
+| SHA-256 (hex) | `95befc8e058e5ec3267a0e5d4ca88a4a365636d3074c801f4fbe195266796619` |
+
+Re-read it with `node fixtures/fetch-intents.mjs social.near social_db.wasm`. SocialDB is released
+into the public domain (its repository's LICENSE).
 
 ## `tla_*.wasm`
 

@@ -56,7 +56,11 @@ isn't sent twice.
 ### What changed in 0.5.0
 
 - `@bearervault/sdk/offers`, new: everything a site needs to sell and buy a sealed vault through
-  NEAR Intents, with no server and no key of its own.
+  NEAR Intents, with no server and no key of its own. The transactions behind each button come
+  ready for a wallet's `signAndSendTransactions`, leaving out any step already done:
+  `listingTransactions`, `cancelTransactions`, `takeBackTransactions`, `purchaseFunding` and
+  `purchaseTransactions`, and `cashOutTransactions`. Each runs in a sandbox against the code
+  deployed at `intents.near` and `social.near`.
 - `ftWithdrawCall` and `ftStorageDepositCall` in `@bearervault/sdk/intents`.
 - Mainnet reads Solana through PublicNode (`solana-rpc.publicnode.com`): Solana's own public
   endpoint refuses browsers.

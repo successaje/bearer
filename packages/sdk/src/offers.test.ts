@@ -3,20 +3,29 @@ import { base58, base64, hex } from "@scure/base";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { nep413Hash, vaultSaleIntents } from "./intents";
 import {
+  SOCIAL_DB_MIN_STORAGE,
   buyerHalfToSign,
   cancelToSign,
+  cancelTransactions,
+  cashOutTransactions,
   checkOffer,
   completeBuyerHalf,
+  completeCancel,
   completeOffer,
   ftStorageNeeded,
+  listingTransactions,
+  offerStorageDeposit,
   offerKey,
   offerProblems,
   offerToSign,
   parseOffer,
   publishOfferCall,
+  purchaseFunding,
+  purchaseTransactions,
   readOffers,
   removeOfferCall,
   simulateSale,
+  takeBackTransactions,
   type ToSign,
   type VaultOffer,
 } from "./offers";
@@ -275,5 +284,155 @@ describe("getting paid", () => {
       }),
     );
     expect(await ftStorageNeeded({ token: "usdc.near", accountId: "seller.near" })).toBe(1_250_000_000_000_000_000_000n);
+  });
+});
+
+/** A fake of mainnet's NEAR RPC answering `<contract>.<method>` from a table; anything else fails the test. */
+function chain(views: Record<string, (args: Record<string, unknown>) => unknown>) {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: string, init?: RequestInit) => {
+      const p = JSON.parse(String(init?.body)).params;
+      const answer = views[`${p.account_id}.${p.method_name}`];
+      if (!answer) throw new Error(`unexpected ${p.account_id}.${p.method_name}`);
+      const v = answer(JSON.parse(new TextDecoder().decode(base64.decode(p.args_base64))));
+      return new Response(JSON.stringify({ result: { result: Array.from(new TextEncoder().encode(JSON.stringify(v))) } }));
+    }),
+  );
+}
+const sellerKeyText = `ed25519:${base58.encode(seller.publicKey)}`;
+const methods = (txs: { receiverId: string; calls: { methodName: string }[] }[]) => txs.map((t) => `${t.receiverId}: ${t.calls.map((c) => c.methodName).join(", ")}`);
+
+describe("the transactions behind each button", () => {
+  it("lists from scratch: registers the key, deposits the vault, publishes with SocialDB's first-write minimum", async () => {
+    const offer = makeOffer();
+    chain({
+      "intents.near.public_keys_of": () => [],
+      "bearervault.near.nft_token": () => ({ token_id: "2", owner_id: "seller.near" }),
+      "intents.near.mt_balance_of": (a) => (expect(a).toEqual({ account_id: "seller.near", token_id: "nep171:bearervault.near:2" }), "0"),
+      "social.near.storage_balance_of": () => null,
+    });
+    const txs = await listingTransactions(offer);
+    expect(methods(txs)).toEqual(["intents.near: add_public_key", "bearervault.near: nft_transfer_call", "social.near: set"]);
+    expect(txs[0].calls[0].args).toEqual({ public_key: sellerKeyText });
+    expect(txs[1].calls[0].args).toEqual({ receiver_id: "intents.near", token_id: "2", msg: "" });
+    expect(txs[2].calls[0].deposit).toBe(SOCIAL_DB_MIN_STORAGE);
+    expect(txs.every((t) => t.purpose.length > 0)).toBe(true);
+  });
+
+  it("lists again with only what's missing: a vault already in Intents, a key and storage already there", async () => {
+    const offer = makeOffer();
+    chain({
+      "intents.near.public_keys_of": () => [sellerKeyText],
+      "bearervault.near.nft_token": () => ({ token_id: "2", owner_id: "intents.near" }),
+      "intents.near.mt_balance_of": () => "1",
+      "social.near.storage_balance_of": () => ({ total: "50000000000000000000000", available: "30000000000000000000000" }),
+    });
+    const txs = await listingTransactions(offer);
+    expect(methods(txs)).toEqual(["social.near: set"]);
+    expect(txs[0].calls[0].deposit).toBe(0n);
+  });
+
+  it("tops up SocialDB storage by the difference when it covers part of the offer", async () => {
+    const offer = makeOffer();
+    chain({
+      "intents.near.public_keys_of": () => [sellerKeyText],
+      "bearervault.near.nft_token": () => ({ token_id: "2", owner_id: "intents.near" }),
+      "intents.near.mt_balance_of": () => "1",
+      "social.near.storage_balance_of": () => ({ total: "20000000000000000000000", available: "1000" }),
+    });
+    const [tx] = await listingTransactions(offer);
+    expect(tx.calls[0].deposit).toBe(offerStorageDeposit(offer) - 1000n);
+  });
+
+  it("refuses to list a vault the seller holds neither on the contract nor in Intents", async () => {
+    chain({
+      "intents.near.public_keys_of": () => [sellerKeyText],
+      "bearervault.near.nft_token": () => ({ token_id: "2", owner_id: "someone.near" }),
+      "intents.near.mt_balance_of": () => "0",
+      "social.near.storage_balance_of": () => null,
+    });
+    await expect(listingTransactions(makeOffer())).rejects.toThrow(/ERR_NOT_HOLDER/);
+  });
+
+  it("cancels and takes the vault back in one transaction on the Verifier, then removes the offer", () => {
+    const offer = makeOffer();
+    const t = cancelToSign(offer, { now: NOW });
+    const signedCancel = completeCancel(t, signWith(seller, t));
+    const txs = cancelTransactions(offer, signedCancel);
+    expect(methods(txs)).toEqual(["intents.near: execute_intents, nft_withdraw", "social.near: set"]);
+    expect(txs[0].calls[0].args).toEqual({ signed: [signedCancel] });
+    expect(txs[0].calls[1].args).toEqual({ token: "bearervault.near", receiver_id: "seller.near", token_id: "2" });
+    expect(txs[1].calls[0]).toEqual(removeOfferCall("seller.near", "2"));
+    expect(methods(cancelTransactions(offer, signedCancel, { takeBack: false }))).toEqual(["intents.near: execute_intents", "social.near: set"]);
+  });
+
+  it("takes a vault back out of Intents on its own", () => {
+    const [tx] = takeBackTransactions({ accountId: "seller.near", tokenId: "2" });
+    expect(tx.receiverId).toBe("intents.near");
+    expect(tx.calls[0].args).toEqual({ token: "bearervault.near", receiver_id: "seller.near", token_id: "2" });
+  });
+
+  it("funds a purchase with only the shortfall, and says when the wallet can't cover it", async () => {
+    const offer = makeOffer();
+    const buyer = key();
+    const buyerPays = vaultSaleIntents({ vaultContract: "bearervault.near", tokenId: "2", payToken: offer.payToken, price: PRICE, feePips: 1n }).buyerPays;
+    const views = (inIntents: string, inWallet: string, keys: string[]) =>
+      chain({
+        "intents.near.public_keys_of": () => keys,
+        "intents.near.mt_balance_of": (a) => (expect(a.token_id).toBe(`nep141:${offer.payToken}`), inIntents),
+        [`${offer.payToken}.ft_balance_of`]: (a) => (expect(a.account_id).toBe("buyer.near"), inWallet),
+      });
+
+    views("1000000", "5000000", []);
+    const f = await purchaseFunding(offer, { buyer: "buyer.near", publicKey: buyer.publicKey, buyerPays });
+    expect(methods(f.transactions)).toEqual(["intents.near: add_public_key", `${offer.payToken}: ft_transfer_call`]);
+    expect(f.topUp).toBe(buyerPays - 1_000_000n);
+    expect(f.transactions[1].calls[0].args).toEqual({ receiver_id: "intents.near", amount: (buyerPays - 1_000_000n).toString(), msg: "" });
+    expect(f.enough).toBe(true);
+
+    views("0", "2000000", [`ed25519:${base58.encode(buyer.publicKey)}`]);
+    const short = await purchaseFunding(offer, { buyer: "buyer.near", publicKey: buyer.publicKey, buyerPays });
+    expect(short.enough).toBe(false);
+    expect(short.inWallet).toBe(2_000_000n);
+
+    views(buyerPays.toString(), "0", [`ed25519:${base58.encode(buyer.publicKey)}`]);
+    const ready = await purchaseFunding(offer, { buyer: "buyer.near", publicKey: buyer.publicKey, buyerPays });
+    expect(ready.transactions).toEqual([]);
+    expect(ready.enough).toBe(true);
+  });
+
+  it("settles both halves and brings the vault out to the buyer in one transaction", () => {
+    const offer = makeOffer();
+    const buyer = key();
+    const t = buyerHalfToSign(offer, { buyer: "buyer.near", feePips: 1n, now: NOW });
+    const half = completeBuyerHalf(t, signWith(buyer, t));
+    const [tx, ...rest] = purchaseTransactions(offer, half, { buyer: "buyer.near" });
+    expect(rest).toEqual([]);
+    expect(methods([tx])).toEqual(["intents.near: execute_intents, nft_withdraw"]);
+    expect(tx.calls[0].args).toEqual({ signed: [offer.signed, half] });
+    expect(tx.calls[1].args).toEqual({ token: "bearervault.near", receiver_id: "buyer.near", token_id: "2" });
+    expect(tx.calls.reduce((g, c) => g + c.gas, 0n)).toBeLessThanOrEqual(300n * 10n ** 12n);
+  });
+
+  it("cashes out everything held in Intents, registering with the token first if needed", async () => {
+    const views = (held: string, registered: boolean) =>
+      chain({
+        "intents.near.mt_balance_of": () => held,
+        [`17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1.storage_balance_of`]: () => (registered ? { total: "1", available: "0" } : null),
+        [`17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1.storage_balance_bounds`]: () => ({ min: "1250000000000000000000", max: null }),
+      });
+    views("2500000", false);
+    const out = await cashOutTransactions({ accountId: "seller.near" });
+    expect(out.amount).toBe(2_500_000n);
+    expect(methods(out.transactions)).toEqual(["17208628f84f5d6ad33f0da3bbbeb27ffcb398eac501a31bd6ad2011e36133a1: storage_deposit", "intents.near: ft_withdraw"]);
+    expect(out.transactions[0].calls[0].deposit).toBe(1_250_000_000_000_000_000_000n);
+
+    views("2500000", true);
+    expect(methods((await cashOutTransactions({ accountId: "seller.near" })).transactions)).toEqual(["intents.near: ft_withdraw"]);
+    views("0", true);
+    expect(await cashOutTransactions({ accountId: "seller.near" })).toEqual({ transactions: [], amount: 0n });
+    views("10", true);
+    await expect(cashOutTransactions({ accountId: "seller.near", amount: 11n })).rejects.toThrow(/ERR_AMOUNT/);
   });
 });

@@ -32,18 +32,27 @@ import {
   buyerHalfToSign,
   cancelCall,
   cancelToSign,
+  cancelTransactions,
+  cashOutTransactions,
   checkOffer,
   completeBuyerHalf,
   completeCancel,
   completeOffer,
   listedVaults,
+  listingTransactions,
+  offerKey,
   offerToSign,
+  purchaseFunding,
+  purchaseTransactions,
+  readOffers,
   saleCall,
   simulateSale,
+  takeBackTransactions,
+  type SaleTx,
   type ToSign,
 } from "@bearervault/sdk/offers";
 import { ftWithdrawCall } from "@bearervault/sdk/intents";
-import { Account } from "near-api-js";
+import { Account, actions } from "near-api-js";
 import { DEFAULT_PRIVATE_KEY, DEFAULT_PUBLIC_KEY, Sandbox } from "near-sandbox";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -51,6 +60,10 @@ const CONTRACTS = join(import.meta.dirname, "..");
 const VERIFIER_WASM = join(import.meta.dirname, "fixtures", "intents_verifier.wasm");
 /** `intents.near`'s code hash on mainnet when the fixture was read (block 227,692,567). */
 const INTENTS_NEAR_CODE_HASH = "BtA1BEFNS619KkvXFsgcpQ21Tb5yMm32aaUkn7xNothk";
+/** SocialDB as deployed at `social.near` (social-db 0.12.0), where offers are published. */
+const SOCIAL_WASM = join(import.meta.dirname, "fixtures", "social_db.wasm");
+/** `social.near`'s code hash on mainnet when the fixture was read (block 228,446,900). */
+const SOCIAL_NEAR_CODE_HASH = "B5Yf5EquM36fGu3JNAD2K83fT6L4dpzcx8mYLnkjJJbS";
 
 const NEAR = 10n ** 24n;
 const MILLI = 10n ** 21n;
@@ -496,5 +509,172 @@ describe("selling a sealed vault through NEAR Intents, in a sandbox", () => {
       expect(check.problems).toContain("What it signs isn't the sale it shows: this vault for this price, and nothing else.");
     });
 
+  });
+
+  describe("the site's buttons: each batch sent as a wallet sends it, against SocialDB's own code too", () => {
+    const walletSign = (k: Signer, t: ToSign) => ({ publicKey: k.publicKey, signature: ed25519.sign(nep413Hash(t.message, t.nonce, t.recipient), k.seed) });
+    let social: Account;
+    let erin: Account;
+    let frank: Account;
+    /** A wallet key for each, not yet registered with the Verifier: the batches must add it. */
+    let erinKey: Signer;
+    let frankKey: Signer;
+    const reads = () => ({ rpcUrl: sandbox.rpcUrl, verifier: intents.accountId, socialDb: social.accountId });
+    const offerReads = () => ({ rpcUrl: sandbox.rpcUrl, verifier: intents.accountId, socialDb: social.accountId, vaultContract: bearer.accountId });
+    const freshKey = (account: Account): Signer => {
+      const seed = ed25519.utils.randomSecretKey();
+      return { account, seed, publicKey: ed25519.getPublicKey(seed) };
+    };
+    const owner = async (id: string) => (await vault(id)).owner_id;
+
+    /** What a wallet's signAndSendTransactions does: each transaction in order, stopping at the first that fails. */
+    async function sendBatch(who: Account, txs: SaleTx[]) {
+      for (const t of txs) {
+        const o = (await who.signAndSendTransaction({
+          receiverId: t.receiverId,
+          actions: t.calls.map((c) => actions.functionCall(c.methodName, c.args as Record<string, unknown>, c.gas, c.deposit)),
+          waitUntil: "FINAL",
+        })) as unknown as { status: { Failure?: unknown } };
+        if (o.status.Failure) throw new Error(`${t.receiverId}: ${JSON.stringify(o.status.Failure)}`);
+      }
+    }
+    const shape = (txs: SaleTx[]) => txs.map((t) => `${t.receiverId.split(".")[0]}: ${t.calls.map((c) => c.methodName).join(", ")}`);
+
+    const sign = async (who: Signer, id: string, price = PRICE) => {
+      const t = offerToSign({
+        seller: who.account.accountId,
+        tokenId: id,
+        price,
+        deadline: new Date(Date.now() + 86_400_000),
+        vaultContract: bearer.accountId,
+        payToken: usdc.accountId,
+        verifier: intents.accountId,
+      });
+      return completeOffer(t, walletSign(who, t));
+    };
+
+    beforeAll(async () => {
+      social = await subAccount("social", 20n);
+      await social.deployContract(readFileSync(SOCIAL_WASM));
+      await social.callFunction({ contractId: social.accountId, methodName: "new", args: {} });
+      await social.callFunction({ contractId: social.accountId, methodName: "set_status", args: { status: "Live" } });
+      erin = await subAccount("erin", 20n);
+      frank = await subAccount("frank", 20n);
+      erinKey = freshKey(erin);
+      frankKey = freshKey(frank);
+      // The buyer holds the token in their wallet, nothing in Intents yet.
+      await register(frank, frank.accountId);
+      await bob.callFunction({ contractId: usdc.accountId, methodName: "ft_transfer", args: { receiver_id: frank.accountId, amount: (4n * PRICE).toString() }, deposit: ONE_YOCTO, gas: 30n * TGAS });
+    }, 120_000);
+
+    it("runs social.near's own code: the fixture hashes to its mainnet code hash", () => {
+      expect(base58(createHash("sha256").update(readFileSync(SOCIAL_WASM)).digest())).toBe(SOCIAL_NEAR_CODE_HASH);
+    });
+
+    it("lists, buys and cashes out: a first-time seller and buyer, every step from the batches", async () => {
+      const id = await createVault(erin);
+      const offer = await sign(erinKey, id);
+
+      // Sell: key, deposit and publish, with SocialDB's first-write minimum.
+      const listing = await listingTransactions(offer, reads());
+      expect(shape(listing)).toEqual(["intents: add_public_key", "bearer: nft_transfer_call", "social: set"]);
+      await sendBatch(erin, listing);
+      await until(() => intentsBalance(erin, nftTokenId(bearer.accountId, id)), (b) => b === 1n);
+      expect(await readOffers(offerReads())).toContainEqual(offer);
+      // Listed again, only the publish is left to do.
+      expect(shape(await listingTransactions(offer, reads()))).toEqual(["social: set"]);
+
+      // Buy: the check, the buyer's half, the funding, the simulation, the sale.
+      const check = await checkOffer(offer, { ...reads(), contents: false });
+      expect(check.problems).toEqual([]);
+      const t = buyerHalfToSign(offer, { buyer: frank.accountId, feePips: check.feePips!, verifier: intents.accountId });
+      const half = completeBuyerHalf(t, walletSign(frankKey, t));
+      const funding = await purchaseFunding(offer, { ...reads(), buyer: frank.accountId, publicKey: frankKey.publicKey, buyerPays: check.buyerPays! });
+      expect(funding).toMatchObject({ topUp: check.buyerPays, inIntents: 0n, inWallet: 4n * PRICE, enough: true });
+      expect(shape(funding.transactions)).toEqual(["intents: add_public_key", "usdc: ft_transfer_call"]);
+      await sendBatch(frank, funding.transactions);
+      await until(() => intentsBalance(frank, ftTokenId(usdc.accountId)), (b) => b >= check.buyerPays!);
+      expect((await purchaseFunding(offer, { ...reads(), buyer: frank.accountId, publicKey: frankKey.publicKey, buyerPays: check.buyerPays! })).transactions).toEqual([]);
+      expect(await simulateSale(offer, half, reads())).toEqual({ ok: true });
+      const purchase = purchaseTransactions(offer, half, { buyer: frank.accountId, verifier: intents.accountId });
+      expect(shape(purchase)).toEqual(["intents: execute_intents, nft_withdraw"]);
+      await sendBatch(frank, purchase);
+      expect(await until(() => owner(id), (o) => o === frank.accountId)).toBe(frank.accountId);
+      const v = await vault(id);
+      expect(v.state.kind).toBe("sealed");
+      expect(v.signatures_requested).toBe(0);
+      expect(await intentsBalance(frank, nftTokenId(bearer.accountId, id))).toBe(0n);
+
+      // Cash out: the seller, never registered with the token, takes the price to their wallet.
+      const out = await cashOutTransactions({ ...reads(), accountId: erin.accountId, token: usdc.accountId });
+      expect(out.amount).toBe(PRICE);
+      expect(shape(out.transactions)).toEqual(["usdc: storage_deposit", "intents: ft_withdraw"]);
+      await sendBatch(erin, out.transactions);
+      expect(await until(() => tokenBalance(erin), (b) => b === PRICE)).toBe(PRICE);
+      expect(await intentsBalance(erin, ftTokenId(usdc.accountId))).toBe(0n);
+    });
+
+    it("cancels: the nonce is spent, the vault comes back sealed, and the offer leaves SocialDB", async () => {
+      const id = await createVault(erin);
+      const offer = await sign(erinKey, id);
+      const listing = await listingTransactions(offer, reads());
+      expect(shape(listing)).toEqual(["bearer: nft_transfer_call", "social: set"]);
+      await sendBatch(erin, listing);
+      await until(() => intentsBalance(erin, nftTokenId(bearer.accountId, id)), (b) => b === 1n);
+      expect((await checkOffer(offer, { ...reads(), contents: false })).buyable).toBe(true);
+
+      const t = cancelToSign(offer);
+      await sendBatch(erin, cancelTransactions(offer, completeCancel(t, walletSign(erinKey, t)), reads()));
+      expect(await until(() => owner(id), (o) => o === erin.accountId)).toBe(erin.accountId);
+      expect((await vault(id)).state.kind).toBe("sealed");
+      expect(await view<boolean>(intents.accountId, "is_nonce_used", { account_id: erin.accountId, nonce: offer.signed.payload.nonce })).toBe(true);
+      const stored = await view<Record<string, unknown>>(social.accountId, "get", { keys: [offerKey(erin.accountId, id)] });
+      expect(JSON.stringify(stored)).not.toContain(offer.signed.signature);
+      expect(await readOffers(offerReads())).not.toContainEqual(offer);
+    });
+
+    it("refuses to cancel an offer that already sold: the whole transaction reverts", async () => {
+      const id = await createVault(erin);
+      const offer = await sign(erinKey, id);
+      await sendBatch(erin, await listingTransactions(offer, reads()));
+      await until(() => intentsBalance(erin, nftTokenId(bearer.accountId, id)), (b) => b === 1n);
+      const check = await checkOffer(offer, { ...reads(), contents: false });
+      const b = buyerHalfToSign(offer, { buyer: frank.accountId, feePips: check.feePips!, verifier: intents.accountId });
+      const half = completeBuyerHalf(b, walletSign(frankKey, b));
+      const funding = await purchaseFunding(offer, { ...reads(), buyer: frank.accountId, publicKey: frankKey.publicKey, buyerPays: check.buyerPays! });
+      expect(funding.enough).toBe(true);
+      expect(shape(funding.transactions)).toEqual(["usdc: ft_transfer_call"]);
+      await sendBatch(frank, funding.transactions);
+      await until(() => intentsBalance(frank, ftTokenId(usdc.accountId)), (x) => x >= check.buyerPays!);
+      // The buyer keeps the vault inside Intents this time.
+      await sendBatch(frank, purchaseTransactions(offer, half, { buyer: frank.accountId, verifier: intents.accountId, takeOut: false }));
+      expect(await intentsBalance(frank, nftTokenId(bearer.accountId, id))).toBe(1n);
+
+      const t = cancelToSign(offer);
+      await expect(sendBatch(erin, cancelTransactions(offer, completeCancel(t, walletSign(erinKey, t)), reads()))).rejects.toThrow();
+      expect(await intentsBalance(frank, nftTokenId(bearer.accountId, id))).toBe(1n);
+
+      // The buyer takes it out later, on their own.
+      await sendBatch(frank, takeBackTransactions({ accountId: frank.accountId, tokenId: id, vaultContract: bearer.accountId, verifier: intents.accountId }));
+      expect(await until(() => owner(id), (o) => o === frank.accountId)).toBe(frank.accountId);
+    });
+
+    it("brings back a vault left in Intents when the publish never happened", async () => {
+      const id = await createVault(erin);
+      const offer = await sign(erinKey, id);
+      const listing = await listingTransactions(offer, reads());
+      // The wallet sent the deposit, then the seller rejected the publish.
+      await sendBatch(erin, listing.slice(0, -1));
+      await until(() => intentsBalance(erin, nftTokenId(bearer.accountId, id)), (b) => b === 1n);
+      expect(await readOffers(offerReads())).not.toContainEqual(offer);
+      await sendBatch(erin, takeBackTransactions({ accountId: erin.accountId, tokenId: id, vaultContract: bearer.accountId, verifier: intents.accountId }));
+      expect(await until(() => owner(id), (o) => o === erin.accountId)).toBe(erin.accountId);
+      expect((await vault(id)).state.kind).toBe("sealed");
+    });
+
+    it("won't list a vault the seller doesn't hold", async () => {
+      const id = await createVault(frank);
+      await expect(listingTransactions(await sign(erinKey, id), reads())).rejects.toThrow(/ERR_NOT_HOLDER/);
+    });
   });
 });

@@ -16,9 +16,14 @@ import { base64, hex } from "@scure/base";
 import {
   INTENTS_CONTRACT,
   USDC_MAINNET,
+  addPublicKeyCall,
   decodeEd25519,
+  depositFtCall,
+  depositVaultCall,
   executeIntentsCall,
+  ftStorageDepositCall,
   ftTokenId,
+  ftWithdrawCall,
   intentDeadline,
   intentMessage,
   nep413Hash,
@@ -26,6 +31,7 @@ import {
   nftTokenId,
   signedNep413,
   vaultSaleIntents,
+  withdrawVaultCall,
   type SignedNep413Intent,
 } from "./intents";
 import { checkSeal, type SealCheck } from "./seal";
@@ -389,14 +395,34 @@ export const offerKey = (seller: string, tokenId: string) => `${seller}/bearer/o
 /** SocialDB's storage deposit for an offer: its bytes at NEAR's storage price, with room to spare. */
 export const offerStorageDeposit = (offer: VaultOffer) => BigInt(JSON.stringify(offer).length + 512) * 10n ** 19n;
 
-/** The seller publishes the offer under their own account: `set` on SocialDB. */
-export function publishOfferCall(offer: VaultOffer): FunctionCall {
+/** SocialDB's minimum storage balance, which an account's first write must attach: 2,000 bytes, 0.02 NEAR. */
+export const SOCIAL_DB_MIN_STORAGE = 2000n * 10n ** 19n;
+
+/**
+ * The seller publishes the offer under their own account: `set` on SocialDB. `deposit` defaults to
+ * the offer's own bytes; `offerPublishDeposit` reads what the seller's SocialDB storage really needs.
+ */
+export function publishOfferCall(offer: VaultOffer, deposit: bigint = offerStorageDeposit(offer)): FunctionCall {
   return {
     methodName: "set",
     args: { data: { [offer.seller]: { bearer: { offers: { [offer.tokenId]: JSON.stringify(offer) } } } } },
     gas: 30n * TGAS,
-    deposit: offerStorageDeposit(offer),
+    deposit,
   };
+}
+
+/**
+ * What publishing must attach, read from SocialDB: at least SOCIAL_DB_MIN_STORAGE for an account
+ * that has never written there, nothing if its storage balance already covers the offer, and
+ * otherwise the difference. Whatever isn't used stays in the seller's SocialDB balance, theirs to withdraw.
+ */
+export async function offerPublishDeposit(offer: VaultOffer, o: { rpcUrl?: string; socialDb?: string } = {}): Promise<bigint> {
+  const near = new NearRpc(o.rpcUrl ?? NETWORKS.mainnet.endpoints.near);
+  const need = offerStorageDeposit(offer);
+  const balance = await near.view<{ total: string; available: string } | null>(o.socialDb ?? SOCIAL_DB_MAINNET, "storage_balance_of", { account_id: offer.seller });
+  if (!balance) return need > SOCIAL_DB_MIN_STORAGE ? need : SOCIAL_DB_MIN_STORAGE;
+  const available = BigInt(balance.available);
+  return available >= need ? 0n : need - available;
 }
 
 /** The seller removes a published offer (after cancelling it): `set` to null on SocialDB. */
@@ -469,4 +495,197 @@ export async function ftStorageNeeded(o: { token: string; accountId: string; rpc
   if (balance) return 0n;
   const bounds = await near.view<{ min: string }>(o.token, "storage_balance_bounds");
   return BigInt(bounds.min);
+}
+
+/* ---------- the transactions behind each button ---------- */
+
+/**
+ * One transaction for a wallet to sign and send: calls on one contract, and what it does in plain
+ * words, for the page to show before the wallet asks. A button's transactions go to the wallet as
+ * one batch (`signAndSendTransactions`), in order.
+ */
+export interface SaleTx {
+  receiverId: string;
+  calls: FunctionCall[];
+  purpose: string;
+}
+
+interface Reads {
+  /** NEAR RPC. Default: mainnet's. */
+  rpcUrl?: string;
+  /** The Verifier. Default `intents.near`. */
+  verifier?: string;
+}
+
+const rpcOf = (o: Reads) => new NearRpc(o.rpcUrl ?? NETWORKS.mainnet.endpoints.near);
+
+/**
+ * Whether the Verifier takes signatures from `publicKey` for `accountId`: a key the account added
+ * there (`add_public_key`), or an implicit account's own key.
+ */
+export async function intentsKeyRegistered(o: { accountId: string; publicKey: string | Uint8Array } & Reads): Promise<boolean> {
+  const key = decodeEd25519(o.publicKey, 32);
+  if (isImplicit(o.accountId) && hex.encode(key) === o.accountId) return true;
+  const keys = await rpcOf(o).view<string[]>(o.verifier ?? INTENTS_CONTRACT, "public_keys_of", { account_id: o.accountId });
+  return keys.some((k) => {
+    try {
+      return hex.encode(decodeEd25519(k, 32)) === hex.encode(key);
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** An account's balance of one token inside NEAR Intents, by the Verifier's id for it (`nep171:…`, `nep141:…`). */
+export async function intentsBalance(o: { accountId: string; tokenId: string } & Reads): Promise<bigint> {
+  return BigInt(await rpcOf(o).view<string>(o.verifier ?? INTENTS_CONTRACT, "mt_balance_of", { account_id: o.accountId, token_id: o.tokenId }));
+}
+
+/**
+ * The seller's transactions to list a signed offer (from `completeOffer`), leaving out what's
+ * already done:
+ * 1. `add_public_key` on the Verifier, if the key that signed the offer isn't registered there yet;
+ * 2. the vault into the seller's Intents account (`nft_transfer_call`), unless it's already there;
+ * 3. the offer published in SocialDB, with the storage deposit SocialDB needs.
+ *
+ * Throws `ERR_NOT_HOLDER` if the seller holds the vault neither on the Bearer contract nor in Intents.
+ * Bearer itself refuses to move a vault that isn't sealed, so an opened one never gets as far as Intents.
+ */
+export async function listingTransactions(offer: VaultOffer, o: Reads & { socialDb?: string } = {}): Promise<SaleTx[]> {
+  const verifier = o.verifier ?? INTENTS_CONTRACT;
+  const socialDb = o.socialDb ?? SOCIAL_DB_MAINNET;
+  const [keyOk, token, inIntents, deposit] = await Promise.all([
+    intentsKeyRegistered({ ...o, accountId: offer.seller, publicKey: offer.signed.public_key }),
+    rpcOf(o).view<{ owner_id: string } | null>(offer.vaultContract, "nft_token", { token_id: offer.tokenId }),
+    intentsBalance({ ...o, accountId: offer.seller, tokenId: nftTokenId(offer.vaultContract, offer.tokenId) }),
+    offerPublishDeposit(offer, { rpcUrl: o.rpcUrl, socialDb }),
+  ]);
+  const txs: SaleTx[] = [];
+  if (!keyOk) {
+    txs.push({ receiverId: verifier, calls: [addPublicKeyCall(offer.signed.public_key)], purpose: `Lets ${verifier} accept the signature your wallet just made` });
+  }
+  if (inIntents !== 1n) {
+    if (token?.owner_id !== offer.seller) {
+      throw new Error(`ERR_NOT_HOLDER: ${offer.seller} holds vault No. ${offer.tokenId} neither on ${offer.vaultContract} nor in NEAR Intents.`);
+    }
+    txs.push({
+      receiverId: offer.vaultContract,
+      calls: [depositVaultCall(offer.tokenId, undefined, verifier)],
+      purpose: `Puts vault No. ${offer.tokenId} in your NEAR Intents account, still sealed, where only this sale or you can move it`,
+    });
+  }
+  txs.push({ receiverId: socialDb, calls: [publishOfferCall(offer, deposit)], purpose: "Publishes your signed offer in SocialDB, under your own account" });
+  return txs;
+}
+
+/**
+ * The seller's transactions to cancel a listed offer, with the cancel their wallet signed
+ * (`cancelToSign`, then `completeCancel`):
+ * 1. on the Verifier, the cancel, which spends the offer's nonce for good, and then (unless
+ *    `takeBack` is false) the vault back to the seller's own account, still sealed. One
+ *    transaction, so neither happens without the other;
+ * 2. the offer removed from SocialDB.
+ */
+export function cancelTransactions(offer: VaultOffer, signedCancel: SignedNep413Intent, o: { takeBack?: boolean; verifier?: string; socialDb?: string } = {}): SaleTx[] {
+  const takeBack = o.takeBack !== false;
+  const calls = [cancelCall(signedCancel)];
+  if (takeBack) calls.push(withdrawVaultCall(offer.vaultContract, offer.tokenId, offer.seller));
+  return [
+    {
+      receiverId: o.verifier ?? INTENTS_CONTRACT,
+      calls,
+      purpose: takeBack ? `Cancels the offer for good, and brings vault No. ${offer.tokenId} back to your account, still sealed` : "Cancels the offer for good",
+    },
+    { receiverId: o.socialDb ?? SOCIAL_DB_MAINNET, calls: [removeOfferCall(offer.seller, offer.tokenId)], purpose: "Removes the offer from SocialDB" },
+  ];
+}
+
+/**
+ * Brings a vault an account holds in NEAR Intents back to its own account, still sealed: for a vault
+ * deposited for an offer that was never published, or one bought and left inside.
+ */
+export function takeBackTransactions(o: { accountId: string; tokenId: string; vaultContract?: string; verifier?: string }): SaleTx[] {
+  return [
+    {
+      receiverId: o.verifier ?? INTENTS_CONTRACT,
+      calls: [withdrawVaultCall(o.vaultContract ?? NETWORKS.mainnet.contractId, o.tokenId, o.accountId)],
+      purpose: `Brings vault No. ${o.tokenId} out of NEAR Intents to your account, still sealed`,
+    },
+  ];
+}
+
+/** What a buyer must do before the sale can settle, and whether their wallet can. */
+export interface PurchaseFunding {
+  /** `add_public_key` if the buyer's key isn't registered, and the top-up into Intents. Empty when ready. */
+  transactions: SaleTx[];
+  /** What the sale takes from the buyer: the price and the Verifier's fee. */
+  buyerPays: bigint;
+  /** The buyer's balance of the payment token in NEAR Intents, and in their wallet. */
+  inIntents: bigint;
+  inWallet: bigint;
+  /** What moves from the wallet into Intents: buyerPays minus inIntents, or 0. */
+  topUp: bigint;
+  /** False when the wallet doesn't hold the top-up: then nothing should be sent. */
+  enough: boolean;
+}
+
+/**
+ * What the buyer must send before the sale, read from the chain, for the key their wallet signed the
+ * buyer's half with (`buyerHalfToSign`): the key registered with the Verifier, and enough of the
+ * payment token in their Intents account (`ft_transfer_call`, only the shortfall).
+ */
+export async function purchaseFunding(offer: VaultOffer, o: { buyer: string; publicKey: string | Uint8Array; buyerPays: bigint } & Reads): Promise<PurchaseFunding> {
+  const verifier = o.verifier ?? INTENTS_CONTRACT;
+  const [keyOk, inIntents, inWallet] = await Promise.all([
+    intentsKeyRegistered({ ...o, accountId: o.buyer }),
+    intentsBalance({ ...o, accountId: o.buyer, tokenId: ftTokenId(offer.payToken) }),
+    rpcOf(o)
+      .view<string>(offer.payToken, "ft_balance_of", { account_id: o.buyer })
+      .then((b) => BigInt(b ?? "0")),
+  ]);
+  const topUp = o.buyerPays > inIntents ? o.buyerPays - inIntents : 0n;
+  const transactions: SaleTx[] = [];
+  if (!keyOk) transactions.push({ receiverId: verifier, calls: [addPublicKeyCall(o.publicKey)], purpose: `Lets ${verifier} accept the signature your wallet just made` });
+  if (topUp > 0n) {
+    transactions.push({ receiverId: offer.payToken, calls: [depositFtCall(topUp, undefined, verifier)], purpose: "Moves the payment from your wallet into your NEAR Intents account" });
+  }
+  return { transactions, buyerPays: o.buyerPays, inIntents, inWallet, topUp, enough: topUp <= inWallet };
+}
+
+/**
+ * The sale, once both halves simulate cleanly (`simulateSale`): one transaction on the Verifier that
+ * settles both halves and then (unless `takeOut` is false) brings the vault out to the buyer's own
+ * account. If either step fails, neither happens.
+ */
+export function purchaseTransactions(offer: VaultOffer, buyerHalf: SignedNep413Intent, o: { buyer: string; takeOut?: boolean; verifier?: string }): SaleTx[] {
+  const takeOut = o.takeOut !== false;
+  const calls = [saleCall(offer, buyerHalf)];
+  if (takeOut) calls.push(withdrawVaultCall(offer.vaultContract, offer.tokenId, o.buyer));
+  return [
+    {
+      receiverId: o.verifier ?? INTENTS_CONTRACT,
+      calls,
+      purpose: takeOut ? `Settles the sale, and brings vault No. ${offer.tokenId} to your account, sealed` : "Settles the sale",
+    },
+  ];
+}
+
+/**
+ * Takes a fungible token out of NEAR Intents to the account's own wallet: everything it holds there,
+ * or `amount`. Registers the account with the token's contract first if it isn't (NEP-145). Empty
+ * when there's nothing to take out.
+ */
+export async function cashOutTransactions(o: { accountId: string; token?: string; amount?: bigint } & Reads): Promise<{ transactions: SaleTx[]; amount: bigint }> {
+  const token = o.token ?? USDC_MAINNET;
+  const [held, storage] = await Promise.all([
+    intentsBalance({ ...o, tokenId: ftTokenId(token) }),
+    ftStorageNeeded({ token, accountId: o.accountId, rpcUrl: o.rpcUrl }),
+  ]);
+  const amount = o.amount ?? held;
+  if (amount > held) throw new Error(`ERR_AMOUNT: ${o.accountId} holds ${held} of ${token} in NEAR Intents, less than ${amount}.`);
+  if (amount <= 0n) return { transactions: [], amount: 0n };
+  const transactions: SaleTx[] = [];
+  if (storage > 0n) transactions.push({ receiverId: token, calls: [ftStorageDepositCall(o.accountId, storage)], purpose: "Registers your account with the token's contract, so it can receive it" });
+  transactions.push({ receiverId: o.verifier ?? INTENTS_CONTRACT, calls: [ftWithdrawCall(token, o.accountId, amount)], purpose: "Takes the money out of NEAR Intents to your wallet" });
+  return { transactions, amount };
 }

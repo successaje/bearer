@@ -1,16 +1,18 @@
-// Re-reads the Verifier's code from intents.near on mainnet into intents_verifier.wasm, and refuses
-// to write it unless it hashes to the code hash the chain reports for the account. Read-only: no
-// keys, no transactions. Run: node fixtures/fetch-intents.mjs
+// Re-reads a mainnet contract's code into a fixture, and refuses to write it unless it hashes to the
+// code hash the chain reports for the account. Read-only: no keys, no transactions.
+// Run: node fixtures/fetch-intents.mjs                       (intents.near → intents_verifier.wasm)
+//      node fixtures/fetch-intents.mjs social.near social_db.wasm
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const RPC = process.env.NEAR_MAINNET_RPC || "https://rpc.mainnet.fastnear.com";
+const [ACCOUNT = "intents.near", FILE = "intents_verifier.wasm"] = process.argv.slice(2);
 const query = async (params) => {
   const res = await fetch(RPC, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "query", params: { finality: "final", account_id: "intents.near", ...params } }),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "query", params: { finality: "final", account_id: ACCOUNT, ...params } }),
   });
   const body = await res.json();
   if (body.error || body.result?.error) throw new Error(JSON.stringify(body.error ?? body.result.error));
@@ -28,7 +30,7 @@ const base58 = (bytes) => {
 const account = await query({ request_type: "view_account" });
 const code = Buffer.from((await query({ request_type: "view_code" })).code_base64, "base64");
 const hash = base58(createHash("sha256").update(code).digest());
-if (hash !== account.code_hash) throw new Error(`code hashes to ${hash}, but intents.near reports ${account.code_hash}`);
-writeFileSync(join(import.meta.dirname, "intents_verifier.wasm"), code);
-console.log(`intents_verifier.wasm: ${code.length} bytes, code hash ${hash} (block ${account.block_height})`);
-console.log("Update INTENTS_NEAR_CODE_HASH in intents.test.ts and the table in fixtures/README.md to match.");
+if (hash !== account.code_hash) throw new Error(`code hashes to ${hash}, but ${ACCOUNT} reports ${account.code_hash}`);
+writeFileSync(join(import.meta.dirname, FILE), code);
+console.log(`${FILE}: ${code.length} bytes, code hash ${hash} (block ${account.block_height})`);
+console.log("Update the pinned code hash in intents.test.ts and the table in fixtures/README.md to match.");

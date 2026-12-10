@@ -6,7 +6,7 @@ import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Mainnet vault",
-  description: "A Bearer vault on NEAR mainnet, read live: its seal, what's inside on Base and Solana, and who has held it. Read-only.",
+  description: "A Bearer vault on NEAR mainnet, read live: its seal, what's inside on Base and Solana, who has held it, and selling or buying it through NEAR Intents.",
 });
 
 export default function MainnetVaultPage() {

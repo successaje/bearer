@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
+import { MainnetWalletButton } from "@/components/mainnet/mainnet-wallet-button";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { ThemeMenu } from "@/components/theme/theme-controls";
 import { WalletButton } from "@/components/wallet/wallet-button";
@@ -42,14 +43,14 @@ function NetworkPill({ className }: { className?: string }) {
 function MainnetPill({ className }: { className?: string }) {
   return (
     <span
-      title="These pages read NEAR mainnet and never ask your wallet for anything."
+      title="These pages read NEAR mainnet. Selling or buying a vault asks your own mainnet wallet, for real money."
       className={cn(
-        "inline-flex h-7 items-center gap-1.5 rounded-full border border-info/35 bg-info/10 px-2.5 text-[12px] font-medium text-info",
+        "inline-flex h-7 items-center gap-1.5 whitespace-nowrap rounded-full border border-info/35 bg-info/10 px-2.5 text-[12px] font-medium text-info",
         className,
       )}
     >
       <span aria-hidden className="size-1.5 rounded-full bg-info" />
-      Mainnet · read-only
+      Mainnet · real money
     </span>
   );
 }
@@ -59,7 +60,7 @@ function OnMainnet({ mainnet, other }: { mainnet: ReactNode; other: ReactNode })
   return pathname === "/mainnet" || pathname?.startsWith("/mainnet/") ? mainnet : other;
 }
 
-/** The testnet pill and wallet everywhere but /mainnet, where nothing signs. Suspends like NavLinks. */
+/** The testnet pill and wallet everywhere but /mainnet, which has a mainnet wallet of its own. Suspends like NavLinks. */
 function NetworkSwitch({ className }: { className?: string }) {
   return (
     <Suspense fallback={<NetworkPill className={className} />}>
@@ -71,7 +72,7 @@ function NetworkSwitch({ className }: { className?: string }) {
 function WalletSwitch() {
   return (
     <Suspense fallback={null}>
-      <OnMainnet mainnet={null} other={<WalletButton />} />
+      <OnMainnet mainnet={<MainnetWalletButton />} other={<WalletButton />} />
     </Suspense>
   );
 }

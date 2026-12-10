@@ -285,10 +285,11 @@ in [docs/SPIKES.md](docs/SPIKES.md).
 **1. Local sandbox (simulated chains).** The contracts run in a real NEAR sandbox with a mock MPC
 signer. These are simulations, not transactions on Bitcoin, Base or Solana.
 
-- 134 sandbox tests (30 for the vault, 15 for the market, 13 for the schedule, 16 for lending, 13
+- 140 sandbox tests (30 for the vault, 15 for the market, 13 for the schedule, 16 for lending, 13
   for the switch, 16 for standing payments, 6 for earnings, 5 for vault names against House of
   Stake's own TLA contracts, 3 for a receiver that breaks the seal in its transfer callback and asks
-  for the vault back, and 17 for a sale through NEAR Intents against the Verifier's own wasm) and 180
+  for the vault back, and 23 for a sale through NEAR Intents against the Verifier's own wasm, six of
+  them the site's Sell, Buy, Cancel and Cash out batches against SocialDB's own wasm too) and 180
   unit tests in the eight contracts. Every Bearer contract runs as its locked build from `contracts/res`
   ([contracts/tests](contracts/tests/README.md)). Each signed transaction is checked independently: viem for Base,
   bitcoinjs-lib and noble for Bitcoin, `@solana/web3.js` for Solana.
@@ -627,8 +628,10 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 
 ### Before real money
 
-- **An independent security audit comes before any public mainnet launch.** We'd fund it with a NEAR
-  ecosystem grant.
+- **An independent security audit comes before any launch beyond small amounts.** We'd fund it with a
+  NEAR ecosystem grant. Until then, the site's mainnet area sells and buys vaults through NEAR Intents
+  only up to 10 USDC per offer, with every step signed in the user's own wallet
+  ([INTENTS_SALE.md](docs/INTENTS_SALE.md)).
 - **One small proof on mainnet, done on Base.** `bearervault.near` runs the same locked bytes as
   `bearer.testnet` and was locked before its first vault existed. Vault No. 1 changed hands sealed
   holding real ETH, and its new holder withdrew it through NEAR's MPC network

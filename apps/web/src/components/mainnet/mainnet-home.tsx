@@ -8,7 +8,10 @@ import { ErrorState } from "@/components/layout/page-states";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Callout, Eyebrow, Input, Panel, Skeleton } from "@/components/ui/primitives";
+import { IntentsBalancePanel } from "@/components/mainnet/mainnet-trade";
 import { LOCKED_CODE_HASH, MAINNET_CONTRACT, formatAmount, nearblocksAccount, useMainnetContract, useMainnetOffers, useMainnetVaults } from "@/lib/mainnet/hooks";
+import { PRICE_CAP_TEXT, siteOfferProblems } from "@/lib/mainnet/sale";
+import { useMainnetWallet } from "@/lib/mainnet/wallet";
 import { vaultNumber } from "@/lib/vault/format";
 
 const DESIGN = "https://github.com/successaje/bearer/blob/main/docs/INTENTS_SALE.md";
@@ -18,10 +21,11 @@ export function MainnetNotice() {
   return (
     <Callout tone="warn" icon={<AlertTriangle />}>
       <p>
-        <strong className="font-semibold">Mainnet, real money, read-only.</strong> These pages read <code className="font-mono text-[12.5px]">{MAINNET_CONTRACT}</code>{" "}
-        live from your browser and never ask your wallet for anything. The contract is locked, so nobody can change it, but it hasn&apos;t had an
-        independent audit. On mainnet a vault holds ETH on Base and SOL; Bitcoin isn&apos;t supported yet, so never send Bitcoin to a vault&apos;s
-        address.
+        <strong className="font-semibold">Mainnet, real money.</strong> These pages read <code className="font-mono text-[12.5px]">{MAINNET_CONTRACT}</code>{" "}
+        live from your browser. Selling and buying ask your own mainnet wallet to sign each step; this site holds no key. The contract is
+        locked, so nobody can change it, but it hasn&apos;t had an independent audit, so this site lists and buys offers of at most{" "}
+        {PRICE_CAP_TEXT}. On mainnet a vault holds ETH on Base and SOL; Bitcoin isn&apos;t supported yet, so never send Bitcoin to a
+        vault&apos;s address.
       </p>
     </Callout>
   );
@@ -82,6 +86,7 @@ function ContractPanel() {
 
 function VaultList() {
   const q = useMainnetVaults();
+  const { accountId } = useMainnetWallet();
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Skeleton className="h-28 w-full rounded-panel" />;
   return (
@@ -100,6 +105,7 @@ function VaultList() {
               </Badge>
             )}
             <span className="min-w-0 truncate text-[13.5px] text-fg-2">held by {c.holder?.account ?? "nobody"}</span>
+            {accountId && c.holder?.account === accountId ? <Badge tone="neutral">Yours</Badge> : null}
             <ArrowRight className="ml-auto size-4 text-fg-3" />
           </Link>
         </li>
@@ -119,12 +125,12 @@ function Offers() {
         <div className="text-[14.5px] leading-relaxed text-fg-2">
           <p className="font-semibold text-fg">No vault is for sale right now.</p>
           <p className="mt-1">
-            Offers appear here once a seller puts a vault into NEAR Intents and publishes a signed price. Selling and buying from this site
-            come next;{" "}
+            Offers appear here once a seller puts a vault into NEAR Intents and publishes a signed price. Hold a sealed vault on mainnet?
+            Open it below, connect your wallet and list it.{" "}
             <a className="text-accent hover:underline" href={DESIGN} target="_blank" rel="noreferrer">
-              the design
-            </a>{" "}
-            says how.
+              How a sale works
+            </a>
+            .
           </p>
         </div>
       </Panel>
@@ -132,38 +138,59 @@ function Offers() {
   }
   return (
     <ul className="grid gap-3 md:grid-cols-2">
-      {q.data.map(({ offer, check }) => (
-        <li key={`${offer.seller}/${offer.tokenId}`}>
-          <Panel className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <Link className="font-mono text-[14px] font-semibold hover:underline" href={`/mainnet/v/${offer.tokenId}`}>
-                {vaultNumber(offer.tokenId)}
-              </Link>
-              {check.buyable ? (
-                <Badge tone="ok" icon={<CheckCircle2 />}>
-                  Checks pass
-                </Badge>
+      {q.data.map(({ offer, check }) => {
+        const problems = [...siteOfferProblems(offer), ...check.problems];
+        return (
+          <li key={`${offer.seller}/${offer.tokenId}`}>
+            <Panel className="p-5">
+              <div className="flex items-center justify-between gap-3">
+                <Link className="font-mono text-[14px] font-semibold hover:underline" href={`/mainnet/v/${offer.tokenId}`}>
+                  {vaultNumber(offer.tokenId)}
+                </Link>
+                {!problems.length ? (
+                  <Badge tone="ok" icon={<CheckCircle2 />}>
+                    Checks pass
+                  </Badge>
+                ) : (
+                  <Badge tone="warn" icon={<AlertTriangle />}>
+                    Not buyable
+                  </Badge>
+                )}
+              </div>
+              <p className="mt-3 text-[22px] font-semibold tracking-[-0.02em]">{formatAmount(offer.price, 6)} USDC</p>
+              <p className="mt-1 text-[13px] text-fg-2">
+                from {offer.seller}, until {new Date(offer.deadline).toUTCString().replace(" GMT", " UTC")}
+              </p>
+              {problems.length ? (
+                <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-fg-2">
+                  {problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                </ul>
               ) : (
-                <Badge tone="warn" icon={<AlertTriangle />}>
-                  Not buyable
-                </Badge>
+                <Button asChild className="mt-4" variant="primary" size="sm">
+                  <Link href={`/mainnet/v/${offer.tokenId}`}>
+                    Buy
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
               )}
-            </div>
-            <p className="mt-3 text-[22px] font-semibold tracking-[-0.02em]">{formatAmount(offer.price, 6)} USDC</p>
-            <p className="mt-1 text-[13px] text-fg-2">
-              from {offer.seller}, until {new Date(offer.deadline).toUTCString().replace(" GMT", " UTC")}
-            </p>
-            {check.problems.length ? (
-              <ul className="mt-3 list-disc space-y-1 pl-5 text-[13px] text-fg-2">
-                {check.problems.map((p) => (
-                  <li key={p}>{p}</li>
-                ))}
-              </ul>
-            ) : null}
-          </Panel>
-        </li>
-      ))}
+            </Panel>
+          </li>
+        );
+      })}
     </ul>
+  );
+}
+
+/** Shown once a mainnet wallet is connected: its USDC waiting in NEAR Intents. */
+function YourBalance() {
+  const { accountId } = useMainnetWallet();
+  if (!accountId) return null;
+  return (
+    <Section title="Your NEAR Intents balance">
+      <IntentsBalancePanel />
+    </Section>
   );
 }
 
@@ -196,7 +223,8 @@ export function MainnetHome() {
           {MAINNET_CONTRACT}
           <ArrowUpRight className="ml-0.5 inline size-3.5" />
         </a>
-        . Everything below is read live from mainnet. The rest of the site stays on testnet.
+        . Everything below is read live from mainnet, and selling or buying a vault asks your own mainnet wallet. The rest of the site stays
+        on testnet.
       </p>
       <div className="mt-6">
         <MainnetNotice />
@@ -212,10 +240,12 @@ export function MainnetHome() {
 
       <Section
         title="For sale through NEAR Intents"
-        sub="Offers published for vaults in NEAR Intents, each checked here the way a buyer's browser would before paying: the signature, the price it signs, the vault in the seller's Intents balance, and its seal."
+        sub="Offers published for vaults in NEAR Intents, each checked here the way a buyer's browser would before paying: the signature, the price it signs, the vault in the seller's Intents balance, and its seal. The vault and the payment swap in one settlement, or not at all."
       >
         <Offers />
       </Section>
+
+      <YourBalance />
 
       <Section title="Check a mainnet vault">
         <Lookup />

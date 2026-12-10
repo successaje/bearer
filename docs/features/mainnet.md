@@ -1,7 +1,7 @@
 # Feature: one vault on mainnet
 
 **Branch:** `main`, built on `next` · **Where:** `contracts/tests/spike/mainnet.ts` (`pnpm spike:mainnet`) and the
-token images at `/nft/mainnet/{id}.svg`, and the read-only pages at `/mainnet` · **Contract:** `contracts/res/bearer.wasm`, the build
+token images at `/nft/mainnet/{id}.svg`, and the pages at `/mainnet`, where vaults are sold and bought through NEAR Intents up to 10 USDC ([INTENTS_SALE.md](../INTENTS_SALE.md)) · **Contract:** `contracts/res/bearer.wasm`, the build
 locked on `bearer.testnet`, at `bearervault.near` on mainnet · **Status:** run on mainnet on
 Base (see "The run"); Solana's leg not run yet
 

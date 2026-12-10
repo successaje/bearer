@@ -6,10 +6,11 @@ import { useParams } from "next/navigation";
 import type { ReactNode } from "react";
 import { EmptyState, ErrorState } from "@/components/layout/page-states";
 import { MainnetNotice } from "@/components/mainnet/mainnet-home";
+import { TradePanel } from "@/components/mainnet/mainnet-trade";
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
-import { Eyebrow, Panel, Skeleton } from "@/components/ui/primitives";
-import { MAINNET_CONTRACT, formatAmount, nearblocksAccount, useMainnetOffers, useMainnetVault } from "@/lib/mainnet/hooks";
+import { Eyebrow, Skeleton } from "@/components/ui/primitives";
+import { MAINNET_CONTRACT, nearblocksAccount, useMainnetVault } from "@/lib/mainnet/hooks";
 import { vaultNumber } from "@/lib/vault/format";
 
 const nsDate = (ns: string) => new Date(Number(BigInt(ns) / 1_000_000n)).toUTCString().replace(" GMT", " UTC");
@@ -32,30 +33,6 @@ function Verdict({ verdict, summary }: { verdict: "pass" | "caution" | "fail"; s
         {verdict === "pass" ? "Safe to accept" : verdict === "caution" ? "Look first" : "Don't accept"}
       </Badge>
       <p className="mt-3 text-[15px] leading-relaxed text-fg">{summary}</p>
-    </div>
-  );
-}
-
-function OfferForVault({ tokenId }: { tokenId: string }) {
-  const q = useMainnetOffers();
-  const found = q.data?.find((o) => o.offer.tokenId === tokenId);
-  if (!q.data) return <Skeleton className="h-16 w-full" />;
-  if (!found) return <p className="text-[14px] text-fg-2">It&apos;s in NEAR Intents, with no published offer.</p>;
-  const { offer, check } = found;
-  return (
-    <div className="text-[14px] leading-relaxed">
-      <p>
-        <span className="text-[18px] font-semibold">{formatAmount(offer.price, 6)} USDC</span> from {offer.seller}
-      </p>
-      {check.buyable ? (
-        <p className="mt-1 text-ok">Every check a buyer runs passes.</p>
-      ) : (
-        <ul className="mt-2 list-disc space-y-1 pl-5 text-fg-2">
-          {check.problems.map((p) => (
-            <li key={p}>{p}</li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -172,12 +149,12 @@ export function MainnetVault() {
             </section>
           ) : null}
 
-          {inIntents && c ? (
+          {c?.sealed ? (
             <section className="mt-8">
-              <h2 className="text-[17px] font-semibold">In NEAR Intents</h2>
-              <Panel className="mt-3 p-5">
-                <OfferForVault tokenId={c.vault} />
-              </Panel>
+              <h2 className="text-[17px] font-semibold">{inIntents ? "In NEAR Intents" : "Sell or buy"}</h2>
+              <div className="mt-3">
+                <TradePanel check={c} />
+              </div>
             </section>
           ) : null}
 

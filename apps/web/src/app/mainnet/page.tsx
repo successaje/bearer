@@ -4,7 +4,7 @@ import { pageMeta } from "@/lib/meta";
 
 export const metadata: Metadata = pageMeta({
   title: "Mainnet",
-  description: "Bearer's locked contract on NEAR mainnet, read live: every vault and its seal, and offers to sell one through NEAR Intents. Read-only.",
+  description: "Bearer's locked contract on NEAR mainnet, read live: every vault and its seal, and selling or buying one for USDC through NEAR Intents, with your own wallet.",
   path: "/mainnet",
 });
 

@@ -1,13 +1,14 @@
 "use client";
 
 /**
- * Read-only data for the /mainnet pages: `bearervault.near` and NEAR Intents, read from the browser
- * through public mainnet endpoints with SDK 0.5.0. Nothing here signs, and no Bearer server is in
- * the path. The rest of the site stays on testnet (docs/INTENTS_SALE.md, D1).
+ * Data for the /mainnet pages: `bearervault.near` and NEAR Intents, read from the browser through
+ * public mainnet endpoints with SDK 0.5.0. Nothing here signs (lib/mainnet/wallet.ts does), and no
+ * Bearer server is in the path. The rest of the site stays on testnet (docs/INTENTS_SALE.md, D1).
  */
 import { useQuery } from "@tanstack/react-query";
 import { BearerVaultClient, NETWORKS, type VaultView } from "@bearervault/sdk";
-import { checkOffer, readOffers, type OfferCheck, type VaultOffer } from "@bearervault/sdk/offers";
+import { USDC_MAINNET, ftTokenId, nftTokenId } from "@bearervault/sdk/intents";
+import { checkOffer, intentsBalance, readOffers, type OfferCheck, type VaultOffer } from "@bearervault/sdk/offers";
 import { checkSeal, normalizeVaultId, type SealCheck } from "@bearervault/sdk/seal";
 
 export const MAINNET_CONTRACT = NETWORKS.mainnet.contractId;
@@ -15,10 +16,10 @@ const RPC = NETWORKS.mainnet.endpoints.near;
 /** The core's locked build: the same bytes as bearer.testnet. */
 export const LOCKED_CODE_HASH = "PEsHBVDKpZ3fdpmfsJekrt52amLARnwRLWNXLQDVq1S";
 
-/** A client with no wallet: these pages only read. */
+/** A client with no wallet, for reads: selling and buying go through lib/mainnet/wallet.ts. */
 const reader = new BearerVaultClient({
   network: "mainnet",
-  wallet: { accountId: () => null, send: () => Promise.reject(new Error("The mainnet pages are read-only.")) },
+  wallet: { accountId: () => null, send: () => Promise.reject(new Error("This client only reads.")) },
 });
 
 async function query<T>(params: Record<string, unknown>): Promise<T> {
@@ -111,6 +112,35 @@ export function useMainnetOffers() {
       return out;
     },
     staleTime: 15_000,
+  });
+}
+
+/** Who holds a vault on the contract right now, read at the newest block: the flows wait on it after sending. */
+export async function vaultOwner(id: string): Promise<string | null> {
+  const r = await query<{ result: number[] }>({
+    request_type: "call_function",
+    account_id: MAINNET_CONTRACT,
+    method_name: "nft_token",
+    args_base64: btoa(JSON.stringify({ token_id: id })),
+    finality: "optimistic",
+  });
+  const token = JSON.parse(new TextDecoder().decode(new Uint8Array(r.result))) as { owner_id: string } | null;
+  return token?.owner_id ?? null;
+}
+
+/** What an account holds in NEAR Intents: its USDC, and one vault if asked (1 or 0). */
+export function useIntentsHolding(accountId: string | null, tokenId?: string) {
+  return useQuery({
+    queryKey: ["mainnet", "intents", accountId, tokenId ?? null],
+    enabled: accountId !== null,
+    queryFn: async () => {
+      const [usdc, vault] = await Promise.all([
+        intentsBalance({ accountId: accountId!, tokenId: ftTokenId(USDC_MAINNET) }),
+        tokenId ? intentsBalance({ accountId: accountId!, tokenId: nftTokenId(MAINNET_CONTRACT, tokenId) }) : Promise.resolve(0n),
+      ]);
+      return { usdc, vault };
+    },
+    staleTime: 10_000,
   });
 }
 

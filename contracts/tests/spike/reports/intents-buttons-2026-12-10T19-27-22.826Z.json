@@ -1,0 +1,49 @@
+{
+  "at": "2026-12-10T19:27:22.826Z",
+  "vault": {
+    "contract": "bearervault.near",
+    "token_id": "2",
+    "holder": "agent.bakeoff.near"
+  },
+  "offer": {
+    "price_usdc": "1",
+    "local_problems": []
+  },
+  "sell": [
+    "intents.near: add_public_key",
+    "bearervault.near: nft_transfer_call",
+    "social.near: set + 0.02 NEAR"
+  ],
+  "check": {
+    "buyable": false,
+    "fee_pips": "1",
+    "buyer_pays": "1000002",
+    "problems": [
+      "The key it's signed with isn't one agent.bakeoff.near has registered with intents.near.",
+      "agent.bakeoff.near doesn't hold vault No. 2 in NEAR Intents.",
+      "The vault isn't in NEAR Intents: agent.bakeoff.near holds it."
+    ]
+  },
+  "buy": {
+    "buyer": "1e32ce4df00f43045b5c302f8dcdc56190b561370e4fe54f4e9ae32eb2d724ea",
+    "funding": [
+      "USDC: ft_transfer_call"
+    ],
+    "in_intents": "0",
+    "in_wallet": "0",
+    "top_up": "1000002",
+    "enough": false,
+    "purchase": [
+      "intents.near: execute_intents, nft_withdraw"
+    ]
+  },
+  "simulation": "query: wasm execution failed with error: HostError(GuestPanic { panic_msg: \"public key 'ed25519:CATwzPLFChsVbr9tep8Ka4PCZDj9HKSpvQjSdmQHFzdG' doesn't exist for account 'agent.bakeoff.near'\" })",
+  "cancel": [
+    "intents.near: execute_intents, nft_withdraw",
+    "social.near: set"
+  ],
+  "cash_out": {
+    "amount": "0",
+    "transactions": []
+  }
+}

@@ -1,8 +1,9 @@
 # Selling a vault through NEAR Intents, from the site
 
-**Status:** design draft, 9 Dec 2026. Nothing here is built. · **For:** the team deciding how to
-build it, and anyone checking what the site would and wouldn't do with a seller's or a buyer's
-money.
+**Status:** designed 9 Dec 2026; steps 1 to 4 built by 10 Dec: Sell and Buy are on `/mainnet`,
+capped at 10 USDC per offer until the independent audit. Step 5, the first real trade through the
+site, is next. · **For:** the team building it, and anyone checking what the site does and doesn't
+do with a seller's or a buyer's money.
 
 The first sale of a sealed vault through NEAR Intents ran on mainnet on 6 December, from a script
 ([intents.md](features/intents.md#whats-proven)). This page designs the same sale as two buttons on
@@ -22,8 +23,11 @@ anything and no Bearer key signing anything.
 - **Mainnet in the SDK** (0.4.0): `checkSeal(id, { network: "mainnet" })` and a client for
   `bearervault.near`.
 - **Wallets:** the site's wallet library (near-connect 0.11.4) can require, when a person picks a
-  wallet, that it signs NEP-413 messages and works on mainnet (`features: { signMessage, mainnet }`).
-  The holders page already signs NEP-413 messages through it.
+  wallet, that it signs NEP-413 messages and sends several transactions in one approval
+  (`features: { signMessage, signAndSendTransactions }`). Not `mainnet` as well: building step 4
+  found that most wallets' manifests (HOT, Intear, MyNearWallet) never declare it, since mainnet is
+  their default, and requiring it hides them. The holders page already signs NEP-413 messages
+  through it.
 - **The Verifier's views** answer everything the site needs to check, read on 9 Dec: `fee` (1 pip),
   `mt_balance_of`, `public_keys_of`, `is_nonce_used`, `simulate_intents`.
 
@@ -111,7 +115,9 @@ work.
 Bearer's contracts haven't had an independent audit ([scope](AUDIT_SCOPE.md)), so the first version
 should limit what it lets people risk:
 
-- **A price cap per offer,** so the site won't list or buy above it. The amount is the owner's call.
+- **A price cap per offer,** so the site won't list or buy above it: 10 USDC, the owner's call on
+  10 Dec, launching before the audit (`apps/web/src/lib/mainnet/sale.ts`). An offer above it shows
+  as not buyable here, with the reason.
 - **Base ETH and SOL only.** The locked build can't take mainnet Bitcoin, so a mainnet vault's
   Bitcoin address is never shown in this area.
 - **A plain notice** on every page: unaudited, small amounts.
@@ -122,15 +128,15 @@ should limit what it lets people risk:
 
 | Step | What the seller sees | What happens | Signed by |
 |---|---|---|---|
-| 1 | Connect a wallet | The wallet must sign messages and support mainnet | |
+| 1 | Connect a wallet | The wallet must sign messages and send several transactions in one approval; a testnet account, or one mainnet doesn't know, is refused | |
 | 2 | Pick a vault | Their sealed vaults on `bearervault.near` (`vaultsHeldBy`) | |
 | 3 | Register with NEAR Intents, once | `add_public_key` with the key the wallet signs messages with, skipped if `public_keys_of` has it | Seller's wallet |
 | 4 | Put it up for sale | `nft_transfer_call` to `intents.near`: the vault is in the seller's Intents balance, still sealed | Seller's wallet |
 | 5 | Set a price and how long | The seller's `token_diff` (vault −1, USDC +price), deadline, a fresh nonce, signed as NEP-413 for `intents.near` | Seller's wallet (message) |
 | 6 | Publish | The signed offer written to SocialDB under the seller's account | Seller's wallet |
 
-Steps 3 and 4 can go in one approval where the wallet sends several transactions at once. Step 6
-needs the signed offer from step 5, so it's a second approval.
+As built (step 4 below), the seller signs the offer first (step 5), then approves steps 3, 4 and 6
+together in one batch; the batch leaves out any step already done.
 
 ### Buying
 
@@ -199,11 +205,25 @@ In order, each step checked before the next:
 3. **The `/mainnet` area, read-only.** Built on 9 Dec, on `next`: `/mainnet` reads the contract's
    keys and code hash, every vault with its seal, and the open offers (each checked as a buyer
    would); `/mainnet/v/<id>` shows a vault's seal, what it holds on Base and Solana, and who has held
-   it. No wallet connects there: the header shows "Mainnet · read-only" instead. Testing it in a
-   browser found that Solana's own public endpoint refuses browsers, so the SDK reads Solana mainnet
-   through PublicNode.
-4. **Sell and Buy,** behind the price cap, against the sandbox first, then a read-only check
-   against the real Verifier with throwaway keys, as the script's `check` did.
+   it. Testing it in a browser found that Solana's own public endpoint refuses browsers, so the SDK
+   reads Solana mainnet through PublicNode.
+4. **Sell and Buy,** behind the price cap. Built on 10 Dec, on `next`:
+   - **The SDK** plans each button's batch from the chain as it is, leaving out any step already
+     done: `listingTransactions`, `cancelTransactions`, `takeBackTransactions`, `purchaseFunding`
+     and `purchaseTransactions`, `cashOutTransactions` (9 unit tests).
+   - **The sandbox:** six tests send each batch as a wallet would, against Bearer's locked wasm, the
+     Verifier's and `social.near`'s own (`fixtures/social_db.wasm`). Running them found that a
+     seller's first SocialDB write needs SocialDB's 0.02 NEAR minimum, which the batch now reads.
+   - **Read-only on mainnet** (`pnpm spike:buttons`): every batch planned for vault No. 2 from
+     mainnet's real state with throwaway keys; the real Verifier refused to simulate them.
+   - **The site:** a mainnet wallet of its own in the `/mainnet` header (its own near-connect
+     instance and remembered choice, so it never signs anyone in on testnet), and on each vault page
+     the one flow that fits: Sell (a price up to 10 USDC and 1, 3 or 7 days), Cancel, Take it back,
+     or Buy; the owner's USDC in NEAR Intents and Cash out on `/mainnet`. Each step shows, in plain
+     words, the transactions the wallet will ask for before it asks. Before the purchase the page
+     checks the offer again and simulates the sale; settling and taking the vault out are one
+     transaction, so neither happens without the other. Checked in a browser up to the wallet's
+     prompt; nothing was signed.
 5. **One real trade through the site,** run by the owner with small amounts, every transaction
    recorded in [intents.md](features/intents.md) as the first one was.
 6. **Later:** paying with any token through NEAR Intents' 1Click, and selling for tokens other than
@@ -213,7 +233,8 @@ In order, each step checked before the next:
 
 1. Where mainnet lives (D1): a `/mainnet` area, or a second deployment.
 2. Where offers live (D2): SocialDB, or a Bearer server store.
-3. The price cap until the audit (D6), and whether to launch Sell and Buy before the audit at all.
+3. ~~The price cap until the audit (D6), and whether to launch Sell and Buy before the audit at
+   all.~~ Decided 10 Dec: launch now, 10 USDC per offer.
 4. The longest an offer may stay open (D4): 7 days is proposed.
 
 ## Not in this design

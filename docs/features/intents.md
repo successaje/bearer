@@ -1,10 +1,12 @@
 # Selling a vault through NEAR Intents
 
-**Code:** `packages/sdk/src/intents.ts` (`@bearervault/sdk/intents`), its tests, and
-`contracts/tests/spike/intents-mainnet.ts` (`pnpm spike:intents`), and the sandbox test
-`contracts/tests/intents.test.ts` · **Status:** the first real trade ran on mainnet: a sealed vault
-sold for 0.10 USDC through `intents.near` (see "A real trade on mainnet"); selling from the site isn't
-built yet
+**Code:** `packages/sdk/src/intents.ts` (`@bearervault/sdk/intents`) and `packages/sdk/src/offers.ts`
+(`@bearervault/sdk/offers`), their tests, `contracts/tests/spike/intents-mainnet.ts`
+(`pnpm spike:intents`), the sandbox test `contracts/tests/intents.test.ts`, and the site's
+`/mainnet` pages (`apps/web/src/components/mainnet`) · **Status:** the first real trade ran on
+mainnet from a script: a sealed vault sold for 0.10 USDC through `intents.near` (see "A real trade on
+mainnet"). Sell and Buy are on the site since 10 Dec, capped at 10 USDC per offer; no trade has run
+through them yet
 
 **For:** anyone who wants to know how a sealed vault trades on NEAR Intents, what's proven, and
 what's still to run.
@@ -73,7 +75,7 @@ formulas over 2,000 cases.
   run in CI with the other sandbox tests). `contracts/tests/fixtures/intents_verifier.wasm` is the
   exact wasm deployed at `intents.near` (near/intents 0.4.5), read from mainnet; the test checks
   that it hashes to `intents.near`'s code hash. It runs beside the locked Bearer contract, with a
-  sandbox token standing in for USDC and a fee of 100 pips, and seventeen tests pass:
+  sandbox token standing in for USDC and a fee of 100 pips, and twenty-three tests pass:
   - a sealed vault goes in with `nft_transfer_call` and the payment with `ft_transfer_call`; inside,
     the Verifier holds the vault and it stays sealed with 0 signatures;
   - two signed `token_diff` intents, sent by a third account, settle in one `execute_intents`;
@@ -92,7 +94,14 @@ formulas over 2,000 cases.
   - the SDK's offers (`@bearervault/sdk/offers`), as a site would use them: an offer found from
     the vaults the Verifier holds, checked as buyable, simulated and settled; then reported spent;
     a cancelled offer refused by the check and the simulation; a tampered price caught before the
-    buyer signs.
+    buyer signs;
+  - the site's buttons, each batch sent the way a wallet sends it, beside `social.near`'s own wasm
+    (`fixtures/social_db.wasm`, checked against its mainnet code hash): a first-time seller and buyer
+    list (key, deposit, publish with SocialDB's 0.02 NEAR first-write minimum), fund only the
+    shortfall, settle and take the vault out in one transaction, and cash out; a cancel spends the
+    nonce, brings the vault back sealed and removes the offer; a cancel after the sale reverts whole;
+    a vault left in Intents by an unpublished offer comes back; a vault the seller doesn't hold is
+    refused before anything is sent.
 
   This is the step the mainnet check couldn't take: the trade itself, both withdrawals, and Bearer's
   transfer gate called by the Verifier. What it can't show is mainnet's own state: real USDC, the
@@ -131,12 +140,18 @@ formulas over 2,000 cases.
   CONFIRM_MAINNET=cashout  pnpm spike:intents cashout
   ```
 
+- **The site's buttons, read-only against mainnet** (`pnpm spike:buttons`, 10 Dec 2026): every batch
+  Sell, Buy, Cancel and Cash out would ask a wallet to approve, planned by `@bearervault/sdk/offers`
+  from mainnet's real state for vault No. 2, with throwaway keys. Selling it would take three
+  transactions (register the key, deposit, publish with 0.02 NEAR for SocialDB); the real Verifier
+  refused to simulate the throwaway key. Report:
+  `contracts/tests/spike/reports/intents-buttons-2026-12-10T19-27-22.826Z.json`.
+
 ## What's not done yet
 
-- **Selling from the site.** The hosted site runs on testnet, and NEAR Intents runs only on
-  mainnet. The SDK's sale has now run on mainnet; how the site would offer it, as Sell and Buy
-  buttons with no Bearer server or key in the path, is designed in
-  [INTENTS_SALE.md](../INTENTS_SALE.md).
+- **A trade through the site.** Sell and Buy are on the site's `/mainnet` pages since 10 Dec, capped
+  at 10 USDC per offer until the independent audit ([INTENTS_SALE.md](../INTENTS_SALE.md)). The
+  first real trade through them, with small amounts, is the next step.
 
 ## Limits
 

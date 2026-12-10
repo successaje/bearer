@@ -73,11 +73,12 @@ as it was.
 | 9 Dec | The design's first step proven: cancelling an Intents offer by burning its nonce, four sandbox tests against the Verifier's own wasm | `5b8bfce` |
 | 9 Dec | `@bearervault/sdk` 0.5.0: offers to sell a sealed vault through NEAR Intents, tested against the Verifier's wasm and read-only on mainnet | `f81f90f` |
 | 9 Dec | Read-only mainnet pages on the site, `/mainnet` and `/mainnet/v/<id>` | `a8fe729` |
+| 10 Dec | Sell and Buy on `/mainnet` through NEAR Intents, up to 10 USDC per offer until the independent audit: each batch planned by the SDK, run in a sandbox against `intents.near`'s and `social.near`'s own code, and planned read-only from mainnet's state | `12abd66`, `7014bac` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;
-- 134 sandbox tests in 10 files;
-- 112 unit tests for the web app, SDK and MCP server.
+- 140 sandbox tests in 10 files;
+- 172 unit tests for the web app (65), SDK (85) and MCP server (22).
 
 ## Five checks: do X, see Y
 

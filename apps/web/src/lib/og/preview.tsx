@@ -42,7 +42,7 @@ export function illustration(name: string, finish: Finish, key: string, ownerId 
 
 /* ---------- the page ---------- */
 
-export function previewImage(o: { kicker: string; title: string; subtitle: string; art: ReactNode; textWidth?: number }) {
+export function previewImage(o: { kicker: string; title: string; subtitle: string; art: ReactNode; textWidth?: number; network?: "testnet" | "mainnet" }) {
   return new ImageResponse(
     (
       <div
@@ -60,7 +60,7 @@ export function previewImage(o: { kicker: string; title: string; subtitle: strin
           <div style={{ fontSize: 22, letterSpacing: 6, color: GOLD }}>{o.kicker}</div>
           <div style={{ fontSize: 58, fontWeight: 700, lineHeight: 1.05, marginTop: 22, letterSpacing: -2 }}>{o.title}</div>
           <div style={{ fontSize: 26, color: "#a1a1aa", marginTop: 24, lineHeight: 1.35 }}>{o.subtitle}</div>
-          <div style={{ display: "flex", marginTop: 34, fontSize: 19, color: "#71717a", letterSpacing: 0.5 }}>bearervault.xyz · NEAR testnet</div>
+          <div style={{ display: "flex", marginTop: 34, fontSize: 19, color: "#71717a", letterSpacing: 0.5 }}>bearervault.xyz · NEAR {o.network ?? "testnet"}</div>
         </div>
         {o.art}
       </div>

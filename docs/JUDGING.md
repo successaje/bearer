@@ -119,14 +119,23 @@ signer, and every withdrawal is a signature the Bearer contract asks it for.
 **NEAR Intents: a sealed vault sold for USDC through `intents.near`.** Built in the SDK and
 checked against the mainnet Verifier, and the first real trade ran on mainnet: a sealed vault for 0.10
 USDC in [one settlement](https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC).
+Since 10 Dec the site sells and buys sealed vaults this way on
+[`/mainnet`](https://bearervault.xyz/mainnet): every message and transaction is signed in the
+person's own wallet, with no Bearer server or key in the path, up to 10 USDC per offer until the
+independent audit. All of this came after the deadline (dated in the table above).
 
 | What | Where |
 |---|---|
 | The whole sale: deposit (`nft_transfer_call`), the seller's and buyer's `token_diff` intents, NEP-413 payloads, the Verifier's fee closure, `execute_intents`, `nft_withdraw` | `packages/sdk/src/intents.ts` (`vaultSaleIntents`, `buyerDebit`, `nep413Hash`, `signedNep413`, `depositVaultCall`, `executeIntentsCall`, `withdrawVaultCall`) |
 | Tested against the Verifier's own NEP-413 test vector and fee formulas | `packages/sdk/src/intents.test.ts` (`pnpm --filter @bearervault/sdk test`, run in CI) |
 | Checked against `intents.near` on mainnet with no funds: a signed sale passes every check up to the balances; a tampered signature and an unregistered key are refused | `contracts/tests/spike/intents-mainnet.ts` (`check`), report in `contracts/tests/spike/reports/intents-check-*.json` |
-| The whole sale in a sandbox against the Verifier's own code: `intents.near`'s exact wasm (hash-checked), the locked Bearer contract, deposits, two signed intents, `execute_intents`, `nft_withdraw` through Bearer's transfer gate, `ft_withdraw`, and the refusals (replay, half a sale, tampering, unknown key, wrong Verifier, opened vault) | `contracts/tests/intents.test.ts` (9 tests, in CI), `contracts/tests/fixtures/` (the wasm, where it came from, `fetch-intents.mjs`) |
-| The mainnet trade, each paid step behind `CONFIRM_MAINNET` | `contracts/tests/spike/intents-mainnet.ts` (`register`, `list`, `fund`, `swap`, `take`, `cashout`) |
+| The whole sale in a sandbox against the Verifier's own code: `intents.near`'s exact wasm (hash-checked), the locked Bearer contract, deposits, two signed intents, `execute_intents`, `nft_withdraw` through Bearer's transfer gate, `ft_withdraw`, and the refusals (replay, half a sale, tampering, unknown key, wrong Verifier, opened vault) | `contracts/tests/intents.test.ts` (23 tests in all, in CI), `contracts/tests/fixtures/` (the wasm, where it came from, `fetch-intents.mjs`) |
+| The mainnet trade, each paid step behind `CONFIRM_MAINNET` | `contracts/tests/spike/intents-mainnet.ts` (`register`, `list`, `fund`, `swap`, `take`, `cashout`); every transaction in [features/intents.md](features/intents.md) |
+| Offers with no server: what a seller signs and publishes in SocialDB under their own account, the checks a buyer runs before signing (`checkOffer`: signature, nonce, deadline, the vault in the seller's Intents balance, its seal), the buyer's half, `simulateSale` at the newest state, and the cancel | `packages/sdk/src/offers.ts` (`offerToSign`, `checkOffer`, `buyerHalfToSign`, `simulateSale`, `cancelToSign`, `readOffers`), `packages/sdk/src/offers.test.ts` (26 tests, in CI) |
+| A cancel that holds: a signed message with the offer's nonce and no intents spends the nonce, so the offer can't settle even after the vault leaves Intents and comes back; one not cancelled does | `contracts/tests/intents.test.ts` ("cancelling an open offer") |
+| Each button's transactions, planned from the chain as it is (any step already done is left out), then sent as a wallet sends them beside `social.near`'s own wasm (hash-checked): list, fund only the shortfall, settle and take the vault out in one transaction, cash out, cancel, and a cancel after a sale reverting whole | `packages/sdk/src/offers.ts` (`listingTransactions`, `purchaseFunding`, `purchaseTransactions`, `cancelTransactions`, `takeBackTransactions`, `cashOutTransactions`); `contracts/tests/intents.test.ts` ("the site's buttons"), `contracts/tests/fixtures/social_db.wasm` |
+| Every button planned read-only from mainnet's real state with throwaway keys; the real Verifier refuses to simulate them | `contracts/tests/spike/intents-buttons.mainnet.ts` (`pnpm spike:buttons`), report in `contracts/tests/spike/reports/intents-buttons-*.json` |
+| On the site: a mainnet wallet of its own, and on each vault page Sell, Cancel, Take it back or Buy, with the offer checked again and simulated before the purchase; the 10 USDC cap | `apps/web/src/lib/mainnet/wallet.ts`, `apps/web/src/components/mainnet/mainnet-trade.tsx`, `apps/web/src/lib/mainnet/sale.ts` (`PRICE_CAP`); `apps/web/src/lib/__tests__/mainnet-sale.test.ts`, `mainnet-trade-panel.test.ts` |
 
 **NEAR AI, with attestation fetched with a fresh nonce and verified.**
 

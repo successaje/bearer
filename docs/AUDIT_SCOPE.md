@@ -3,8 +3,9 @@
 **Status:** scoped; no auditor engaged · **For:** a security firm quoting the work, a grant reviewer
 weighing it, and anyone checking what an audit of Bearer would and wouldn't cover.
 
-An independent audit is the gate to mainnet ([roadmap](ROADMAP.md)). This page says what to audit,
-in what order, what to look at hardest, and what the auditor gets to start with.
+An independent audit comes before any launch beyond small amounts ([roadmap](ROADMAP.md)): Bitcoin
+on mainnet, and sales on the site above their 10 USDC cap. This page says what to audit, in what
+order, what to look at hardest, and what the auditor gets to start with.
 
 ## What changes after an audit, and what can't
 
@@ -92,7 +93,8 @@ commits).
 - **Other teams' contracts:**
   - House of Stake's TLA and wallet code, which vault names run on, pinned by hash;
   - `intents.near`, the NEAR Intents Verifier.
-- **The web app, the SDK and the MCP server.** None can move a vault without its holder's key.
+- **The web app, the SDK and the MCP server,** apart from optional phases 3 and 4 below. None can
+  move a vault without its holder's key.
 - **The risk note** (A1 to A8), an off-chain model's answer.
 - **The sandbox mocks** (`mock-signer`, `mock-receiver`, `mock-ft`).
 
@@ -101,6 +103,23 @@ stores and signs with one deserves its own review:
 - `@bearervault/sdk/link`;
 - the site's link and pass-on storage (`apps/web/src/lib/vault/bearer-link.ts`, `send-link.ts`);
 - the MCP server's `writer.ts`.
+
+**Optional phase 4: the mainnet sale flow.** Since 10 December the site sells and buys sealed vaults
+on mainnet through NEAR Intents, capped at 10 USDC per offer until this audit
+([INTENTS_SALE.md](INTENTS_SALE.md)). The flow holds no key: every message and transaction is signed
+in the person's own wallet. But it builds what they sign, so a mistake could have a seller sign the
+wrong terms or send a vault somewhere the buyer didn't ask. About 2,000 lines of TypeScript:
+- `@bearervault/sdk/offers` and `@bearervault/sdk/intents` (`packages/sdk/src/offers.ts`,
+  `intents.ts`);
+- the site's Sell and Buy: `apps/web/src/lib/mainnet/` and
+  `apps/web/src/components/mainnet/mainnet-trade.tsx`.
+
+What to confirm: a seller's signed offer names exactly the vault, price and expiry the page shows; a
+buyer's half pays only that price for that vault, which is withdrawn to the buyer; a cancelled offer
+can never settle; and the site refuses any offer over the cap, which is the site's own check, since
+the Verifier has none. The tests are `packages/sdk/src/offers.test.ts` (26) and the 23 Intents
+sandbox tests in `contracts/tests/intents.test.ts`, run against the code deployed at `intents.near`
+and, for the site's buttons, at `social.near`.
 
 ## Known limits, stated up front
 
@@ -134,7 +153,7 @@ stores and signs with one deserves its own review:
 
 ## Already done
 
-An internal review, by AI agents and checked by the team, covered all three phases:
+An internal review, by AI agents and checked by the team, covered phases 1 to 3:
 [AUDIT_INTERNAL.md](AUDIT_INTERNAL.md). It found three high-severity problems in the modules (none
 breaks the seal), proved three findings with tests against the locked code, and lists what the next
 build must change. It doesn't replace this audit.

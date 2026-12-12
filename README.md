@@ -663,8 +663,8 @@ The full plan, with what's shipped, what's next and what we've decided not to do
   before accepting it, read it, then create, transfer, list, buy or schedule, with its testnet
   client, and sell through NEAR Intents. Apps that don't use the SDK call `/api/seal`, and agents
   use the MCP server.
-- **Mainnet.** An independent audit is the gate to mainnet. We'd fund it with a NEAR ecosystem
-  grant.
+- **Mainnet.** An independent audit comes before any launch beyond small amounts: Bitcoin on
+  mainnet, and sales on the site above 10 USDC per offer. We'd fund it with a NEAR ecosystem grant.
 
 ## Repository
 

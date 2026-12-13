@@ -119,8 +119,18 @@ function inTurn() {
 const oneAtATime = inTurn();
 const bitcoinTurn = inTurn();
 
-/** A NEAR transaction from an archival node (FastNear, then NEAR's own); null if it doesn't exist. */
-const nearTx = (hash, sender) =>
+/**
+ * A NEAR transaction from an archival node (FastNear, then NEAR's own); null if it doesn't exist.
+ * Each is fetched once per run: the free archival nodes allow only so many requests.
+ */
+const txs = new Map();
+const nearTx = (hash, sender) => {
+  if (!txs.has(hash)) {
+    txs.set(hash, fetchTx(hash, sender).catch((e) => (txs.delete(hash), Promise.reject(e))));
+  }
+  return txs.get(hash);
+};
+const fetchTx = (hash, sender) =>
   oneAtATime(async () => {
     let last;
     for (const url of [EP.archival, EP.archivalFallback]) {

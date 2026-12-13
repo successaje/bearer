@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
  * Checks the README's claims against the public chains: NEAR testnet, Bitcoin testnet4, Base
- * Sepolia and Solana devnet, through public endpoints (two each for NEAR history and Bitcoin).
+ * Sepolia and Solana devnet, through public endpoints (two each for NEAR, NEAR history and Bitcoin).
  * Read-only: no keys, no transactions, nothing to install (Node 22+).
  *
  *   pnpm verify                      # or: node scripts/verify.mjs
  *   pnpm verify --json report.json   # also writes every result, with its source, as JSON
  *   pnpm verify --strict             # a claim that couldn't be checked fails too (exit 2)
+ *   pnpm verify --recheck report.json --json report.json
+ *                                    # checks again only the claims that report couldn't check
  *
  * Each line is ✓ (the chain agrees), ✗ (it doesn't) or ? (a public endpoint didn't answer; run it
  * again). Exits 1 if anything is ✗; with --strict, 2 if anything is ?, so a pass means every claim
@@ -22,6 +24,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
 const EP = {
   near: "https://test.rpc.fastnear.com",
+  nearFallback: "https://rpc.testnet.near.org",
   archival: "https://archival-rpc.testnet.fastnear.com",
   archivalFallback: "https://archival-rpc.testnet.near.org",
   esplora: "https://blockstream.info/testnet4/api",
@@ -83,7 +86,15 @@ async function rpc(url, method, params) {
   return body?.result;
 }
 
-const near = (method, params) => rpc(EP.near, method, params);
+/** NEAR testnet RPC: FastNear, then NEAR's own when FastNear doesn't answer (it rate-limits bursts). */
+async function near(method, params) {
+  try {
+    return await rpc(EP.near, method, params);
+  } catch (e) {
+    if (!(e instanceof Unreachable) || !/HTTP (429|5\d\d)|no answer|aborted|timeout|fetch failed/i.test(e.message)) throw e;
+    return rpc(EP.nearFallback, method, params);
+  }
+}
 
 async function view(account, method, args = {}) {
   const r = await near("query", {
@@ -777,8 +788,25 @@ console.log("Read-only: no keys, no transactions.\n");
 
 const started = Date.now();
 const results = [];
+
+// --recheck report.json: keep that report's ✓ and ✗, and check again only what it couldn't check.
+const recheckAt = process.argv.indexOf("--recheck");
+const earlier = recheckAt > 0 ? JSON.parse(readFileSync(process.argv[recheckAt + 1], "utf8")) : null;
+const before = new Map((earlier?.results ?? []).map((r) => [`${r.group}\n${r.claim}`, r]));
+
 // A few at a time: the free public endpoints rate-limit bursts.
-const queue = checks.map((c, i) => ({ ...c, i }));
+const queue = checks
+  .map((c, i) => ({ ...c, i }))
+  .filter((c) => {
+    const r = before.get(`${c.group}\n${c.text}`);
+    if (!r || r.status === "unknown") return true;
+    results[c.i] = { ...c, status: r.status, detail: r.detail };
+    return false;
+  });
+const toCheck = queue.length;
+if (earlier) {
+  console.log(`Checking again the ${toCheck} claim(s) ${process.argv[recheckAt + 1]} couldn't check; the rest are as it reported them at ${earlier.checked_at}.\n`);
+}
 await Promise.all(
   Array.from({ length: 4 }, async () => {
     for (let c = queue.shift(); c; c = queue.shift()) {
@@ -810,6 +838,7 @@ const jsonAt = process.argv.indexOf("--json");
 if (jsonAt > 0 && process.argv[jsonAt + 1]) {
   const report = {
     checked_at: new Date().toISOString(),
+    ...(earlier ? { rechecked: { from: earlier.checked_at, claims: toCheck } } : {}),
     endpoints: EP,
     results: results.map(({ group: g, text, source, status, detail }) => ({ group: g, claim: text, status, detail, source })),
   };

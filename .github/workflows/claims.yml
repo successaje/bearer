@@ -16,7 +16,7 @@ jobs:
   verify:
     name: pnpm verify
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       # Full history: each locked contract names the commit it was built from.
       - uses: actions/checkout@v4
@@ -26,15 +26,16 @@ jobs:
         with:
           node-version: "22"
       # --strict: a claim an endpoint didn't answer for fails too, so green means every claim was
-      # checked. Free public endpoints rate-limit now and then, so one retry, a minute later.
+      # checked. Free public endpoints rate-limit now and then, so one retry a minute later, of only
+      # the claims the first pass couldn't check.
       - name: pnpm verify --strict
         run: |
           node scripts/verify.mjs --strict --json claims.json && exit 0
           code=$?
           [ "$code" = "2" ] || exit "$code"
-          echo "Some endpoints didn't answer; checking again in 60 s."
+          echo "Some endpoints didn't answer; checking those claims again in 60 s."
           sleep 60
-          node scripts/verify.mjs --strict --json claims.json
+          node scripts/verify.mjs --strict --recheck claims.json --json claims.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:

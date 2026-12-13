@@ -435,7 +435,7 @@ keys and sends nothing:
 pnpm verify        # or: node scripts/verify.mjs  (Node 22+, nothing to install)
 ```
 
-You should see 74 ✓ in under a minute, ending `74 claims in … s: 74 ✓, 0 ✗`. Among them:
+You should see 74 ✓ in two or three minutes, ending `74 claims in … s: 74 ✓, 0 ✗`. Among them:
 
 - each of the eight contracts has no access keys, runs the wasm committed in `contracts/res/`, and
   names a commit that is in this repository;
@@ -452,7 +452,7 @@ You should see 74 ✓ in under a minute, ending `74 claims in … s: 74 ✓, 0 �
 
 `✗` means the chain disagrees, and the command exits 1. `?` means a public endpoint didn't answer;
 run it again, and `--strict` makes that fail too (exit 2). `--json report.json` writes every result
-with its source. The [Claims on chain](https://github.com/successaje/bearer/actions/workflows/claims.yml)
+with its source, and `--recheck report.json` checks again only the claims that report couldn't. The [Claims on chain](https://github.com/successaje/bearer/actions/workflows/claims.yml)
 workflow runs it daily with `--strict`, so its badge is green only when every claim was checked.
 
 ## Try it

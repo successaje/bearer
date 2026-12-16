@@ -85,6 +85,14 @@ describe("an offer that doesn't say what it signs", () => {
     expect(offerProblems({ ...offer, seller: "someone.near" }, { now: NOW })).toContain("It's signed for another account than the seller it names.");
   });
 
+  it("is caught when it's signed with a weak all-zero key, which verifies anything by default", () => {
+    const offer = makeOffer();
+    const zero = { ...offer, signed: { ...offer.signed, public_key: `ed25519:${base58.encode(new Uint8Array(32))}`, signature: `ed25519:${base58.encode(new Uint8Array(64))}` } };
+    const problems = offerProblems(zero, { now: NOW });
+    expect(problems).toContain("Its key is a weak (small-order) ed25519 key, which no wallet makes.");
+    expect(problems).not.toContain("Its signature doesn't verify.");
+  });
+
   it("is caught when it has expired", () => {
     expect(offerProblems(makeOffer(), { now: new Date(NOW.getTime() + 3 * 86_400_000) })).toContain("It has expired.");
   });

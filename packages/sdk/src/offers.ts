@@ -190,7 +190,10 @@ export function offerProblems(offer: VaultOffer, o: { verifier?: string; now?: D
     try {
       const key = decodeEd25519(offer.signed.public_key, 32);
       const sig = decodeEd25519(offer.signed.signature, 64);
-      if (!ed25519.verify(sig, nep413Hash(message, nonceBytes, recipient), key)) problems.push("Its signature doesn't verify.");
+      // Strict RFC 8032 checks, and no small-order keys: with noble's defaults (ZIP 215) an all-zero
+      // key and signature verify for every message.
+      if (ed25519.Point.fromBytes(key).isSmallOrder()) problems.push("Its key is a weak (small-order) ed25519 key, which no wallet makes.");
+      else if (!ed25519.verify(sig, nep413Hash(message, nonceBytes, recipient), key, { zip215: false })) problems.push("Its signature doesn't verify.");
     } catch {
       problems.push("Its key or signature isn't a valid ed25519 one.");
     }

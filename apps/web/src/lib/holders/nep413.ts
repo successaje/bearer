@@ -67,8 +67,14 @@ export function decodePublicKey(s: string) {
   return b;
 }
 
+/**
+ * Strict RFC 8032 verification, refusing small-order keys: with noble's defaults (ZIP 215) an
+ * all-zero key and signature verify for every message.
+ */
 export function verifySignature(signature: string, publicKey: string, message: string, nonce: Uint8Array, recipient: string) {
-  return ed25519.verify(decodeSignature(signature), payloadHash(message, nonce, recipient), decodePublicKey(publicKey));
+  const key = decodePublicKey(publicKey);
+  if (ed25519.Point.fromBytes(key).isSmallOrder()) return false;
+  return ed25519.verify(decodeSignature(signature), payloadHash(message, nonce, recipient), key, { zip215: false });
 }
 
 /** Signs with an open Bearer link's own key, which is a full-access key of the link's account. */

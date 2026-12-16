@@ -53,6 +53,13 @@ Every request gives up after 20 seconds, with an error that starts `TIMEOUT:` or
 answer to a sent transaction times out, the signer looks the transaction up instead of failing, so it
 isn't sent twice.
 
+### What changed in 0.5.1
+
+- `offerProblems`, and so `checkOffer`, verify the offer's signature strictly (RFC 8032) and refuse
+  a weak, small-order key. With the library's default (ZIP 215) rules, an all-zero key and
+  signature verified for any message. `checkOffer` still refused such an offer, because no seller
+  registers that key with `intents.near`; now the signature check says so itself.
+
 ### What changed in 0.5.0
 
 - `@bearervault/sdk/offers`, new: everything a site needs to sell and buy a sealed vault through

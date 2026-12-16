@@ -4,7 +4,7 @@
  * claim the docs make.
  */
 import { ed25519 } from "@noble/curves/ed25519.js";
-import { base58, hex } from "@scure/base";
+import { base58, base64, hex } from "@scure/base";
 import { describe, expect, it } from "vitest";
 import { reminderIcs } from "@/lib/calendar";
 import { payloadHash, signWithSeed, verifySignature } from "@/lib/holders/nep413";
@@ -104,6 +104,14 @@ describe("the holders' signed message (NEP-413)", () => {
     expect(verifySignature(signature, publicKey, "Open vault No. 0047", nonce, "bearer-near.vercel.app")).toBe(false);
     expect(verifySignature(signature, publicKey, "Open vault No. 0046", new Uint8Array(32), "bearer-near.vercel.app")).toBe(false);
     expect(verifySignature(signature, publicKey, "Open vault No. 0046", nonce, "evil.example")).toBe(false);
+  });
+
+  it("refuses a weak all-zero key and signature, which verify any message by default", () => {
+    const zeroKey = `ed25519:${base58.encode(new Uint8Array(32))}`;
+    const zeroSig = base64.encode(new Uint8Array(64));
+    for (const m of ["Open vault No. 0046", "Open vault No. 0047", "anything"]) {
+      expect(verifySignature(zeroSig, zeroKey, m, new Uint8Array(32), "bearer-near.vercel.app")).toBe(false);
+    }
   });
 });
 

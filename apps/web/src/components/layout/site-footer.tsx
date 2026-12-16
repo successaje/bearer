@@ -32,6 +32,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
     title: "Build",
     links: [
+      { label: "For agents", href: "/agents" },
       ...(REPO_URL
         ? [
             { label: "GitHub", href: REPO_URL, external: true },

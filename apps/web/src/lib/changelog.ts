@@ -27,8 +27,10 @@ export const CHANGELOG: ChangelogEntry[] = [
       "Two new read-only tools in Bearer's MCP server on mainnet: list_offers finds the sealed vaults offered for sale through NEAR Intents, cheapest first, and check_offer checks one before anyone pays.",
       "Each offer is checked the way a buyer would: the signed terms, whether it's been used or cancelled, the seller's Intents balance, and the vault's seal and coins. Neither tool signs anything: buying stays a person's step, in their own wallet.",
       "Signature checks are stricter in the SDK's offer check and on each vault's holders page: weak keys are refused outright.",
+      "A page for agents, /agents: how to add Bearer's MCP server, its seven tools, and what it won't do. And this changelog.",
+      "The daily claims check now reads NEAR through a FastNEAR key: all 74 claims in 15 seconds.",
     ],
-    commits: ["e8336be", "8136f01"],
+    commits: ["e8336be", "8136f01", "27337c7", "ee15951"],
     note: "Ships in @bearervault/mcp 0.4.0 and @bearervault/sdk 0.5.1, next on npm.",
   },
   {

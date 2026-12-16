@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Checks the README's claims against the public chains: NEAR testnet, Bitcoin testnet4, Base
- * Sepolia and Solana devnet, through public endpoints (two each for NEAR, NEAR history and Bitcoin).
+ * Sepolia and Solana devnet, through public endpoints (two each for NEAR and Bitcoin).
  * Read-only: no keys, no transactions, nothing to install (Node 22+).
  *
  *   pnpm verify                      # or: node scripts/verify.mjs
@@ -26,7 +26,6 @@ const EP = {
   near: "https://test.rpc.fastnear.com",
   nearFallback: "https://rpc.testnet.near.org",
   archival: "https://archival-rpc.testnet.fastnear.com",
-  archivalFallback: "https://archival-rpc.testnet.near.org",
   esplora: "https://blockstream.info/testnet4/api",
   esploraFallback: "https://mempool.emzy.de/testnet4/api",
   base: "https://sepolia.base.org",
@@ -51,8 +50,11 @@ function expect(ok, message) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/** JSON (or text) from a public endpoint, retried on timeouts, 429 and 5xx; null on 404. */
-async function get(url, init, asText = false) {
+/**
+ * JSON (or text) from a public endpoint, retried on timeouts, 429 and 5xx; null on 404. `pause` is
+ * the first wait before a retry, doubled each time.
+ */
+async function get(url, init, asText = false, pause = 800) {
   let last;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
@@ -70,18 +72,23 @@ async function get(url, init, asText = false) {
     } catch (e) {
       if (e instanceof Unreachable) throw e;
       last = e;
-      await sleep(800 * 2 ** attempt);
+      await sleep(pause * 2 ** attempt);
     }
   }
   throw new Unreachable(`${new URL(url).host}: ${last?.message ?? "no answer"}`);
 }
 
-async function rpc(url, method, params) {
-  const body = await get(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
-  });
+async function rpc(url, method, params, pause) {
+  const body = await get(
+    url,
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    },
+    false,
+    pause,
+  );
   if (body?.error) throw new Unreachable(`${new URL(url).host} ${method}: ${JSON.stringify(body.error).slice(0, 160)}`);
   return body?.result;
 }
@@ -120,8 +127,9 @@ const oneAtATime = inTurn();
 const bitcoinTurn = inTurn();
 
 /**
- * A NEAR transaction from an archival node (FastNear, then NEAR's own); null if it doesn't exist.
- * Each is fetched once per run: the free archival nodes allow only so many requests.
+ * A NEAR transaction from FastNear's archival node; null if it doesn't exist. Each is fetched once
+ * per run, in turn, and a refusal is retried slowly (5, 10, 20 and 40 s): the free node allows only
+ * so many requests. NEAR's own archival node is no longer a fallback: it refuses every request now.
  */
 const txs = new Map();
 const nearTx = (hash, sender) => {
@@ -132,16 +140,12 @@ const nearTx = (hash, sender) => {
 };
 const fetchTx = (hash, sender) =>
   oneAtATime(async () => {
-    let last;
-    for (const url of [EP.archival, EP.archivalFallback]) {
-      try {
-        return await rpc(url, "tx", { tx_hash: hash, sender_account_id: sender, wait_until: "NONE" });
-      } catch (e) {
-        if (/UNKNOWN_TRANSACTION|doesn't exist|not found/i.test(e.message)) return null;
-        last = e;
-      }
+    try {
+      return await rpc(EP.archival, "tx", { tx_hash: hash, sender_account_id: sender, wait_until: "NONE" }, 5_000);
+    } catch (e) {
+      if (/UNKNOWN_TRANSACTION|doesn't exist|not found/i.test(e.message)) return null;
+      throw e;
     }
-    throw last;
   });
 
 const calls = (tx) => tx.transaction.actions.map((a) => a.FunctionCall).filter(Boolean);

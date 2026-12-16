@@ -17,6 +17,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: "Verify a vault", href: "/verify" },
       { label: "How it works", href: "/how" },
       { label: "Proof", href: "/proof" },
+      { label: "Changelog", href: "/changelog" },
     ],
   },
   {

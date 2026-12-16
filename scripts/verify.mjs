@@ -2,7 +2,11 @@
 /**
  * Checks the README's claims against the public chains: NEAR testnet, Bitcoin testnet4, Base
  * Sepolia and Solana devnet, through public endpoints (two each for NEAR and Bitcoin).
- * Read-only: no keys, no transactions, nothing to install (Node 22+).
+ * Read-only: no wallet keys, no transactions, nothing to install (Node 22+).
+ *
+ * FASTNEAR_API_KEY, if set, is sent to FastNEAR's RPC hosts only (an Authorization header, never in
+ * a URL or the output), so their free rate limits don't leave claims unchecked. Without it, the
+ * free endpoints are used: the same answers, just more often a "?".
  *
  *   pnpm verify                      # or: node scripts/verify.mjs
  *   pnpm verify --json report.json   # also writes every result, with its source, as JSON
@@ -22,8 +26,11 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 
+const FASTNEAR_KEY = process.env.FASTNEAR_API_KEY?.trim() || null;
+
 const EP = {
-  near: "https://test.rpc.fastnear.com",
+  // FastNEAR documents keys on rpc.testnet.fastnear.com; test.rpc is its free host.
+  near: FASTNEAR_KEY ? "https://rpc.testnet.fastnear.com" : "https://test.rpc.fastnear.com",
   nearFallback: "https://rpc.testnet.near.org",
   archival: "https://archival-rpc.testnet.fastnear.com",
   esplora: "https://blockstream.info/testnet4/api",
@@ -78,17 +85,26 @@ async function get(url, init, asText = false, pause = 800) {
   throw new Unreachable(`${new URL(url).host}: ${last?.message ?? "no answer"}`);
 }
 
+/** The API key's header, for FastNEAR's own hosts only. */
+const fastnearAuth = (url) =>
+  FASTNEAR_KEY && /(^|\.)fastnear\.com$/.test(new URL(url).hostname) ? { authorization: `Bearer ${FASTNEAR_KEY}` } : {};
+
 async function rpc(url, method, params, pause) {
   const body = await get(
     url,
     {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...fastnearAuth(url) },
       body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
     },
     false,
     pause,
-  );
+  ).catch((e) => {
+    if (fastnearAuth(url).authorization && /answered HTTP (401|402|403)/.test(e.message)) {
+      throw new Unreachable(`${e.message.split(":")[0]}: FASTNEAR_API_KEY was refused (wrong, expired or out of credits)`);
+    }
+    throw e;
+  });
   if (body?.error) throw new Unreachable(`${new URL(url).host} ${method}: ${JSON.stringify(body.error).slice(0, 160)}`);
   return body?.result;
 }

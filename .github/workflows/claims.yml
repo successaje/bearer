@@ -1,5 +1,7 @@
 # Checks the README's on-chain claims against NEAR testnet, Bitcoin testnet4, Base Sepolia and
-# Solana devnet (scripts/verify.mjs): read-only, no keys. Daily, so a claim that stops holding shows.
+# Solana devnet (scripts/verify.mjs): read-only, no wallet keys. Daily, so a claim that stops holding
+# shows. FASTNEAR_API_KEY (a repository secret) lifts FastNEAR's free rate limits; without it, the
+# free endpoints answer the same, only less reliably.
 name: Claims on chain
 
 on:
@@ -29,6 +31,8 @@ jobs:
       # checked. Free public endpoints rate-limit now and then, so one retry three minutes later, of
       # only the claims the first pass couldn't check.
       - name: pnpm verify --strict
+        env:
+          FASTNEAR_API_KEY: ${{ secrets.FASTNEAR_API_KEY }}
         run: |
           node scripts/verify.mjs --strict --json claims.json && exit 0
           code=$?

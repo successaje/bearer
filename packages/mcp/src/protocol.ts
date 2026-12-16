@@ -1,7 +1,8 @@
 /**
  * Bearer's MCP server. Two read-only tools an AI agent calls before it accepts a Bearer vault from
- * anyone (a sale, a link, a prize, another agent), and, when the server is given a NEAR testnet
- * account to act for, three that mint a vault and hand one over.
+ * anyone (a sale, a link, a prize, another agent); on mainnet, two more that find and check the
+ * vaults offered for sale through NEAR Intents, read-only too; and, when the server is given a NEAR
+ * testnet account to act for, three that mint a vault and hand one over.
  *
  * MCP, the Model Context Protocol, is JSON-RPC 2.0; over stdio each message is one line of JSON.
  * This file is the whole protocol surface: `initialize`, `ping`, `tools/list` and `tools/call`, with
@@ -12,13 +13,21 @@
  * write is checked here first: a vault is handed over only if it's sealed and the account holds it.
  */
 import type { Finish, Network } from "@bearervault/sdk";
+import { USDC_DECIMALS, USDC_MAINNET } from "@bearervault/sdk/intents";
+import type { OfferCheck, VaultOffer } from "@bearervault/sdk/offers";
 import { isAccountId, normalizeVaultId, type SealCheck, type SealCheckOptions } from "@bearervault/sdk/seal";
 
-export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.3.0" };
+export const SERVER_INFO = { name: "bearer", title: "Bearer vaults", version: "0.4.0" };
 /** Newest first. A client asking for one of these gets it; any other gets the newest. */
 export const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 /** How many of an account's vaults `vaults_held_by` checks. */
 export const HELD_LIMIT = 20;
+/** How many offers `list_offers` checks. */
+export const OFFERS_LIMIT = 20;
+/** bearervault.xyz trades offers of at most 10 USDC while the contracts are unaudited. */
+export const SITE_PRICE_CAP = 10_000_000n;
+const MAINNET_CONTRACT = "bearervault.near";
+const VERIFIER = "intents.near";
 
 /** One NEAR testnet account acting for the agent. Its key stays in writer.ts. */
 export interface Writer {
@@ -34,7 +43,16 @@ export interface Deps {
   network?: Network;
   checkSeal(id: string, opts?: SealCheckOptions): Promise<SealCheck>;
   vaultsHeldBy(account: string): Promise<string[]>;
+  /** Mainnet only: the offers published for vaults in NEAR Intents, and the buyer's check of one. */
+  offers?: Offers | null;
   writer?: Writer | null;
+}
+
+/** Reads of the mainnet offers (@bearervault/sdk/offers). Nothing here signs. */
+export interface Offers {
+  readOffers(): Promise<VaultOffer[]>;
+  parseOffer(value: unknown): VaultOffer | null;
+  checkOffer(offer: VaultOffer, opts?: { contents?: boolean }): Promise<OfferCheck>;
 }
 
 export const FINISHES: Finish[] = ["obsidian", "champagne", "graphite", "ivory", "midnight", "sage"];
@@ -50,6 +68,11 @@ const instructionsFor = (network: Network) =>
       ? "This server checks vaults on NEAR mainnet (bearervault.near), where a vault holds Base ETH and SOL. Bitcoin isn't supported on mainnet: never send Bitcoin to a vault's address, and never tell anyone to."
       : "This server checks vaults on NEAR testnet, whose coins have no market value.",
   ].join(" ");
+
+const offerInstructions = [
+  "Vaults are offered for sale on mainnet through NEAR Intents: list_offers finds them, and check_offer checks one before anyone pays.",
+  'Buy only an offer check_offer calls "buyable", and only after reading its vault check. This server can\'t buy or sell: a person signs at the offer\'s page, in their own wallet.',
+].join(" ");
 
 const writeInstructions = (account: string) =>
   [
@@ -88,6 +111,31 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { title: "List an account's Bearer vaults", ...READ_ONLY },
+  },
+];
+
+export const OFFER_TOOLS = [
+  {
+    name: "list_offers",
+    title: "List the Bearer vaults offered for sale",
+    description: `Lists the sealed vaults offered for sale on NEAR mainnet through NEAR Intents, each checked live as a buyer would check it: the signed offer (vault, price, deadline), that it isn't used or cancelled, that the seller holds the vault in Intents, and the vault's seal. Up to ${OFFERS_LIMIT}, cheapest first. Says for each whether bearervault.xyz will trade it (up to 10 USDC per offer while the contracts are unaudited) and where a person buys it. Read-only: nothing is signed or sent.`,
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: { title: "List Bearer vaults for sale", ...READ_ONLY },
+  },
+  {
+    name: "check_offer",
+    title: "Check an offer to sell a Bearer vault",
+    description:
+      "Checks one offer before anyone pays for it: give the vault number to check the offer its seller published, or the offer itself (the JSON a seller or another agent gave you). Verifies the signature, that the signed message says exactly this vault for this price and nothing else, the deadline, that the nonce isn't spent, that the seller holds the vault in NEAR Intents, and the vault's seal and coins. Returns buyable or not, every problem in plain words, and what a buyer pays with the Verifier's fee. Read-only: nothing is signed or sent.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        vault: { type: "string", description: 'The vault number, as "46", "0046" or "No. 0046". Checks the offer published for it.' },
+        offer: { type: "object", description: "An offer someone gave you, as JSON (version 1, seller, vaultContract, tokenId, payToken, price, deadline, signed). Checked as given." },
+      },
+      additionalProperties: false,
+    },
+    annotations: { title: "Check a Bearer offer", ...READ_ONLY },
   },
 ];
 
@@ -173,11 +221,79 @@ function args(params: unknown): Record<string, unknown> {
 
 const refuse = (text: string) => ({ content: [{ type: "text", text }], isError: true });
 
+/** An amount of the offer's token in plain words: USDC with its decimals, anything else as given. */
+export function amountText(amount: bigint | string, token: string): string {
+  if (token !== USDC_MAINNET) return `${amount} (smallest units) of ${token}`;
+  const v = BigInt(amount);
+  const unit = 10n ** BigInt(USDC_DECIMALS);
+  const frac = (v % unit).toString().padStart(USDC_DECIMALS, "0").replace(/0+$/, "");
+  return `${v / unit}${frac ? `.${frac}` : ""} USDC`;
+}
+
+/** Why bearervault.xyz won't trade an offer, on top of the buyer's check; empty if it will. */
+export function siteOfferProblems(offer: VaultOffer): string[] {
+  const out: string[] = [];
+  if (BigInt(offer.price) > SITE_PRICE_CAP) out.push("It asks more than the site's 10 USDC cap, which stays while Bearer's contracts are unaudited.");
+  if (offer.payToken !== USDC_MAINNET) out.push("It isn't paid in USDC.");
+  if (offer.vaultContract !== MAINNET_CONTRACT) out.push(`It's for a vault on ${offer.vaultContract}, not ${MAINNET_CONTRACT}.`);
+  if (offer.signed.payload.recipient !== VERIFIER) out.push(`It's signed for ${offer.signed.payload.recipient}, not ${VERIFIER}.`);
+  return out;
+}
+
+/** An offer and its check as JSON (no bigints), with the page where a person buys it. */
+export function offerResult(offer: VaultOffer, c: OfferCheck) {
+  const site = siteOfferProblems(offer);
+  return {
+    vault: offer.tokenId,
+    vaultContract: offer.vaultContract,
+    seller: offer.seller,
+    payToken: offer.payToken,
+    price: offer.price,
+    priceText: amountText(offer.price, offer.payToken),
+    buyerPays: c.buyerPays === null ? null : c.buyerPays.toString(),
+    buyerPaysText: c.buyerPays === null ? null : amountText(c.buyerPays, offer.payToken),
+    feePips: c.feePips === null ? null : Number(c.feePips),
+    deadline: offer.deadline,
+    buyable: c.buyable,
+    problems: c.problems,
+    onSite: site.length === 0,
+    siteProblems: site,
+    buyUrl: offer.vaultContract === MAINNET_CONTRACT ? `https://bearervault.xyz/mainnet/v/${offer.tokenId}` : null,
+    seal: c.seal,
+  };
+}
+
+type OfferResult = ReturnType<typeof offerResult>;
+
+/** One offer as an agent should read it first. */
+export function describeOffer(r: OfferResult): string {
+  const no = `No. ${r.vault.padStart(4, "0")}`;
+  const lines = [
+    r.buyable
+      ? `BUYABLE: vault ${no} from ${r.seller} for ${r.priceText}${r.buyerPaysText ? ` (the buyer pays ${r.buyerPaysText} with the Verifier's fee)` : ""}, until ${r.deadline}.`
+      : `NOT BUYABLE: the offer for vault ${no} from ${r.seller} at ${r.priceText}.`,
+  ];
+  for (const p of r.problems) lines.push(`- ${p}`);
+  if (r.seal) {
+    lines.push(`Vault check: ${r.seal.verdict}. ${r.seal.summary}`);
+    if (r.seal.contents) lines.push(`Contents: ${r.seal.contents.map((x) => `${x.confirmed} ${x.asset} on ${x.network}`).join("; ")}.`);
+  }
+  if (r.buyable) {
+    lines.push(
+      r.onSite && r.buyUrl
+        ? `A person buys it at ${r.buyUrl}, signing in their own wallet.`
+        : `bearervault.xyz won't trade it: ${r.siteProblems.join(" ")}`,
+    );
+  }
+  return lines.join("\n");
+}
+
 export function createHandler(deps: Deps) {
   const writer = deps.writer ?? null;
-  const tools = writer ? [...TOOLS, ...WRITE_TOOLS] : TOOLS;
+  const offers = deps.offers ?? null;
+  const tools = [...TOOLS, ...(offers ? OFFER_TOOLS : []), ...(writer ? WRITE_TOOLS : [])];
   const base = instructionsFor(deps.network ?? "testnet");
-  const instructions = writer ? `${base} ${writeInstructions(writer.accountId)}` : base;
+  const instructions = [base, offers ? offerInstructions : "", writer ? writeInstructions(writer.accountId) : ""].filter(Boolean).join(" ");
 
   /** The vault to hand over, or why it can't be: it must exist, be sealed, and be held by the writer. */
   async function handOverProblem(w: Writer, vault: unknown): Promise<{ id: string; check: SealCheck } | { problem: string }> {
@@ -282,6 +398,49 @@ export function createHandler(deps: Deps) {
       const text = [head, ...vaults.map((v) => `- No. ${v.vault.padStart(4, "0")}: ${v.verdict}. ${v.summary}`)].join("\n");
       const result = { account: a.account, count: ids.length, vaults };
       return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+    }
+    if (offers && name === "list_offers") {
+      let found: VaultOffer[];
+      try {
+        found = await offers.readOffers();
+      } catch (e) {
+        return refuse(`Couldn't read the offers on NEAR mainnet: ${(e as Error).message?.slice(0, 200)}`);
+      }
+      const shown = [...found].sort((x, y) => (BigInt(x.price) < BigInt(y.price) ? -1 : BigInt(x.price) > BigInt(y.price) ? 1 : 0)).slice(0, OFFERS_LIMIT);
+      const results = await Promise.all(shown.map(async (o) => offerResult(o, await offers.checkOffer(o, { contents: true }))));
+      const buyable = results.filter((r) => r.buyable).length;
+      const head = found.length
+        ? `${found.length} offer${found.length === 1 ? "" : "s"} published for vaults in NEAR Intents${found.length > shown.length ? `; the cheapest ${shown.length}` : ""}, ${buyable} buyable now:`
+        : "No vaults are offered for sale on NEAR mainnet right now.";
+      const text = [head, ...results.map(describeOffer)].join("\n\n");
+      const result = { count: found.length, buyable, offers: results };
+      return { content: [{ type: "text", text }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+    }
+    if (offers && name === "check_offer") {
+      if ((a.vault === undefined) === (a.offer === undefined)) throw new ParamsError("give either vault (a vault number) or offer (an offer's JSON), not both");
+      let offer: VaultOffer | null;
+      if (a.offer !== undefined) {
+        offer = offers.parseOffer(a.offer);
+        if (!offer) return refuse("That isn't a Bearer offer: it needs version 1, seller, vaultContract, tokenId, payToken, price, deadline and the signed half.");
+      } else {
+        if (typeof a.vault !== "string" && typeof a.vault !== "number") throw new ParamsError('vault must be a vault number, such as "46"');
+        const id = normalizeVaultId(a.vault);
+        if (!id) throw new ParamsError(`"${String(a.vault).slice(0, 40)}" isn't a vault number`);
+        let found: VaultOffer[];
+        try {
+          found = await offers.readOffers();
+        } catch (e) {
+          return refuse(`Couldn't read the offers on NEAR mainnet: ${(e as Error).message?.slice(0, 200)}`);
+        }
+        offer = found.find((o) => o.tokenId === id) ?? null;
+        if (!offer) {
+          const result = { vault: id, offered: false };
+          return { content: [{ type: "text", text: `No offer is published for vault No. ${id.padStart(4, "0")}: it isn't for sale through NEAR Intents now.` }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
+        }
+      }
+      const r = offerResult(offer, await offers.checkOffer(offer, { contents: true }));
+      const result = { offered: true, ...r };
+      return { content: [{ type: "text", text: describeOffer(r) }, { type: "text", text: JSON.stringify(result) }], structuredContent: result, isError: false };
     }
     throw new ParamsError(`unknown tool: ${typeof name === "string" ? name.slice(0, 64) : "(none)"}`);
   }

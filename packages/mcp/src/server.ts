@@ -4,7 +4,8 @@
  *
  * Environment, all optional:
  * - BEARER_NETWORK: testnet (the default) or mainnet. Mainnet is read-only: check_vault and
- *   vaults_held_by read bearervault.near, and the server refuses to start with BEARER_ACCOUNT_ID set;
+ *   vaults_held_by read bearervault.near, list_offers and check_offer read the offers to sell vaults
+ *   through NEAR Intents, and the server refuses to start with BEARER_ACCOUNT_ID set;
  * - BEARER_CONTRACT (default: the network's) and BEARER_NEAR_RPC;
  * - BEARER_ACCOUNT_ID turns on the write tools (create_vault, transfer_vault, send_as_link), acting
  *   for that testnet account. Its key comes from BEARER_PRIVATE_KEY, or from
@@ -12,6 +13,7 @@
  */
 import { createInterface } from "node:readline";
 import { TESTNET_ENDPOINTS } from "@bearervault/sdk";
+import { checkOffer, parseOffer, readOffers } from "@bearervault/sdk/offers";
 import { checkSeal, vaultsHeldBy, type SealCheckOptions } from "@bearervault/sdk/seal";
 import { configFromEnv, type ServerConfig } from "./config";
 import { createHandler, type Writer } from "./protocol";
@@ -37,6 +39,15 @@ const { handleLine } = createHandler({
   network,
   checkSeal: (id: string, opts?: SealCheckOptions) => checkSeal(id, { ...opts, network, contractId, endpoints }),
   vaultsHeldBy: (account: string) => vaultsHeldBy(account, { network, contractId, endpoints }),
+  // Offers exist on mainnet only: sellers publish them in social.near and sell through intents.near.
+  offers:
+    network === "mainnet"
+      ? {
+          readOffers: () => readOffers({ rpcUrl: endpoints?.near, vaultContract: contractId }),
+          parseOffer,
+          checkOffer: (offer, opts) => checkOffer(offer, { rpcUrl: endpoints?.near, contents: opts?.contents }),
+        }
+      : null,
   writer,
 });
 

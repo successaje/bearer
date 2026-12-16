@@ -6,18 +6,24 @@ them over.
 An MCP server. Before an agent accepts a vault from anyone (a sale, a link, a prize, another agent),
 it calls `check_vault` and learns, live from the chains, whether anyone who held the vault before
 could still take its coins out. Given a NEAR testnet account to act for, the agent can also mint a
-vault and hand one over: to an account, or as a Bearer link for someone without one.
+vault and hand one over: to an account, or as a Bearer link for someone without one. On mainnet it
+can also find the vaults offered for sale through NEAR Intents, and check an offer before anyone
+pays for it.
 
 | Tool | What it does |
 |---|---|
 | `check_vault` | Seal, signatures ever requested, holder and why, whether the contracts are locked, and the BTC, ETH and SOL at the vault's addresses. Returns `pass`, `caution` or `fail`, the reasons in plain words, and every fact with its source |
 | `vaults_held_by` | The vaults a NEAR account holds now, newest first, each with a seal check (up to 20) |
+| `list_offers` | Mainnet only. The vaults offered for sale through NEAR Intents, cheapest first (up to 20), each checked as a buyer would: the signed offer, its nonce, the seller's Intents balance and the vault's seal and coins. Says whether bearervault.xyz will trade it (up to 10 USDC per offer before the audit) and where a person buys it |
+| `check_offer` | Mainnet only. One offer, by vault number or as the JSON a seller gave you: `buyable` or not, every problem in plain words, and what the buyer pays with the Verifier's fee |
 | `create_vault` | Mints a sealed vault held by the account, and returns its number and its Bitcoin, Base and Solana addresses. 0.05 NEAR plus gas |
 | `transfer_vault` | Hands a sealed vault the account holds to another NEAR account, and returns the receiver's seal check |
 | `send_as_link` | Puts a sealed vault the account holds into a new Bearer link (`https://bearervault.xyz/claim#…`) with 0.2 NEAR for the receiver's fees, and returns the link |
 
-The first two read public data only: NEAR's RPC (testnet, or mainnet with `BEARER_NETWORK`) and the
-vault's chains' public endpoints.
+The first four read public data only: NEAR's RPC (testnet, or mainnet with `BEARER_NETWORK`), the
+vault's chains' public endpoints, and on mainnet `social.near` (where sellers publish offers) and
+`intents.near`. None of them signs: buying stays a person's step, in their own wallet, at the
+offer's page. The offer checks come from `@bearervault/sdk/offers`.
 The last three exist only when `BEARER_ACCOUNT_ID` is set; without it the server has no key and
 nothing that sends. The checks come from `@bearervault/sdk/seal`, the signing from `@bearervault/sdk/link`; the
 protocol is `src/protocol.ts`, with no dependencies but the SDK, and the key stays in `src/writer.ts`.
@@ -31,7 +37,7 @@ clients that browse it can add the server by name. Needs Node 20 or later. Claud
 claude mcp add bearer -- npx -y @bearervault/mcp
 ```
 
-Checking vaults on NEAR mainnet (`bearervault.near`), read-only:
+Checking vaults and offers on NEAR mainnet (`bearervault.near`), read-only:
 
 ```bash
 claude mcp add bearer -e BEARER_NETWORK=mainnet -- npx -y @bearervault/mcp

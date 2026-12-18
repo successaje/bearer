@@ -148,7 +148,9 @@ In widening circles. Each line works on testnet today unless it says otherwise.
   `/badge/46.svg` for any page, and two read-only MCP tools for agents, each giving pass, caution or
   fail with the reasons ([seal check](docs/features/seal-check.md)). Three more MCP tools, acting for a
   testnet account, create a vault, hand one to an account, or send one as a link, run live over stdio
-  ([packages/mcp](packages/mcp/README.md)).
+  ([packages/mcp](packages/mcp/README.md)). On mainnet, two more list the vaults offered for sale and
+  check an offer before an agent buys (in `@bearervault/mcp` 0.4.0, next on npm;
+  [for agents](https://bearervault.xyz/agents)).
 - **Keys stay with people.** A link's key never reaches a server, and a sealed note is encrypted in
   the sender's browser.
 - **A prize paid as a vault, by another contract.** Bakeoff, another project by the same team lead,
@@ -178,6 +180,9 @@ comes next and what we won't do.
 | [How it works](https://bearervault.xyz/how) | The rules, what you're trusting, and an FAQ |
 | [Proof](https://bearervault.xyz/proof) | Every contract checked live: locked, and matching its reproducible build |
 | [A vault's attack lab](https://bearervault.xyz/v/1#attack-lab) | Five real attacks on testnet, each refused |
+| [Mainnet](https://bearervault.xyz/mainnet) | The vaults on `bearervault.near`, and Sell and Buy through NEAR Intents, up to 10 USDC per offer |
+| [For agents](https://bearervault.xyz/agents) | How an AI agent checks a vault, or an offer, before it takes it |
+| [Changelog](https://bearervault.xyz/changelog) | What's new, by day, with the commits behind it |
 
 **The docs:**
 
@@ -202,8 +207,9 @@ comes next and what we won't do.
   [Add Bearer vaults to your wallet](docs/guides/wallets.md)
 - [packages/mcp](packages/mcp/): [`@bearervault/mcp`](https://www.npmjs.com/package/@bearervault/mcp)
   on npm (`npx -y @bearervault/mcp`), in the MCP Registry as `io.github.successaje/bearer`: an MCP
-  server AI agents call to check a vault before accepting it, on testnet or mainnet, and, acting for a
-  testnet account, to create one and hand it over
+  server AI agents call to check a vault before accepting it, on testnet or mainnet; on mainnet, to
+  list and check vaults offered for sale; and, acting for a testnet account, to create one and hand
+  it over
 - [apps/web](apps/web/): the site
 - CI: [tests and secret scan](https://github.com/successaje/bearer/actions/workflows/ci.yml) ·
   [locked contracts rebuilt](https://github.com/successaje/bearer/actions/workflows/locked-contracts.yml) ·
@@ -548,6 +554,9 @@ deployed on NEAR testnet, reproducibly built and locked; a link needs no contrac
 | `/proof` | Live checks against NEAR testnet, every locked contract's keys and build, every measured number, and the threat table |
 | `/derive` | Recompute a vault's three addresses in the browser from the MPC root keys |
 | `/badge/[id].svg` · `/api/seal/[id]` | The seal check for anywhere else: a live badge for a listing, a README or a prize page, and the same check as JSON for any app ([docs/features/seal-check.md](docs/features/seal-check.md)) |
+| `/mainnet` · `/mainnet/v/[id]` | The vaults on `bearervault.near`, read live; offers for sale, each checked as a buyer's browser would; Sell and Buy through NEAR Intents, up to 10 USDC per offer ([docs/features/intents.md](docs/features/intents.md)) |
+| `/agents` | For AI agents: installing the MCP server, its tools, and what it won't do |
+| `/changelog` | What's new, by day, with the commits behind each change |
 | `/nft/[id].svg` | The vault NFT's image: its rosette and portrait, drawn from its keys, with its live seal and the band of whichever contract holds it |
 
 Each one is described in [docs/features](docs/features).
@@ -649,9 +658,9 @@ today, what doesn't, and what we'll do before anyone uses it with real money.
 The full plan, with what's shipped, what's next and what we've decided not to do, is in
 [docs/ROADMAP.md](docs/ROADMAP.md). In short:
 
-- **Next:** the first sale of a vault through NEAR Intents on mainnet (built and checked against the
-  Verifier; [docs/features/intents.md](docs/features/intents.md)); sealed notes between accounts;
-  email alerts; a simpler navigation built around the vault; savings goals.
+- **Next:** sealed notes between accounts; email alerts; a simpler navigation built around the
+  vault; savings goals. Selling through NEAR Intents is done: the first trade ran on mainnet, and
+  `/mainnet` sells and buys up to 10 USDC per offer ([docs/features/intents.md](docs/features/intents.md)).
 - **Later:** an independent audit, then mainnet, with funding from any token through NEAR Intents;
   then Bearer as a protocol other apps build on, through a stable SDK and versioned contracts.
 
@@ -682,7 +691,7 @@ contracts/mock-signer   an MPC signer stand-in for the sandbox
 contracts/mock-receiver an NFT receiver that breaks the seal in its transfer callback (T6, sandbox only)
 contracts/tests     sandbox tests (near-sandbox) and testnet and mainnet scripts
 packages/sdk        shared types, the client interface, the seal check, Bearer links, and the NEAR Intents sale
-packages/mcp        an MCP server for AI agents: the seal check, and creating and handing over vaults
+packages/mcp        an MCP server for AI agents: the seal check, offers on mainnet, and creating and handing over vaults
 docs                architecture, threat model, decisions, spikes, and one page per web feature
 ```
 

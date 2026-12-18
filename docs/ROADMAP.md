@@ -57,6 +57,13 @@ Each contract is reproducibly built and locked.
   draft NEP, [near/NEPs#671](https://github.com/near/NEPs/pull/671), with its
   [discussion](https://github.com/near/NEPs/discussions/670).
 - **A map from each Grand Prize criterion to the code** ([JUDGING.md](JUDGING.md)).
+- **Selling through NEAR Intents, on mainnet.** The first trade, a sealed vault for 0.10 USDC in one
+  settlement, then Sell and Buy on the site's `/mainnet`, up to 10 USDC per offer until the
+  independent audit ([intents](features/intents.md)).
+- **Offers for agents:** the MCP server lists the vaults offered for sale on mainnet and checks an
+  offer before an agent buys, read-only (`@bearervault/mcp` 0.4.0); the site's
+  [/agents](https://bearervault.xyz/agents) shows how.
+- **A changelog** of what's new, by day, at [/changelog](https://bearervault.xyz/changelog).
 
 How it's checked: `pnpm verify` re-runs 74 claims against the chains, CI rebuilds every locked
 contract and scans every commit for secrets, the seal is [fuzzed](FUZZING.md) on every push, and
@@ -66,12 +73,6 @@ the [threat model](THREAT_MODEL.md) names the test behind each threat.
 
 Small, self-contained steps that make Bearer easier to use. Each ships on the site only after it
 works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real trade there.
-
-- **Sell a vault through NEAR Intents.** Built: the SDK makes the whole sale (deposit, both signed
-  intents, settlement, withdrawal); it runs end to end in a sandbox against the Verifier's own code,
-  and the Verifier on mainnet accepted its signed intents in a simulation
-  ([intents](features/intents.md)). The first real trade ran on mainnet: a sealed vault for 0.10
-  USDC in one settlement. Next: selling from the site.
 
 - **Sealed notes between accounts,** not only links: a note encrypted to the receiving account.
 - **Email alerts.** The bell, browser alerts and calendar reminders cover most of it; email needs a
@@ -99,7 +100,7 @@ works on testnet, or, for NEAR Intents, which runs only on mainnet, after a real
 - **Fund a vault from any token,** through NEAR Intents' 1Click: pay in USDC on one chain and it lands
   as Bitcoin, ETH or SOL at the vault's address. 1Click runs on mainnet, so this follows the mainnet
   proof.
-- **Bearer as a protocol.** A stable `@bearervault/sdk` (0.4.0, for testnet and mainnet) and guides, so wallets, OTC
+- **Bearer as a protocol.** A stable `@bearervault/sdk` (0.5 today, for testnet and mainnet) and guides, so wallets, OTC
   desks, gifting apps and prize platforms can create, check and hand over vaults without building their
   own signing. The first is for wallets ([guides/wallets.md](guides/wallets.md)). Locked contracts can't be upgraded, so improvements ship as new, versioned contracts beside
   the old ones.

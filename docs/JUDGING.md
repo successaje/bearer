@@ -74,6 +74,13 @@ as it was.
 | 9 Dec | `@bearervault/sdk` 0.5.0: offers to sell a sealed vault through NEAR Intents, tested against the Verifier's wasm and read-only on mainnet | `f81f90f` |
 | 9 Dec | Read-only mainnet pages on the site, `/mainnet` and `/mainnet/v/<id>` | `a8fe729` |
 | 10 Dec | Sell and Buy on `/mainnet` through NEAR Intents, up to 10 USDC per offer until the independent audit: each batch planned by the SDK, run in a sandbox against `intents.near`'s and `social.near`'s own code, and planned read-only from mainnet's state | `12abd66`, `7014bac` |
+| 11 Dec | A link preview image for `/mainnet` and its vault pages | `875190d` |
+| 12 Dec | The mainnet sale flow added to the audit scope, as an optional phase 4 | `230a023` |
+| 13–16 Dec | The daily claims check made reliable: each archival transaction fetched once, only unanswered claims retried, and a FastNEAR key when one is set (74 claims in 15 s in CI) | `74c1cc5`, `a43df26`, `6b098c4`, `ee15951` |
+| 16 Dec | `@bearervault/mcp` 0.4.0: `list_offers` and `check_offer`, read-only, on mainnet (next on npm) | `e8336be` |
+| 16 Dec | ed25519 signatures on offers and holder proofs verified strictly, refusing weak keys (`@bearervault/sdk` 0.5.1, next on npm) | `8136f01` |
+| 16 Dec | `/changelog` and `/agents` on the site | `27337c7`, `fe32487` |
+| 18 Dec | NEP 671 revised to NEAR's new NEP template; `/mainnet` says what to do when nothing is for sale | `5077f9d`, `6102973` |
 
 Up to `7d240df`, that's 105 commits after `7d6a0a7` and three more contracts. The tests now:
 - 180 unit tests in eight contracts;

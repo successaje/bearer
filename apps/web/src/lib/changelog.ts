@@ -20,6 +20,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-18",
+    title: "A clearer /mainnet when nothing is for sale",
+    areas: ["Mainnet", "Site", "Developers"],
+    items: [
+      "When no vault is listed, /mainnet says what happens next: a holder's sealed vaults, each with a Sell button once their wallet is connected, the three steps of a sale, and the first trade as proof that it settles.",
+      "The draft standard, NEP 671, follows NEAR's new NEP template, ready for its expert reviews.",
+    ],
+    commits: ["5077f9d"],
+  },
+  {
     date: "2026-12-16",
     title: "Agents can find vaults for sale, and check them before paying",
     areas: ["Agents", "Mainnet", "Security"],

@@ -6,6 +6,7 @@
 import { NETWORKS } from "@bearervault/sdk";
 import { INTENTS_CONTRACT, USDC_DECIMALS, USDC_MAINNET } from "@bearervault/sdk/intents";
 import type { VaultOffer } from "@bearervault/sdk/offers";
+import type { SealCheck } from "@bearervault/sdk/seal";
 
 /** The most an offer may ask on this site, in USDC base units (6 decimals): 10 USDC. */
 export const PRICE_CAP = 10_000_000n;
@@ -60,3 +61,19 @@ export function walletError(e: unknown): string {
   if (/ERR_NOT_HOLDER/.test(text)) return "Your account doesn't hold this vault, on the contract or in NEAR Intents.";
   return text.length > 240 ? `${text.slice(0, 240)}…` : text;
 }
+
+/**
+ * The vaults an account could list now: sealed, 0 signatures, and held by the account itself (not
+ * yet in NEAR Intents). Newest first, as the vault list reads them.
+ */
+export function sellableBy(vaults: SealCheck[], accountId: string | null | undefined): SealCheck[] {
+  if (!accountId) return [];
+  return vaults.filter((v) => v.holder?.account === accountId && v.sealed === true && v.signaturesRequested === 0);
+}
+
+/** The first NEAR Intents trade of a Bearer vault, on mainnet: vault No. 2, sold sealed for 0.10 USDC. */
+export const FIRST_SALE = {
+  vault: "2",
+  price: "0.10 USDC",
+  tx: "https://nearblocks.io/txns/DAxnSqp52fm4qeoRgEmBU7zCsAHWbiWwuBqfRnFgtWBC",
+};

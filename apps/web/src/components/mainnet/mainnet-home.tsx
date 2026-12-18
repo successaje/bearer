@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Callout, Eyebrow, Input, Panel, Skeleton } from "@/components/ui/primitives";
 import { IntentsBalancePanel } from "@/components/mainnet/mainnet-trade";
 import { LOCKED_CODE_HASH, MAINNET_CONTRACT, formatAmount, nearblocksAccount, useMainnetContract, useMainnetOffers, useMainnetVaults } from "@/lib/mainnet/hooks";
-import { PRICE_CAP_TEXT, siteOfferProblems } from "@/lib/mainnet/sale";
+import { FIRST_SALE, PRICE_CAP_TEXT, sellableBy, siteOfferProblems } from "@/lib/mainnet/sale";
 import { useMainnetWallet } from "@/lib/mainnet/wallet";
 import { vaultNumber } from "@/lib/vault/format";
 
@@ -114,28 +114,84 @@ function VaultList() {
   );
 }
 
+/** Nothing for sale: say so plainly, and what a holder, a buyer or an agent does next. */
+function NoOffers() {
+  const vaults = useMainnetVaults();
+  const { accountId } = useMainnetWallet();
+  const mine = sellableBy(vaults.data ?? [], accountId);
+  return (
+    <Panel className="p-5 md:p-6">
+      <div className="flex items-start gap-3">
+        <Store className="mt-0.5 size-5 shrink-0 text-fg-3" />
+        <div className="min-w-0 text-[14.5px] leading-relaxed text-fg-2">
+          <p className="text-[16px] font-semibold text-fg">No vault is for sale right now.</p>
+          <p className="mt-1">
+            When a holder lists one, it appears here with its checks, and a buyer pays in USDC from their own wallet. The vault and the
+            payment settle in one transaction, or not at all.
+          </p>
+        </div>
+      </div>
+
+      {mine.length ? (
+        <div className="mt-5 rounded-[12px] border border-accent/30 bg-bg p-4">
+          <p className="text-[14.5px] font-semibold text-fg">
+            {accountId} holds {mine.length === 1 ? "a sealed vault" : `${mine.length} sealed vaults`} you could list:
+          </p>
+          <ul className="mt-2 flex flex-wrap gap-2">
+            {mine.map((v) => (
+              <li key={v.vault}>
+                <Button asChild size="sm" variant="primary">
+                  <Link href={`/mainnet/v/${v.vault}`}>
+                    Sell {vaultNumber(v.vault)}
+                    <ArrowRight className="size-4" />
+                  </Link>
+                </Button>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[13px] text-fg-3">Up to {PRICE_CAP_TEXT} per offer while the contracts are unaudited.</p>
+        </div>
+      ) : null}
+
+      <ol className="mt-5 grid gap-3 text-[13.5px] leading-relaxed text-fg-2 md:grid-cols-3">
+        {[
+          ["Hold a sealed vault", accountId ? `${accountId} holds none that's sealed with 0 signatures.` : "Connect your mainnet wallet to see the ones you hold."],
+          ["Set a price", `Open the vault's page and sign an offer of up to ${PRICE_CAP_TEXT}. The vault moves into NEAR Intents, still sealed, and your offer is published for buyers.`],
+          ["Get paid, or take it back", "A buyer's USDC and your vault swap in one settlement, and you cash out when you like. Cancel any time before then, and the vault comes back to you, still sealed."],
+        ].map(([title, text], i) => (
+          <li key={title} className="rounded-[12px] border border-line bg-bg p-4">
+            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-accent">0{i + 1}</p>
+            <p className="mt-1 font-semibold text-fg">{title}</p>
+            <p className="mt-1">{text}</p>
+          </li>
+        ))}
+      </ol>
+
+      <p className="mt-5 text-[13.5px] leading-relaxed text-fg-3">
+        It works: vault {vaultNumber(FIRST_SALE.vault)} sold sealed for {FIRST_SALE.price},{" "}
+        <a className="text-accent hover:underline" href={FIRST_SALE.tx} target="_blank" rel="noreferrer">
+          in one settlement
+          <ArrowUpRight className="ml-0.5 inline size-3.5" />
+        </a>
+        . Agents see this list too, through{" "}
+        <Link className="text-accent hover:underline" href="/agents">
+          Bearer&apos;s MCP server
+        </Link>
+        .{" "}
+        <a className="text-accent hover:underline" href={DESIGN} target="_blank" rel="noreferrer">
+          How a sale works
+        </a>
+        .
+      </p>
+    </Panel>
+  );
+}
+
 function Offers() {
   const q = useMainnetOffers();
   if (q.isError) return <ErrorState error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data) return <Skeleton className="h-24 w-full rounded-panel" />;
-  if (!q.data.length) {
-    return (
-      <Panel className="flex items-start gap-3 p-5">
-        <Store className="mt-0.5 size-5 shrink-0 text-fg-3" />
-        <div className="text-[14.5px] leading-relaxed text-fg-2">
-          <p className="font-semibold text-fg">No vault is for sale right now.</p>
-          <p className="mt-1">
-            Offers appear here once a seller puts a vault into NEAR Intents and publishes a signed price. Hold a sealed vault on mainnet?
-            Open it below, connect your wallet and list it.{" "}
-            <a className="text-accent hover:underline" href={DESIGN} target="_blank" rel="noreferrer">
-              How a sale works
-            </a>
-            .
-          </p>
-        </div>
-      </Panel>
-    );
-  }
+  if (!q.data.length) return <NoOffers />;
   return (
     <ul className="grid gap-3 md:grid-cols-2">
       {q.data.map(({ offer, check }) => {

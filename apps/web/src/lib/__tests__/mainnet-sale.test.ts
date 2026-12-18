@@ -3,7 +3,8 @@ import { base58, base64 } from "@scure/base";
 import { completeOffer, offerToSign, type VaultOffer } from "@bearervault/sdk/offers";
 import { nep413Hash } from "@bearervault/sdk/intents";
 import { describe, expect, it } from "vitest";
-import { PRICE_CAP, parseUsdc, priceProblem, siteOfferProblems, walletError } from "@/lib/mainnet/sale";
+import type { SealCheck } from "@bearervault/sdk/seal";
+import { PRICE_CAP, parseUsdc, priceProblem, sellableBy, siteOfferProblems, walletError } from "@/lib/mainnet/sale";
 import { mainnetAccountProblem } from "@/lib/mainnet/wallet";
 
 const seed = ed25519.utils.randomSecretKey();
@@ -48,5 +49,20 @@ describe("selling and buying on mainnet: this site's rules", () => {
 
   it("refuses a testnet account before asking mainnet anything", async () => {
     expect(await mainnetAccountProblem("alice.testnet")).toMatch(/testnet account/);
+  });
+});
+
+describe("the vaults an account could list", () => {
+  const v = (vault: string, account: string, sealed: boolean, signaturesRequested: number) =>
+    ({ vault, sealed, signaturesRequested, holder: { account } }) as unknown as SealCheck;
+  const vaults = [v("5", "ada.near", true, 0), v("4", "ada.near", false, 1), v("3", "intents.near", true, 0), v("2", "ada.near", true, 0), v("1", "bo.near", true, 0)];
+
+  it("are the sealed ones it holds itself, with 0 signatures, newest first", () => {
+    expect(sellableBy(vaults, "ada.near").map((x) => x.vault)).toEqual(["5", "2"]);
+  });
+
+  it("are none without a wallet, or for an account that holds none", () => {
+    expect(sellableBy(vaults, null)).toEqual([]);
+    expect(sellableBy(vaults, "zed.near")).toEqual([]);
   });
 });
